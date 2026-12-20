@@ -192,7 +192,8 @@
 
   // Nearest point on an edge usable in this profile and connected to its main network
   // (so a start inside an isolated park path does not fail). Returns {e, along, lat, lon, dist}.
-  function snap(lat, lon, M) {
+  // comp: only edges of that component (the start's), else any big component
+  function snap(lat, lon, M, comp) {
     var g = G, gr = g.grid;
     var ok = M.ok, main = M.main;
     var cx = Math.floor((lon - gr.minLon) / CELL_LON), cy = Math.floor((lat - gr.minLat) / CELL_LAT);
@@ -204,7 +205,7 @@
         var c = y * gr.nx + x;
         for (var k = gr.start[c]; k < gr.start[c + 1]; k++) {
           var e = gr.items[k];
-          if (seen[e] || !(ok[2 * e] | ok[2 * e + 1]) || !main[g.eA[e]]) continue;
+          if (seen[e] || !(ok[2 * e] | ok[2 * e + 1]) || !main[g.eA[e]] || (comp && main[g.eA[e]] !== comp)) continue;
           seen[e] = 1;
           var p = projectOnEdge(g, e, lat, lon);
           // slight preference for real streets over service roads and paths (walking: over bike paths)
@@ -273,7 +274,9 @@
     return modeCache[mode];
   }
 
-  // Vertices of the largest (undirected) component of the edges usable with this mask.
+  // The big (undirected) components of the edges usable with this mask: main[v] = component
+  // number (1, 2, ...) or 0 for small islands. Usually one; more where water splits a city for
+  // a mode (San Francisco and Oakland by bike: the Bay Bridge has no bike path to SF).
   function mainComponent(ok) {
     var g = G, n = g.nV, parent = new Int32Array(n), size = new Int32Array(n), v, e;
     for (v = 0; v < n; v++) { parent[v] = v; size[v] = 1; }
@@ -287,8 +290,10 @@
     }
     var best = 0;
     for (v = 0; v < n; v++) if (parent[v] === v && size[v] > size[best]) best = v;
+    var id = new Int32Array(n), next = 0, min = Math.max(500, size[best] * 0.1);
+    for (v = 0; v < n; v++) if (parent[v] === v && (v === best || size[v] >= min) && next < 250) id[v] = ++next;
     var main = new Uint8Array(n);
-    for (v = 0; v < n; v++) main[v] = find(v) === best ? 1 : 0;
+    for (v = 0; v < n; v++) main[v] = id[find(v)];
     return main;
   }
 
@@ -360,7 +365,7 @@
     var g = G;
     var fLat = Math.round(from[1] * 1e6), fLon = Math.round(from[0] * 1e6);
     var tLat = Math.round(to[1] * 1e6), tLon = Math.round(to[0] * 1e6);
-    var A = snap(fLat, fLon, M), B = snap(tLat, tLon, M);
+    var A = snap(fLat, fLon, M), B = A && snap(tLat, tLon, M, M.main[g.eA[A.e]]);
     if (!A || A.dist > 1500) throw new Error("Start is outside the routing area");
     if (!B || B.dist > 1500) throw new Error("Destination is outside the routing area");
 

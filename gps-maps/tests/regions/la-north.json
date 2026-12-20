@@ -1,0 +1,64 @@
+{
+  "about": "Test data for the la-north region (LA Valley and Pasadena: San Fernando Valley, Burbank, Glendale, Pasadena, San Gabriel Valley): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["North Hollywood -> Encino", [-118.3767, 34.1683], [-118.5010, 34.1590]],
+    ["Burbank -> Pasadena", [-118.3090, 34.1808], [-118.1503, 34.1458]],
+    ["Arcadia -> El Monte", [-118.0353, 34.1397], [-118.0270, 34.0686]]
+  ],
+  "search": {
+    "from": [-118.3767, 34.1683],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 2 }],
+      ["Ralphs", "Ralphs"],
+      ["Universal Studios Hollywood", "^Universal Studios Hollywood$"],
+      ["15301 Ventura Blvd", "^15301 Ventura Blvd$", { "addr": true }]
+    ]
+  },
+  "e2e": {
+    "here": [34.1683, -118.3767],
+    "fresh": [34.1700, -118.3745],
+    "place": ["Universal Studios Hollywood", "universal studios"],
+    "chain": ["Starbucks", "starbucks"],
+    "addresses": [["Lankershim Blvd", "Lankershim Boulevard"], ["15301 Ventura Blvd", "^15301 Ventura Blvd"]],
+    "landmarks": [["Hollywood Burbank Airport", 34.2007, -118.3587, 2000], ["California State University, Northridge", 34.2410, -118.5277, 1300]],
+    "farRoute": "34.1683,-118.3767;34.1590,-118.5010;quiet",
+    "switchTo": "la-central"
+  },
+  "benchmark": {
+    "positions": {
+      "noho": [34.1683, -118.3767, "North Hollywood"],
+      "burbank": [34.1808, -118.3090, "Burbank"],
+      "encino": [34.1590, -118.5010, "Encino"],
+      "northridge": [34.2281, -118.5366, "Northridge"],
+      "pasadena": [34.1458, -118.1503, "Pasadena"],
+      "arcadia": [34.1397, -118.0353, "Arcadia"]
+    },
+    "addressFrom": "noho",
+    "placeFrom": "noho",
+    "addresses": [
+      ["100 Universal City Plaza", "universal", 100], ["18111 Nordhoff St", "nordhoff", 18111], ["15301 Ventura Blvd", "ventura", 15301],
+      ["9301 Tampa Ave", "tampa", 9301], ["6150 Laurel Canyon Blvd", "laurel", 6150], ["4000 Warner Blvd", "warner", 4000],
+      ["1001 Rose Bowl Dr", "rose bowl", 1001], ["1200 E California Blvd", "california", 1200], ["400 S Baldwin Ave", "baldwin", 400],
+      ["100 N Garfield Ave", "garfield", 100]
+    ],
+    "chains": [
+      ["Starbucks", "noho", "starbucks"], ["Starbucks", "encino", "starbucks"], ["Ralphs", "burbank", "ralphs"],
+      ["Trader Joe's", "noho", "trader joe"], ["Vons", "northridge", "vons"], ["CVS", "encino", "cvs"],
+      ["In-N-Out", "burbank", "in-n-out"], ["Target", "northridge", "target"], ["Starbucks", "pasadena", "starbucks"],
+      ["Trader Joe's", "pasadena", "trader joe"], ["99 Ranch Market", "arcadia", "99 ranch"]
+    ],
+    "places": [
+      ["Universal Studios Hollywood", 34.1381, -118.3534, 800], ["Hollywood Burbank Airport", 34.2007, -118.3587, 2000],
+      ["California State University, Northridge", 34.2410, -118.5277, 1300], ["Glendale Galleria", 34.1460, -118.2580, 500],
+      ["Van Nuys Airport", 34.2098, -118.4895, 2000], ["Warner Bros. Studios", 34.1490, -118.3380, 900],
+      ["Walt Disney Studios", 34.1563, -118.3250, 700], ["universal studio hollywood", 34.1381, -118.3534, 800],
+      ["Rose Bowl", 34.1613, -118.1676, 700], ["California Institute of Technology", 34.1377, -118.1253, 900],
+      ["Santa Anita Park", 34.1394, -118.0440, 900], ["Pasadena City Hall", 34.1478, -118.1445, 250],
+      ["Norton Simon Museum", 34.1462, -118.1593, 300]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[34.1683, -118.3767], [34.1610, -118.3720], [34.1540, -118.3680]], "mode": "quiet", "far": [34.1850, -118.4000] }
+  }
+}

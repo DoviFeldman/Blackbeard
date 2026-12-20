@@ -1,15 +1,17 @@
 {
-  "about": "Test data for the la-central region (LA Central: Downtown, Hollywood, Westside, Santa Monica): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "about": "Test data for the la-central region (LA Central and South Bay: Downtown, Hollywood, Westside, Santa Monica, South LA, Torrance, Long Beach): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
   "routes": [
     ["Hollywood -> Santa Monica", [-118.3387, 34.1016], [-118.4973, 34.0094]],
     ["Downtown -> Venice Beach", [-118.2437, 34.0522], [-118.4695, 33.9850]],
-    ["Koreatown -> LAX", [-118.3004, 34.0618], [-118.4085, 33.9450]]
+    ["Long Beach -> Torrance", [-118.1937, 33.7701], [-118.3400, 33.8358]]
   ],
   "search": {
     "from": [-118.3387, 34.1016],
     "checks": [
       ["Starbucks", "Starbucks", { "minN": 2 }],
-      ["Ralphs", "Ralphs"]
+      ["Ralphs", "Ralphs"],
+      ["Griffith Observatory", "^Griffith Observatory$"],
+      ["6925 Hollywood Blvd", "^6925 Hollywood Blvd$", { "addr": true }]
     ]
   },
   "e2e": {
@@ -27,33 +29,38 @@
       "hollywood": [34.1016, -118.3387, "Hollywood"],
       "dtla": [34.0522, -118.2437, "Downtown"],
       "smonica": [34.0195, -118.4912, "Santa Monica"],
-      "ktown": [34.0618, -118.3004, "Koreatown"]
+      "ktown": [34.0618, -118.3004, "Koreatown"],
+      "longbeach": [33.7701, -118.1937, "Long Beach"],
+      "torrance": [33.8358, -118.3406, "Torrance"]
     },
     "addressFrom": "dtla",
     "placeFrom": "hollywood",
     "addresses": [
-      ["6925 Hollywood Blvd", "hollywood", 6925], ["111 S Grand Ave", "grand", 111], ["221 S Grand Ave", "grand", 221],
-      ["1111 S Figueroa St", "figueroa", 1111], ["200 N Spring St", "spring", 200], ["5905 Wilshire Blvd", "wilshire", 5905],
-      ["2800 E Observatory Rd", "observatory", 2800], ["1200 Getty Center Dr", "getty", 1200], ["800 N Alameda St", "alameda", 800],
-      ["9500 Wilshire Blvd", "wilshire", 9500], ["10250 Santa Monica Blvd", "santa monica", 10250], ["6801 Hollywood Blvd", "hollywood", 6801],
-      ["8000 Sunset Blvd", "sunset", 8000], ["6925 hollywood boulevard los angeles", "hollywood", 6925]
+      ["6925 Hollywood Blvd", "hollywood", 6925], ["221 S Grand Ave", "grand", 221], ["1111 S Figueroa St", "figueroa", 1111],
+      ["200 N Spring St", "spring", 200], ["5905 Wilshire Blvd", "wilshire", 5905], ["2800 E Observatory Rd", "observatory", 2800],
+      ["1200 Getty Center Dr", "getty", 1200], ["800 N Alameda St", "alameda", 800], ["9500 Wilshire Blvd", "wilshire", 9500],
+      ["10250 Santa Monica Blvd", "santa monica", 10250], ["6801 Hollywood Blvd", "hollywood", 6801], ["8000 Sunset Blvd", "sunset", 8000],
+      ["6925 hollywood boulevard los angeles", "hollywood", 6925], ["3525 W Carson St", "carson", 3525], ["18400 Avalon Blvd", "avalon", 18400],
+      ["3720 Stephen M White Dr", "stephen", 3720]
     ],
     "chains": [
       ["Starbucks", "hollywood", "starbucks"], ["Starbucks", "smonica", "starbucks"], ["CVS", "dtla", "cvs"],
       ["Ralphs", "ktown", "ralphs"], ["Trader Joe's", "smonica", "trader joe"], ["Whole Foods", "hollywood", "whole foods"],
       ["In-N-Out", "hollywood", "in-n-out"], ["McDonald's", "dtla", "mcdonald"], ["Target", "ktown", "target"],
-      ["Vons", "smonica", "vons"], ["7-Eleven", "ktown", "7.?eleven"], ["Chipotle", "dtla", "chipotle"]
+      ["Vons", "smonica", "vons"], ["7-Eleven", "ktown", "7.?eleven"], ["Chipotle", "dtla", "chipotle"],
+      ["Starbucks", "longbeach", "starbucks"], ["Ralphs", "longbeach", "ralphs"], ["Target", "torrance", "target"]
     ],
     "places": [
       ["Griffith Observatory", 34.1184, -118.3004, 400], ["Santa Monica Pier", 34.0094, -118.4973, 600],
-      ["Los Angeles County Museum of Art", 34.0639, -118.3592, 400], ["Getty Center", 34.0780, -118.4741, 900],
-      ["Walt Disney Concert Hall", 34.0553, -118.2498, 300], ["Union Station", 34.0562, -118.2365, 400],
-      ["TCL Chinese Theatre", 34.1022, -118.3409, 300], ["Dodger Stadium", 34.0739, -118.2400, 600],
-      ["Crypto.com Arena", 34.0430, -118.2673, 400], ["Los Angeles International Airport", 33.9416, -118.4085, 2500],
-      ["University of California, Los Angeles", 34.0689, -118.4452, 1300], ["Hollywood Bowl", 34.1122, -118.3391, 500],
-      ["The Grove", 34.0721, -118.3576, 400], ["Echo Park Lake", 34.0729, -118.2606, 500],
-      ["griffith observatry", 34.1184, -118.3004, 400], ["Hollywood and Vine", 34.1016, -118.3267, 200],
-      ["Sunset & Vine", 34.0981, -118.3267, 200]
+      ["Los Angeles County Museum of Art", 34.0639, -118.3592, 400], ["Walt Disney Concert Hall", 34.0553, -118.2498, 300],
+      ["Union Station", 34.0562, -118.2365, 400], ["TCL Chinese Theatre", 34.1022, -118.3409, 300],
+      ["Dodger Stadium", 34.0739, -118.2400, 600], ["Crypto.com Arena", 34.0430, -118.2673, 400],
+      ["Los Angeles International Airport", 33.9416, -118.4085, 2500], ["University of California, Los Angeles", 34.0689, -118.4452, 1300],
+      ["Hollywood Bowl", 34.1122, -118.3391, 500], ["griffith observatry", 34.1184, -118.3004, 400],
+      ["Hollywood and Vine", 34.1016, -118.3267, 200], ["Sunset & Vine", 34.0981, -118.3267, 200],
+      ["Aquarium of the Pacific", 33.7620, -118.1966, 400], ["Long Beach Airport", 33.8177, -118.1516, 1500],
+      ["Del Amo Fashion Center", 33.8320, -118.3500, 700], ["Manhattan Beach Pier", 33.8843, -118.4110, 400],
+      ["Point Fermin Lighthouse", 33.7055, -118.2938, 300], ["California State University, Long Beach", 33.7838, -118.1141, 1100]
     ]
   },
   "links": {

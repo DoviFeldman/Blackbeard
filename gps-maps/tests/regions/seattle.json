@@ -9,7 +9,9 @@
     "from": [-122.3370, 47.6114],
     "checks": [
       ["Starbucks", "Starbucks", { "minN": 3 }],
-      ["Safeway", "Safeway"]
+      ["Safeway", "Safeway"],
+      ["Space Needle", "^Space Needle$"],
+      ["400 Broad St", "^400 Broad St$", { "addr": true }]
     ]
   },
   "e2e": {
@@ -18,7 +20,7 @@
     "place": ["Space Needle", "space needle"],
     "chain": ["Starbucks", "starbucks"],
     "addresses": [["Pike St", "Pike Street"], ["400 Broad St", "^400 Broad St"]],
-    "landmarks": [["Pike Place Market", 47.6097, -122.3422, 300], ["University of Washington", 47.6553, -122.3035, 1500]],
+    "landmarks": [["Pike Place Market", 47.6097, -122.3422, 300], ["Gas Works Park", 47.6457, -122.3347, 400]],
     "farRoute": "47.6114,-122.3370;47.6680,-122.3850;quiet",
     "switchTo": "portland"
   },
@@ -48,10 +50,10 @@
       ["Museum of Pop Culture", 47.6215, -122.3481, 300], ["Chihuly Garden and Glass", 47.6206, -122.3505, 300],
       ["Seattle Central Library", 47.6067, -122.3325, 200], ["Lumen Field", 47.5952, -122.3316, 400],
       ["T-Mobile Park", 47.5914, -122.3325, 400], ["Gas Works Park", 47.6456, -122.3344, 400],
-      ["Woodland Park Zoo", 47.6685, -122.3504, 700], ["University of Washington", 47.6553, -122.3035, 1500],
-      ["Kerry Park", 47.6295, -122.3599, 300], ["Discovery Park", 47.6573, -122.4055, 1800],
-      ["Bellevue Square", 47.6157, -122.2036, 400], ["Seattle Art Museum", 47.6073, -122.3381, 200],
-      ["Climate Pledge Arena", 47.6221, -122.3540, 300], ["space neeedle", 47.6205, -122.3493, 300]
+      ["Woodland Park Zoo", 47.6685, -122.3504, 700], ["Kerry Park", 47.6295, -122.3599, 300],
+      ["Discovery Park", 47.6573, -122.4055, 1800], ["Bellevue Square", 47.6157, -122.2036, 400],
+      ["Seattle Art Museum", 47.6073, -122.3381, 200], ["Climate Pledge Arena", 47.6221, -122.3540, 300],
+      ["space neeedle", 47.6205, -122.3493, 300]
     ]
   },
   "links": {

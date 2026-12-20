@@ -9,7 +9,9 @@
     "from": [-80.1918, 25.7617],
     "checks": [
       ["Starbucks", "Starbucks", { "minN": 2 }],
-      ["Publix", "Publix", { "addr": false }]
+      ["Publix", "Publix", { "addr": false }],
+      ["Vizcaya Museum and Gardens", "^Vizcaya Museum and Gardens$"],
+      ["1111 Lincoln Rd", "^1111 Lincoln Rd$", { "addr": true }]
     ]
   },
   "e2e": {
@@ -35,7 +37,7 @@
       ["1111 Lincoln Rd", "lincoln", 1111], ["1601 Collins Ave", "collins", 1601], ["3251 S Miami Ave", "miami", 3251],
       ["601 Biscayne Blvd", "biscayne", 601], ["1300 Biscayne Blvd", "biscayne", 1300], ["1001 Ocean Dr", "ocean", 1001],
       ["701 Lincoln Rd", "lincoln", 701], ["1901 Convention Center Dr", "convention", 1901], ["50 Biscayne Blvd", "biscayne", 50],
-      ["1111 lincoln road miami beach", "lincoln", 1111]
+      ["1111 Lincoln Rd Miami Beach FL 33139", "lincoln", 1111]
     ],
     "chains": [
       ["Publix", "brickell", "publix"], ["Publix", "gables", "publix"], ["Starbucks", "brickell", "starbucks"],

@@ -9,18 +9,20 @@
     "from": [-117.9145, 33.8353],
     "checks": [
       ["Starbucks", "Starbucks", { "minN": 2 }],
-      ["Ralphs", "Ralphs"]
+      ["Ralphs", "Ralphs"],
+      ["Disneyland", "^Disneyland$"],
+      ["2695 E Katella Ave", "^2695 E Katella Ave$", { "addr": true }]
     ]
   },
   "e2e": {
     "here": [33.8353, -117.9145],
     "fresh": [33.8365, -117.9125],
-    "place": ["Disneyland Park", "disneyland"],
+    "place": ["Disneyland", "^disneyland$"],
     "chain": ["Starbucks", "starbucks"],
     "addresses": [["Harbor Blvd", "Harbor Boulevard"], ["Katella Ave", "Katella Avenue"]],
     "landmarks": [["Angel Stadium", 33.8003, -117.8827, 600], ["John Wayne Airport", 33.6762, -117.8675, 2000]],
     "farRoute": "33.8353,-117.9145;33.6600,-118.0000;quiet",
-    "switchTo": "la-south"
+    "switchTo": "la-central"
   },
   "benchmark": {
     "positions": {

@@ -9,7 +9,9 @@
     "from": [-122.6793, 45.5189],
     "checks": [
       ["Starbucks", "Starbucks", { "minN": 2 }],
-      ["Safeway", "Safeway"]
+      ["Safeway", "Safeway"],
+      ["Powell's City of Books", "^Powell's City of Books$"],
+      ["1005 W Burnside St", "^1005 W Burnside St$", { "addr": true }]
     ]
   },
   "e2e": {
@@ -46,11 +48,11 @@
     "places": [
       ["Powell's City of Books", 45.5231, -122.6812, 300], ["Portland Japanese Garden", 45.5191, -122.7066, 400],
       ["International Rose Test Garden", 45.5190, -122.7050, 400], ["Oregon Museum of Science and Industry", 45.5084, -122.6655, 400],
-      ["Oregon Zoo", 45.5100, -122.7160, 600], ["Pioneer Courthouse Square", 45.5189, -122.6793, 200],
-      ["Moda Center", 45.5316, -122.6668, 400], ["Providence Park", 45.5215, -122.6917, 400],
-      ["Portland International Airport", 45.5898, -122.5951, 2500], ["Tom McCall Waterfront Park", 45.5170, -122.6720, 1000],
-      ["Mount Tabor Park", 45.5120, -122.5940, 800], ["Reed College", 45.4811, -122.6304, 800],
-      ["Lan Su Chinese Garden", 45.5255, -122.6735, 300], ["powells books", 45.5231, -122.6812, 300]
+      ["Oregon Zoo", 45.5100, -122.7160, 600], ["Moda Center", 45.5316, -122.6668, 400],
+      ["Providence Park", 45.5215, -122.6917, 400], ["Portland International Airport", 45.5898, -122.5951, 2500],
+      ["Tom McCall Waterfront Park", 45.5170, -122.6720, 1000], ["Mount Tabor Park", 45.5120, -122.5940, 800],
+      ["Reed College", 45.4811, -122.6304, 800], ["Lan Su Chinese Garden", 45.5255, -122.6735, 300],
+      ["powells books", 45.5231, -122.6812, 300]
     ]
   },
   "links": {

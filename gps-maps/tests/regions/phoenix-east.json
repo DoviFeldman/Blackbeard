@@ -9,7 +9,9 @@
     "from": [-111.9400, 33.4255],
     "checks": [
       ["Circle K", "Circle K", { "minN": 2 }],
-      ["Walgreens", "Walgreens"]
+      ["Walgreens", "Walgreens"],
+      ["Arizona State University", "^Arizona State University$"],
+      ["7014 E Camelback Rd", "^7014 E Camelback Rd$", { "addr": true }]
     ]
   },
   "e2e": {

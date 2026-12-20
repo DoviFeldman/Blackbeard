@@ -72,25 +72,11 @@
     },
     {
       "id": "fort-lauderdale",
-      "name": "Fort Lauderdale (Broward)",
+      "name": "Fort Lauderdale + Boca Raton",
       "group": "Miami area",
-      "description": "Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar",
-      "bbox": [-80.33, 25.95, -80.07, 26.33],
+      "description": "Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar, Boca Raton, Delray Beach, Boynton Beach",
+      "bbox": [-80.33, 25.95, -80.05, 26.56],
       "center": [-80.1373, 26.1224],
-      "zoom": 12,
-      "country": "US",
-      "placeWords": ["fl", "florida", "usa"],
-      "extracts": [
-        "https://download.geofabrik.de/north-america/us/florida-latest.osm.pbf"
-      ]
-    },
-    {
-      "id": "boca-raton",
-      "name": "Boca Raton\u2013Delray Beach",
-      "group": "Miami area",
-      "description": "Boca Raton, Highland Beach, Delray Beach, Boynton Beach (south Palm Beach County)",
-      "bbox": [-80.25, 26.30, -80.05, 26.56],
-      "center": [-80.0831, 26.3683],
       "zoom": 12,
       "country": "US",
       "placeWords": ["fl", "florida", "boca", "usa"],
@@ -101,8 +87,8 @@
     {
       "id": "tucson",
       "name": "Tucson",
-      "description": "Tucson with South Tucson, Catalina Foothills, Oro Valley (south) and Davis-Monthan",
-      "bbox": [-111.08, 32.10, -110.74, 32.36],
+      "description": "Tucson with South Tucson, Marana, Oro Valley, Catalina Foothills, Tanque Verde, Davis-Monthan and the airport",
+      "bbox": [-111.12, 32.04, -110.70, 32.45],
       "center": [-110.9747, 32.2226],
       "zoom": 12,
       "country": "US",
@@ -141,10 +127,10 @@
     },
     {
       "id": "la-central",
-      "name": "LA Central (Downtown, Hollywood, Westside)",
+      "name": "LA Central & South Bay",
       "group": "Los Angeles area",
-      "description": "Downtown LA, Hollywood, West Hollywood, Beverly Hills, Koreatown, Silver Lake, Echo Park, Santa Monica, Venice, Westwood, Culver City, Inglewood, LAX",
-      "bbox": [-118.53, 33.93, -118.17, 34.14],
+      "description": "Downtown LA, Hollywood, West Hollywood, Beverly Hills, Koreatown, Silver Lake, Santa Monica, Venice, Westwood, Culver City, Inglewood, LAX, South LA, Torrance, Manhattan/Hermosa/Redondo Beach, Palos Verdes, San Pedro, Carson, Compton, Long Beach",
+      "bbox": [-118.53, 33.70, -118.08, 34.15],
       "center": [-118.3, 34.06],
       "zoom": 12,
       "country": "US",
@@ -155,45 +141,18 @@
       ]
     },
     {
-      "id": "la-valley",
-      "name": "LA San Fernando Valley",
+      "id": "la-north",
+      "name": "LA Valley & Pasadena",
       "group": "Los Angeles area",
-      "description": "San Fernando Valley (Van Nuys, North Hollywood, Encino, Sherman Oaks, Northridge), Burbank, Glendale, Universal City",
-      "bbox": [-118.67, 34.11, -118.18, 34.33],
-      "center": [-118.45, 34.19],
-      "zoom": 12,
+      "description": "San Fernando Valley (Van Nuys, North Hollywood, Studio City, Encino, Sherman Oaks, Northridge), Burbank, Glendale, Universal City, Pasadena, Alhambra, East LA, San Gabriel Valley (El Monte, Arcadia, West Covina), Whittier",
+      "bbox": [-118.67, 33.95, -117.72, 34.33],
+      "polygon": [
+        [-118.67, 34.12], [-118.67, 34.33], [-117.72, 34.33], [-117.72, 33.95], [-118.10, 33.95], [-118.17, 34.02], [-118.25, 34.07], [-118.30, 34.10], [-118.40, 34.12], [-118.67, 34.12]
+      ],
+      "center": [-118.3, 34.17],
+      "zoom": 11,
       "country": "US",
-      "placeWords": ["la", "ca", "california", "los", "angeles", "burbank", "glendale", "usa"],
-      "extracts": [
-        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
-        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
-      ]
-    },
-    {
-      "id": "la-east",
-      "name": "LA East (Pasadena, San Gabriel Valley)",
-      "group": "Los Angeles area",
-      "description": "Pasadena, Alhambra, Monterey Park, East LA, El Monte, West Covina, Arcadia, Whittier, Montebello",
-      "bbox": [-118.20, 33.95, -117.72, 34.22],
-      "center": [-118.1445, 34.1478],
-      "zoom": 12,
-      "country": "US",
-      "placeWords": ["la", "ca", "california", "pasadena", "usa"],
-      "extracts": [
-        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
-        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
-      ]
-    },
-    {
-      "id": "la-south",
-      "name": "LA South Bay & Long Beach",
-      "group": "Los Angeles area",
-      "description": "Long Beach, Torrance, Redondo, Hermosa and Manhattan Beach, Palos Verdes, San Pedro, Carson, Compton, Gardena",
-      "bbox": [-118.43, 33.70, -118.08, 33.96],
-      "center": [-118.1937, 33.7701],
-      "zoom": 12,
-      "country": "US",
-      "placeWords": ["la", "ca", "california", "torrance", "usa"],
+      "placeWords": ["la", "ca", "california", "los", "angeles", "burbank", "glendale", "pasadena", "usa"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
         "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
@@ -203,8 +162,8 @@
       "id": "orange-county",
       "name": "Orange County (Anaheim\u2013Irvine)",
       "group": "Los Angeles area",
-      "description": "Anaheim (Disneyland), Santa Ana, Orange, Irvine, Huntington Beach, Costa Mesa, Newport Beach, Fullerton, Garden Grove",
-      "bbox": [-118.12, 33.55, -117.67, 33.90],
+      "description": "Anaheim (Disneyland), Santa Ana, Orange, Irvine, Huntington Beach, Costa Mesa, Newport Beach, Fullerton, Garden Grove, Long Beach (east)",
+      "bbox": [-118.15, 33.55, -117.67, 33.90],
       "center": [-117.8678, 33.7175],
       "zoom": 12,
       "country": "US",
@@ -231,8 +190,8 @@
     {
       "id": "portland",
       "name": "Portland",
-      "description": "Portland with Beaverton, Tigard (north), Milwaukie, Lake Oswego (north), Gresham (west)",
-      "bbox": [-122.84, 45.42, -122.47, 45.61],
+      "description": "Portland with Beaverton, Hillsboro (east), Tigard, Lake Oswego, Milwaukie, Happy Valley, Gresham",
+      "bbox": [-122.88, 45.38, -122.40, 45.61],
       "center": [-122.6765, 45.5231],
       "zoom": 12,
       "country": "US",
@@ -244,8 +203,8 @@
     {
       "id": "seattle",
       "name": "Seattle + Bellevue",
-      "description": "Seattle, Shoreline (south), Burien (north), Mercer Island, Bellevue, Kirkland, Redmond (west)",
-      "bbox": [-122.44, 47.49, -122.10, 47.74],
+      "description": "Seattle, Shoreline, Lake Forest Park, Burien (north), Tukwila, Renton (west), Mercer Island, Bellevue, Kirkland, Redmond (west)",
+      "bbox": [-122.44, 47.46, -122.10, 47.78],
       "center": [-122.3321, 47.6062],
       "zoom": 12,
       "country": "US",

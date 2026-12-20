@@ -1,7 +1,10 @@
 # Builds, for every city in gps-maps/web/regions.json, the road graph used by the in-browser
 # router (data/<id>-graph.gmg, web/router-worker.js) and the local search index
 # (data/<id>-search.gms, web/search-worker.js) from the same OpenStreetMap extract.
-# One matrix job per city; each uploads the artifact "region-<id>".
+# Downloads first: one job per download group (cities/areas cut from the same OpenStreetMap
+# extract, e.g. the three Los Angeles areas from SoCal), so each big state file is downloaded
+# once (and cached for the week), then one build job per city/area; each uploads the artifact
+# "region-<id>".
 # Called by gps-maps-pages.yml and gps-maps.yml; can also be run by hand.
 name: GPS Maps graph
 
@@ -18,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ids: ${{ steps.ids.outputs.ids }}
+      matrix: ${{ steps.ids.outputs.matrix }}
+      groups: ${{ steps.ids.outputs.groups }}
     steps:
       - uses: actions/checkout@v4
       - id: ids
@@ -25,16 +30,72 @@ jobs:
           ids=$(python3 gps-maps/graph/region_tool.py ids)
           echo "cities: $ids"
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(python3 gps-maps/graph/region_tool.py matrix)" >> "$GITHUB_OUTPUT"
+          python3 gps-maps/graph/region_tool.py groups
+          echo "groups=$(python3 gps-maps/graph/region_tool.py groups)" >> "$GITHUB_OUTPUT"
 
-  graph:
-    name: Build ${{ matrix.region }}
+  fetch:
+    name: Download ${{ matrix.group }} (${{ matrix.regions }})
     needs: regions
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        region: ${{ fromJSON(needs.regions.outputs.ids) }}
+        include: ${{ fromJSON(needs.regions.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache key (refresh OSM data weekly)
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      # Exact hit: this week's data for exactly these areas. Otherwise an older download is
+      # restored and only used if every download source fails (better week-old data than none).
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: osm
+          key: gps-maps-osm2-${{ matrix.group }}-${{ steps.week.outputs.week }}-${{ matrix.hash }}
+          restore-keys: gps-maps-osm2-${{ matrix.group }}-
+
+      - name: Download once and cut every area of the group
+        env:
+          HIT: ${{ steps.cache.outputs.cache-hit }}
+          G: ${{ matrix.group }}
+          REGS: ${{ matrix.regions }}
+        run: |
+          have=1; for r in $REGS; do [ -s "osm/$r.osm.pbf" ] || have=0; done
+          if [ "$HIT" = "true" ] && [ $have = 1 ]; then echo "cached:"; cat osm/*.source; ls -la osm; exit 0; fi
+          pip install -q "osmium>=4,<5"
+          (sudo timeout 240 apt-get update -qq && sudo timeout 300 apt-get install -y -qq --no-install-recommends osmium-tool) \
+            || echo "::notice::osmium-tool not installed; each area keeps the whole extract (slower builds)"
+          if python3 gps-maps/graph/region_tool.py fetch-group "$G" new; then
+            mkdir -p osm; mv new/* osm/; ls -la osm; exit 0
+          fi
+          if [ $have = 1 ]; then echo "::warning::$G: no OSM extract could be downloaded; using the older cached one"; ls -la osm; exit 0; fi
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-${{ matrix.group }}
+          path: osm/
+          retention-days: 1
+
+  graph:
+    name: Build ${{ matrix.region }}
+    needs: [regions, fetch]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.regions.outputs.matrix) }}
     env:
       R: ${{ matrix.region }}
     steps:
@@ -51,39 +112,10 @@ jobs:
       - name: Install pyosmium
         run: pip install "osmium>=4,<5"
 
-      - name: Cache key (refresh OSM data weekly)
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-
-      # Exact hit: this week's data. Otherwise an older extract is restored and only used if
-      # every download source fails (better week-old data than a failed build).
-      - uses: actions/cache@v4
-        id: cache
+      - uses: actions/download-artifact@v4
         with:
+          name: osm-${{ matrix.group }}
           path: osm
-          key: gps-maps-osm-${{ matrix.region }}-${{ steps.week.outputs.week }}-${{ hashFiles('gps-maps/web/regions.json') }}
-          restore-keys: gps-maps-osm-${{ matrix.region }}-
-
-      - name: Download and cut the OSM extract
-        env:
-          HIT: ${{ steps.cache.outputs.cache-hit }}
-        run: |
-          mkdir -p osm
-          if [ "$HIT" = "true" ] && [ -s "osm/$R.osm.pbf" ]; then echo "cached: $(cat "osm/$R.osm.pbf.source")"; ls -la osm; exit 0; fi
-          # osmium-tool cuts big state extracts to the city first (faster builds); optional
-          if ! command -v osmium >/dev/null; then
-            (sudo timeout 240 apt-get update -qq && sudo timeout 300 apt-get install -y -qq --no-install-recommends osmium-tool) \
-              || echo "::notice::osmium-tool not installed; the builders clip the whole extract (slower)"
-          fi
-          if ! python3 gps-maps/graph/region_tool.py fetch "$R" "osm/$R.new.osm.pbf"; then
-            if [ -s "osm/$R.osm.pbf" ]; then
-              echo "::warning::$R: no OSM extract could be downloaded; using the older cached one ($(cat "osm/$R.osm.pbf.source"))"
-              exit 0
-            fi
-            exit 1
-          fi
-          mv "osm/$R.new.osm.pbf" "osm/$R.osm.pbf"; mv "osm/$R.new.osm.pbf.source" "osm/$R.osm.pbf.source"
-          ls -la osm
 
       - name: Build road graph
         run: |

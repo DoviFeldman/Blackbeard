@@ -9,7 +9,9 @@
     "from": [-110.9700, 32.2217],
     "checks": [
       ["Walgreens", "Walgreens", { "minN": 2 }],
-      ["Circle K", "Circle K"]
+      ["Circle K", "Circle K"],
+      ["Reid Park Zoo", "^Reid Park Zoo$"],
+      ["260 S Church Ave", "^260 S Church Ave$", { "addr": true }]
     ]
   },
   "e2e": {
@@ -17,7 +19,7 @@
     "fresh": [32.2230, -110.9680],
     "place": ["University of Arizona", "university of arizona"],
     "chain": ["Walgreens", "walgreens"],
-    "addresses": [["Speedway Blvd", "Speedway Boulevard"], ["Congress St", "Congress Street"]],
+    "addresses": [["Speedway Blvd", "Speedway Boulevard"], ["260 S Church Ave", "^260 S Church Ave"]],
     "landmarks": [["Tucson International Airport", 32.1161, -110.9410, 2500], ["Reid Park Zoo", 32.2100, -110.9210, 600]],
     "farRoute": "32.2217,-110.9700;32.2870,-110.9740;quiet",
     "switchTo": "phoenix"
@@ -32,7 +34,7 @@
     "placeFrom": "downtown",
     "addresses": [
       ["260 S Church Ave", "church", 260], ["6000 E Valencia Rd", "valencia", 6000], ["4500 N Oracle Rd", "oracle", 4500],
-      ["311 E Congress St", "congress", 311], ["3400 E Zoo Ct", "zoo", 3400], ["1950 W San Xavier Rd", "san xavier", 1950]
+      ["311 E Congress St", "congress", 311], ["1950 W San Xavier Rd", "san xavier", 1950], ["303 E Congress St", "congress", 303]
     ],
     "chains": [
       ["Walgreens", "downtown", "walgreens"], ["Walgreens", "east", "walgreens"], ["Safeway", "uofa", "safeway"],

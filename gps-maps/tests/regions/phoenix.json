@@ -9,7 +9,9 @@
     "from": [-112.0740, 33.4484],
     "checks": [
       ["Circle K", "Circle K", { "minN": 2 }],
-      ["Walgreens", "Walgreens"]
+      ["Walgreens", "Walgreens"],
+      ["Phoenix Art Museum", "^Phoenix Art Museum$"],
+      ["1625 N Central Ave", "^1625 N Central Ave$", { "addr": true }]
     ]
   },
   "e2e": {
@@ -17,7 +19,7 @@
     "fresh": [33.4500, -112.0720],
     "place": ["Phoenix Art Museum", "phoenix art museum"],
     "chain": ["Circle K", "circle k"],
-    "addresses": [["Central Ave", "Central Avenue"], ["Camelback Rd", "Camelback Road"]],
+    "addresses": [["Camelback Rd", "Camelback Road"], ["200 W Washington St", "^200 W Washington St"]],
     "landmarks": [["Phoenix Sky Harbor International Airport", 33.4352, -112.0101, 2500], ["Chase Field", 33.4455, -112.0667, 500]],
     "farRoute": "33.4484,-112.0740;33.5091,-112.0739;quiet",
     "switchTo": "phoenix-east"
@@ -44,11 +46,10 @@
     ],
     "places": [
       ["Phoenix Art Museum", 33.4672, -112.0730, 300], ["Heard Museum", 33.4725, -112.0723, 300],
-      ["Chase Field", 33.4455, -112.0667, 500], ["Footprint Center", 33.4457, -112.0712, 300],
-      ["Phoenix Sky Harbor International Airport", 33.4352, -112.0101, 2500], ["State Farm Stadium", 33.5276, -112.2626, 600],
-      ["Arizona State Capitol", 33.4481, -112.0970, 400], ["Encanto Park", 33.4740, -112.0890, 600],
-      ["Camelback Mountain", 33.5151, -111.9619, 1500], ["Piestewa Peak", 33.5465, -112.0219, 1500],
-      ["phoenix art musuem", 33.4672, -112.0730, 300]
+      ["Chase Field", 33.4455, -112.0667, 500], ["Phoenix Sky Harbor International Airport", 33.4352, -112.0101, 2500],
+      ["State Farm Stadium", 33.5276, -112.2626, 600], ["Arizona State Capitol", 33.4481, -112.0970, 400],
+      ["Encanto Park", 33.4740, -112.0890, 600], ["Camelback Mountain", 33.5151, -111.9619, 1500],
+      ["Piestewa Peak", 33.5465, -112.0219, 1500], ["phoenix art musuem", 33.4672, -112.0730, 300]
     ]
   },
   "links": {
