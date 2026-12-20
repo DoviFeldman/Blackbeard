@@ -52,7 +52,7 @@
       factor: [99, 99, 1.3, 1.15, 1.05, 1.0, 1.0, 1.0, 1.1, 1.25, 0.9, 1.1],   // bike paths: only if better
       banned: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // motorway, trunk (and their ramps)
       fastRoadFactor: 1.2,
-      turn: { slight: 0, right: 2, left: 3, sharp: 4, uturn: 10 },
+      turn: { slight: 0, right: 2, left: 3, sharp: 8, uturn: 60 },
       signal: 10
     }
   };

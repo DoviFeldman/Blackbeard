@@ -279,9 +279,12 @@ def connect_walk(g, dead_end_m=40.0, any_m=15.0):
         return x
 
     deg = [0] * n
-    for a, b in zip(ea, eb):
+    walk_end = [True] * n   # every edge at this vertex is walk-only
+    for e, (a, b) in enumerate(zip(ea, eb)):
         deg[a] += 1
         deg[b] += 1
+        if eflags[e] & 15:
+            walk_end[a] = walk_end[b] = False
         ra, rb = find(a), find(b)
         if ra != rb:
             parent[ra] = rb
@@ -319,7 +322,9 @@ def connect_walk(g, dead_end_m=40.0, any_m=15.0):
     splits = {}          # edge -> [(seg, t, new vertex)]
     conns = []           # (island vertex, main vertex, length)
     for v in range(n):
-        if deg[v] == 0 or find(v) == main:
+        # pieces off the main network, and dead ends of walk-only paths on it (a foot bridge
+        # reached from one side whose other end stops at a sidewalk)
+        if deg[v] == 0 or find(v) == main and not (deg[v] == 1 and walk_end[v]):
             continue
         lim = dead_end_m if deg[v] == 1 else any_m
         la, lo = vlat[v], vlon[v]
