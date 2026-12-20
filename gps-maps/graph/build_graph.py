@@ -20,7 +20,9 @@ FORMAT (all little-endian, then gzip):
   i32 sLat[nShape], i32 sLon[nShape]         intermediate points a->b, 1e-6 deg
   u8  eCls[nE]                               road class, see CLASSES
   u8  eFlags[nE]                             bit0 car a->b, bit1 car b->a,
-                                             bit2 bike a->b, bit3 bike b->a, bit4 roundabout
+                                             bit2 bike a->b, bit3 bike b->a, bit4 roundabout,
+                                             bit5 walk only (named footways, pedestrian streets,
+                                             foot bridges; walk mode uses every edge both ways)
   u8  eSpeed[nE]                             car speed km/h
   u8  vFlags[nV]                             bit0 traffic signals
   names                                      UTF-8, '\n'-separated, names[0] = ''
@@ -57,6 +59,17 @@ NO = {"no", "private", "agricultural", "forestry", "delivery"}
 BIKE_OK = {"yes", "designated", "permissive", "use_sidepath", "dismount"}
 
 
+def walk_way(t, hw):
+    """A footway/path worth keeping for walking routes."""
+    if t.get("foot") in NO or t.get("access") in NO and t.get("foot") not in ("yes", "designated", "permissive"):
+        return False
+    if t.get("footway") in ("sidewalk", "crossing", "traffic_island", "access_aisle") or t.get("indoor") == "yes":
+        return False
+    if t.get("area") == "yes" or hw == "corridor":
+        return False
+    return hw == "pedestrian" or bool(t.get("name")) or t.get("bridge", "no") != "no"
+
+
 def parse_speed(v):
     if not v:
         return None
@@ -90,9 +103,15 @@ class Collector(osmium.SimpleHandler):
         base = LINK.get(hw, hw)
         access = t.get("access")
         bicycle = t.get("bicycle")
+        walk_only = False
         if base in ("footway", "pedestrian", "bridleway", "steps", "corridor"):
             if bicycle not in ("yes", "designated", "permissive"):
-                return
+                # Walk-only: keep the footways a walking route needs (named paths, pedestrian
+                # streets, foot bridges such as the Brooklyn Bridge promenade), not every
+                # sidewalk and crossing (the street next to them is in the graph already).
+                if not walk_way(t, hw):
+                    return
+                walk_only = True
             base = "path"
         if base not in CLS:
             return
@@ -107,7 +126,11 @@ class Collector(osmium.SimpleHandler):
             and (access not in NO or bicycle in BIKE_OK)
         if base == "path":
             bike = bicycle in BIKE_OK or hw == "cycleway"
-        if not car and not bike:
+            if not bike and not walk_only and walk_way(t, hw):
+                walk_only = True
+        if walk_only:
+            car = bike = False
+        if not car and not bike and not walk_only:
             return
 
         ow = t.get("oneway")
@@ -131,7 +154,9 @@ class Collector(osmium.SimpleHandler):
             flags |= (4 if bfwd else 0) | (8 if bbwd else 0)
         if roundabout:
             flags |= 16
-        if not flags & 15:
+        if walk_only:
+            flags = 32
+        if not flags & 47:
             return
 
         speed = parse_speed(t.get("maxspeed")) or DEFAULT_SPEED[base]

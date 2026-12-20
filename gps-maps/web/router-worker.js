@@ -95,26 +95,27 @@
     g.names = utf8(namesBytes).split("\n");
 
     // Adjacency (CSR): outgoing directed edges per vertex. state s = e*2 + d,
-    // d=0 means a->b, d=1 means b->a. Any edge usable by car or bike in a direction.
+    // d=0 means a->b, d=1 means b->a. Both directions of every edge (walking may use a
+    // one-way street both ways); each mode filters with its own ok[] table.
     var deg = new Uint32Array(nV + 1);
     var e, f;
     for (e = 0; e < nE; e++) {
       f = g.eFlags[e];
-      if (f & 5) deg[g.eA[e]]++;
-      if (f & 10) deg[g.eB[e]]++;
+      if (f & 47) { deg[g.eA[e]]++; deg[g.eB[e]]++; }
     }
     var start = new Uint32Array(nV + 1);
     for (var v = 0; v < nV; v++) start[v + 1] = start[v] + deg[v];
     var fill = start.slice(0, nV);
     var adj = new Uint32Array(start[nV]);
-    var udeg = new Uint16Array(nV);      // undirected degree (for turn costs at real junctions)
+    var udeg = new Uint16Array(nV);      // undirected degree of car/bike roads (turn costs at real junctions)
+    var wdeg = new Uint16Array(nV);      // the same with walk-only paths (walk mode)
     for (e = 0; e < nE; e++) {
       f = g.eFlags[e];
-      if (f & 5) adj[fill[g.eA[e]]++] = e * 2;
-      if (f & 10) adj[fill[g.eB[e]]++] = e * 2 + 1;
-      udeg[g.eA[e]]++; udeg[g.eB[e]]++;
+      if (f & 47) { adj[fill[g.eA[e]]++] = e * 2; adj[fill[g.eB[e]]++] = e * 2 + 1; }
+      if (f & 15) { udeg[g.eA[e]]++; udeg[g.eB[e]]++; }
+      wdeg[g.eA[e]]++; wdeg[g.eB[e]]++;
     }
-    g.adjStart = start; g.adj = adj; g.udeg = udeg;
+    g.adjStart = start; g.adj = adj; g.udeg = udeg; g.wdeg = wdeg;
 
     // Bearings at both ends: bearA = leaving A towards B, bearB = leaving B towards A.
     g.bearA = new Float32Array(nE); g.bearB = new Float32Array(nE);
@@ -252,7 +253,7 @@
     for (var e = 0; e < n; e++) {
       var fl = g.eFlags[e];
       if (P.vehicle === "walk") {
-        if ((fl & 15) && !P.banned[g.eCls[e]]) ok[2 * e] = ok[2 * e + 1] = 1;
+        if ((fl & 47) && !P.banned[g.eCls[e]]) ok[2 * e] = ok[2 * e + 1] = 1;   // bit5 = walk-only path
       } else {
         ok[2 * e] = (fl & fwdBit) ? 1 : 0;
         ok[2 * e + 1] = (fl & bwdBit) ? 1 : 0;
@@ -266,7 +267,7 @@
       cost[e] = t * f;
       if ((ok[2 * e] | ok[2 * e + 1]) && g.eLen[e] > 5) minRate = Math.min(minRate, cost[e] / g.eLen[e]);
     }
-    modeCache[mode] = { P: P, cost: cost, time: time, ok: ok, fwdBit: fwdBit, bwdBit: bwdBit, hRate: minRate * 0.98,
+    modeCache[mode] = { P: P, cost: cost, time: time, ok: ok, deg: P.vehicle === "walk" ? g.wdeg : g.udeg, fwdBit: fwdBit, bwdBit: bwdBit, hRate: minRate * 0.98,
       main: mainComponent(ok) };
     return modeCache[mode];
   }
@@ -305,9 +306,9 @@
   }
 
   function turnCost(M, s1, s2, v) {
-    var c = (G.vFlags[v] & 1) ? M.P.signal : 0;
-    if ((s1 >> 1) === (s2 >> 1)) return G.udeg[v] <= 1 ? c + M.P.turn.uturn * 0.25 : -1; // u-turn only at dead ends
-    if (G.udeg[v] <= 2) return c;                                // just a bend, not a junction
+    var c = (G.vFlags[v] & 1) ? M.P.signal : 0, deg = M.deg[v];
+    if ((s1 >> 1) === (s2 >> 1)) return deg <= 1 ? c + M.P.turn.uturn * 0.25 : -1; // u-turn only at dead ends
+    if (deg <= 2) return c;                                      // just a bend, not a junction
     if ((G.eFlags[s1 >> 1] & 16) && (G.eFlags[s2 >> 1] & 16)) return c; // inside roundabout
     var a = turnAngle(s1, s2), aa = Math.abs(a), T = M.P.turn;
     if (aa < 25) return c;
@@ -504,7 +505,7 @@
       var e2 = sg.s >> 1, e1 = prev.s >> 1, vtx = tailOf(sg.s);
       var nm = roadName(e2);
       var ang = turnAngle(prev.s, sg.s), aa = Math.abs(ang);
-      var junction = g.udeg[vtx] > 2;
+      var junction = M.deg[vtx] > 2;
       var inRb = g.eFlags[e1] & 16, toRb = g.eFlags[e2] & 16;
       var text = null, sign = 0;
       if (toRb && !inRb) { text = "Enter the roundabout"; sign = 6; }
@@ -574,7 +575,8 @@
   }
 
   // nearest edge to (lat, lon) in 1e-6 deg within maxM metres; brg = direction of travel
-  function nearestEdge(lat, lon, maxM, brg) {
+  function nearestEdge(lat, lon, maxM, brg, mask) {
+    mask = mask || 15;
     var g = G, gr = g.grid, box = edgeBoxes();
     var dLat = Math.ceil(maxM / 0.1112), dLon = Math.ceil(dLat / Math.max(0.2, Math.cos(lat * K)));
     var cx0 = clamp(Math.floor((lon - dLon - gr.minLon) / CELL_LON), 0, gr.nx - 1), cx1 = clamp(Math.floor((lon + dLon - gr.minLon) / CELL_LON), 0, gr.nx - 1);
@@ -587,7 +589,7 @@
         var e = gr.items[k];
         if (stamp[e] === stampN) continue;
         stamp[e] = stampN;
-        if (!(g.eFlags[e] & 15)) continue;
+        if (!(g.eFlags[e] & mask)) continue;
         if (lat < box[4 * e] - dLat || lat > box[4 * e + 2] + dLat || lon < box[4 * e + 1] - dLon || lon > box[4 * e + 3] + dLon) continue;
         var p = projectOnEdge(g, e, lat, lon);
         if (p.dist > maxM) continue;
@@ -628,12 +630,13 @@
       samples.push({ s: s, i: segI, lon: at.point[0], lat: at.point[1], brg: brg, len: Math.min(STEP, total - s + STEP / 2) });
     }
     var vehicle = M.P.vehicle, defV = DEFAULT_SPEED[vehicle] / 3.6;
+    var walkMask = vehicle === "walk" ? 47 : 15;   // walk-only paths count only for walking
     var classes = {}, names = {}, matched = 0, quiet = 0, wrongWay = 0, wrongWayN = 0, notAllowed = 0, notAllowedN = 0;
     var gaps = [], curGap = null, maxSnap = 0, tAcc = 0, tcum = new Float64Array(samples.length + 1);
     var prevWrong = false, prevNot = false, wrongList = [], notList = [];
     for (var k = 0; k < samples.length; k++) {
       var sm = samples[k];
-      var m = nearestEdge(Math.round(sm.lat * 1e6), Math.round(sm.lon * 1e6), MAXSNAP + 15, sm.brg);
+      var m = nearestEdge(Math.round(sm.lat * 1e6), Math.round(sm.lon * 1e6), MAXSNAP + 15, sm.brg, walkMask);
       if (!m || m.dist > MAXSNAP) {
         sm.e = -1;
         if (!curGap) { curGap = { from: sm.s - STEP / 2, to: sm.s + STEP / 2, lat: sm.lat, lon: sm.lon }; gaps.push(curGap); }
@@ -692,7 +695,7 @@
         if (sb.e === sa.e) keep = aa > 150;
         else {
           var junction = false, vs = [g.eA[sb.e], g.eB[sb.e]], ws = [g.eA[sa.e], g.eB[sa.e]];
-          for (var x = 0; x < 2; x++) for (var y = 0; y < 2; y++) if (vs[x] === ws[y] && g.udeg[vs[x]] > 2) junction = true;
+          for (var x = 0; x < 2; x++) for (var y = 0; y < 2; y++) if (vs[x] === ws[y] && M.deg[vs[x]] > 2) junction = true;
           var differentRoad = sa.name !== sb.name;
           keep = (junction || differentRoad || sb.e !== sa.e) && (aa >= 35 || differentRoad && aa >= 25);
           if (!junction && !differentRoad && aa < 60) keep = false; // a bend of the same road

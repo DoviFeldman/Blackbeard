@@ -141,7 +141,7 @@ New York fits easily under the 15 MB goal, so both boroughs are complete. NJ Sho
 - **Place links** (`#place=lat,lon&name=...`) and **search links** (`#q=...`) open a pin and the place card; Directions works from there. The older `#route=` link still works.
 - **Share buttons** on the place card, the route sheet and in navigation (current destination), and menu ☰ → *Share my location* (only when tapped). They use the phone's share menu, or copy the link. Links are in the `#` part of the address, which browsers never send, so nobody (not even GitHub Pages) sees a shared route.
 - **Following a shared route:** Start within 40 m of the line joins it at the nearest point ahead. Farther away, the app offers *Go to start* and *Join nearest point*, routes there and then continues on the shared line. Off-route re-routing during a shared route goes back to the shared line instead of making a new A→B route.
-- **Walk mode** (both directions on every street, no highways), used by walking links.
+- **Walk mode** (both directions on every street, no highways, plus walk-only paths: named footways, pedestrian streets and foot bridges such as the Brooklyn Bridge promenade, now in the road graph with their own flag; plain sidewalks are left out because the street next to them is already there). Car and bike routes ignore the walk-only paths.
 - **For AI agents:** [`AI-ROUTES.md`](../AI-ROUTES.md) and the command line tool `tools/route-cli.js` (search, route, alternatives, compare, check, link, gpx), which loads the app's own router and link code in Node, so a route that checks out locally looks the same in the app. Schema: `web/route-link.schema.json`.
 - **Repository:** this work is in *Blackbeard*, a copy of the original repository. GitHub Pages must be switched on once by the owner (Settings → Pages → Source: GitHub Actions); until then the Pages workflow builds and tests everything and skips the deploy with a notice instead of failing.
 
@@ -154,7 +154,7 @@ New York fits easily under the 15 MB goal, so both boroughs are complete. NJ Sho
 - Route collections ("playlists") and GPX import in the app.
 - QR codes for links; offline route packs.
 - Turn list for routes outside the covered cities (needs a graph there).
-- Walking graph with footpaths that have no bicycle tag (today walk mode uses the car/bike graph).
+- More walking paths (unnamed park paths, separately mapped sidewalks) if the file size allows.
 
 ## 7. Known limits
 

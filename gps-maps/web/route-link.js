@@ -276,8 +276,9 @@
   function concatPaths(a, b, joinText, joinSign) {
     var ca = a.points.coordinates, cb = b.points.coordinates;
     var same = distM(ca[ca.length - 1][0], ca[ca.length - 1][1], cb[0][0], cb[0][1]) < 0.5;
+    // keep b's points exactly (b is usually the shared line): drop a's last point if it is the same spot
     var off = same ? ca.length - 1 : ca.length;
-    var coords = ca.concat(same ? cb.slice(1) : cb);
+    var coords = (same ? ca.slice(0, -1) : ca).concat(cb);
     var instr = (a.instructions || []).filter(function (x) { return x.sign !== 4; }).map(function (x) {
       return { text: x.text, sign: x.sign, distance: x.distance, time: x.time, interval: x.interval.slice() };
     });

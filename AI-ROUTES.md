@@ -220,5 +220,14 @@ https://dovifeldman.github.io/Blackbeard/#via=40.2985,-73.983;40.27,-73.986;40.2
 
 **Place link:** https://dovifeldman.github.io/Blackbeard/#place=40.7061,-73.9969&name=Brooklyn%20Bridge
 
-The exact-line (`#r=`) versions of these routes are printed by the `route-links` job of the
-"GPS Maps Pages" workflow (job summary, "Example route links") and listed below.
+### The same routes as exact-line links (`#r=`)
+
+Made with `route-cli link` from the via points above (printed by the `route-links` job of the
+"GPS Maps Pages" workflow, job summary "Example route links"):
+
+* Chicago lakefront by bike, 9.5 km, 1 turn, 99 % quiet streets:
+  https://dovifeldman.github.io/Blackbeard/#r=1.ZZJRc6JYEEb_yq37zKY2mZ1Mxhe-voAiakTDuBpvXEFAUAQCVxKZ0d--5aR2q6bmtev0qdNV_Z0feIcH6T7iGt_yDt8k6cbfFlzjJe_wIjhduk1xOo5rvOKEPYy-lN9Wr_DG3iCgfkzWBZMMdkD6GlaMJ8ew9RhThQBSdp9FSGjJCsyn2Dogs2u6OIVRWWesMUrwzRtLucxwxg5bmm9o7gv7O6Q89bqLaYE1aoR4yR63_UsvtcrRm32xXs35IKMa8dXQb8nyTCk9GznhHcasFxDlNFGGHqCbU4BZNzMtRZMQPtz-O41LLBtxzXf1nAY7UINFS3pgODGmnrdDQFJeMG3hrEkkELEhQgxbzCp4Us6fM1GSlI857JbMNqG3a4vCFjHeME3hROgW0A_GMsJoOaphpdALw65hL2YpZktvIuXINdagGPbKVXiHo4foX4Q1Fa7TtWMoMu2ZU6Ibw5rbju2aUpol2Ykh5VRXGDSwpdRdq4GPhjC0Eiwcw9EzODv87VpD7OCsMcgF1mIQQp-bLfSAJiujhX2h1VzsQKXxihIFKvwDd7xKUdJZPKdYY4OwvxENRQgMn97Ns4hpgxzjkHqZEDtyQvMHSoiZ0WLRWFuaYWrGokWAYSV6iXAS6k0thWX1M7HXYNAiQigKtPBRGSesMQkNXyg6Ykcb_MAeIeh5yDWueIcbH-_IMn8fxVWRKxac2PVdO-yxqFTCqInyY8RE5G8Spgr26bZW7ElVUaQ-hlzjIe_wyTGNlMbqTZSnG1alYcSKnKkkYsP_1V7lpxkr_Vqxsb__xaKxR785MTeNKo31Kj9XzPWrPfPz8KdkdKyj44EZ_qE81jdc42-8s1z-dXvz9fbuQfvj4cvN_d39ncZ_j-Yv2pV7uH_4_MFdF_gvvv-QT18_iD-_fNb474e-vJz_BQ
+* Brooklyn Bridge walk, 3.0 km, about 36 min:
+  https://dovifeldman.github.io/Blackbeard/#r=1.bc5dT4JQHAbwr3L2XJ8YlWFw019A1CnJcs1NgXkCNOLAMSSZWd-99bJWrfvf83JECQutkAU4NrBQHRJwbGHh2Fatt9o83fnDW0poT4-25yzoZrZMqCBFNJAUr8iNR2E4ly-Uyd52VE7WtnDjjBbzMJytyU-p_-C4DXlyFGzJ7ctB3uvPxsW1IH8yvppO_R44GliYC1kwkdRqt2PNfcbsWqlCHipm13m6ycCRwoJXq5I5eXNgQyElC0RdMLXP6v8irFHMEWkpKhZI8SxYXn0TDRwtrOWyo2vd07NLftLtaLpucPwuR8Q_iH7xTs410zS6HH-_fSLDNI0vxPFzGFH0-gY
+* Ocean Avenue drive, Long Branch to Asbury Park, 9.3 km, about 18 min:
+  https://dovifeldman.github.io/Blackbeard/#r=1.TY_RUqNAEEV_Zaqfx9RqxARetgdICk1CdGuNW0oQCEMQ2ZnUMGDMkny7hSZbPp_b957-B3_BgiyuNK80UFiDBaI4q3KpOFDYgAXr7V6P1XaTzOwgyIKgcZpxEDRMesUktYubkm09jekkY-EoCLzMLrBATzmLiLnNMypXeAkeNrib7ZwNHmbCydDP7JRpXETz1mlbpiJsWXy3Z9FdakcYpVhcC7dEZfvtdGf7eGCvzB_5P6Pfjeuu0K_wkbNfz_jnPseHzIkxZAq9cLy4ebwNw0WO084EUaOab91oIpzWjZjC9zFQ0GDBfMVjQVjDRc1Jql4abpGpFGtiq1iscqIlYVVSq3dyG6tXoJCCBazsEjrnRH6e61zJep2TUZlwJQUlLo9LSlhZcpHXqtIkFimZylVOmEpkrbpaR4qGC_0iBfHisuwBhTewnp4uf_QuzKFBzwb9njnsU_imA0v6yQdHekXhuHkil8bwi5nnBoXO40T650cwMLrO_y4nftE_bpqmQeH708vl_gM

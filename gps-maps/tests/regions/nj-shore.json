@@ -59,7 +59,7 @@
   },
   "links": {
     "about": "links-e2e.js (shared route test), route-cli-test.js (example links, check). Points are [lat, lon].",
-    "e2e": { "via": [[40.2626, -74.0185], [40.2530, -73.9960], [40.2200, -74.0000]], "mode": "quiet", "far": [40.2950, -74.0450] },
+    "e2e": { "via": [[40.2626, -74.0185], [40.2530, -73.9960], [40.2200, -74.0000]], "mode": "quiet", "far": [40.2400, -74.0090] },
     "examples": [
       { "title": "Ocean Avenue drive: Long Branch to Asbury Park",
         "desc": "Along the ocean through Elberon, Deal, Allenhurst and Loch Arbour to Convention Hall.",

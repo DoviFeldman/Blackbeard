@@ -37,7 +37,7 @@ The map itself works everywhere. **Search and directions** work in these cities,
   - **Quiet & straight** (default): avoids big roads, traffic lights and extra turns.
   - **Fastest.**
   - **Bike:** prefers bike paths and never uses highways.
-  - **Walk:** both directions on every street, no highways.
+  - **Walk:** both directions on every street, footpaths and foot bridges, no highways.
 - **Navigation:** the map follows you with your direction of travel up, a banner shows the next turn, time and distance left update, the road already travelled turns grey. About 35 m off the route for a few seconds gives a new route. Works walking or driving.
 - **Fast resume:** when you turn the screen back on, your last spot shows at once and a fresh GPS fix replaces it within a second or two.
 - **Battery-friendly:** GPS stops while the page is hidden, and nothing redraws while you stand still.

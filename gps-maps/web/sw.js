@@ -5,7 +5,7 @@
  * VERSION is replaced by the commit id when the Pages workflow builds the site, so every
  * deploy installs a new worker; the page then offers "A new version is available".
  */
-const VERSION = "dev-4";
+const VERSION = "dev-5";
 const SHELL = "gpsmaps-shell-" + VERSION;
 const TILES = "gpsmaps-tiles";     // OpenFreeMap tiles/styles/glyphs (cache-first)
 const PMTILES = "gpsmaps-pmtiles"; // whole region .pmtiles files (written by app.js)

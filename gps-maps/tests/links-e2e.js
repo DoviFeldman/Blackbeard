@@ -125,6 +125,8 @@ function pickDevice(names) {
   const via = FX.via.map((p) => [p[1], p[0]]);
   const legs = [];
   for (let i = 0; i < via.length - 1; i++) legs.push(R.route(via[i], via[i + 1], FX.mode));
+  // how far each via point is from the road the router snaps it to (a point in a park is farther)
+  const viaSnap = FX.via.map((p, i) => i < legs.length ? legs[i].snapped.fromDist : legs[legs.length - 1].snapped.toDist);
   const routed = RL.joinLegs(legs, []);
   const title = "E2E shared " + REGION + " route";
   const route = { mode: FX.mode, region: REGION, coords: routed.points.coordinates, title, desc: "Made by the links test",
@@ -175,6 +177,7 @@ function pickDevice(names) {
   });
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("request", (r) => requests.push(r.url()));
+  page.on("response", (r) => { if (r.status() >= 400) console.log("   [http " + r.status() + "] " + r.url().slice(0, 200)); });
   const evalq = (fn, arg) => page.evaluate(fn, arg);
   const state = () => evalq(() => window.gpsMaps.getState());
   const coordsNow = () => evalq(() => window.gpsMaps.routeCoords());
@@ -344,8 +347,8 @@ function pickDevice(names) {
     const viaDist = FX.via.map((p) => Math.round(RL.nearestOnLine(drawn, p[1], p[0], { cum: vInfo.cum }).d));
     const vsteps = await page.$$eval("#stepList li .t", (l) => l.map((x) => x.textContent.trim()));
     const vt = await evalq(() => (document.getElementById("routeTitle") || {}).textContent);
-    check("#via= link: the app routes through every point in order", /via route ok legs=/.test(vl) && viaDist.every((d) => d < 40) && vt === "Via test" &&
-      vsteps.some((s) => /Pass Middle stop/.test(s)), vl + "; via points " + viaDist.join(", ") + " m from the route; " + vsteps.length + " steps");
+    check("#via= link: the app routes through every point in order", /via route ok legs=/.test(vl) && viaDist.every((d, i) => d < Math.max(40, viaSnap[i] + 25)) && vt === "Via test" &&
+      vsteps.some((s) => /Pass Middle stop/.test(s)), vl + "; via points " + viaDist.join(", ") + " m from the route (" + viaSnap.map(Math.round).join(", ") + " m from the nearest road); " + vsteps.length + " steps");
     check("#via= link: the route is the same as the router's (Node) route", drawn && Math.abs(vInfo.total - routed.distance) < Math.max(30, routed.distance * 0.01),
       Math.round(vInfo.total) + " m vs " + Math.round(routed.distance) + " m");
     await shot("L06-via-link.png");
@@ -439,7 +442,8 @@ function pickDevice(names) {
 
     // ---------- privacy ----------
     const site = new URL(BASE).host;
-    const hosts = Array.from(new Set(requests.map((u) => { try { return new URL(u).host; } catch (e) { return u.slice(0, 30); } })));
+    // blob: and data: URLs are made inside the page (the router worker, map images): not network requests
+    const hosts = Array.from(new Set(requests.filter((u) => /^https?:/i.test(u)).map((u) => { try { return new URL(u).host; } catch (e) { return u.slice(0, 30); } })));
     const leak = requests.filter((u) => u.indexOf("#") >= 0 || u.indexOf(linkValue.slice(2, 22)) >= 0 || /E2E|Via%20test|Middle/.test(u) ||
       u.indexOf(String(onRoute[1]).slice(0, 7)) >= 0);
     check("privacy: links are fragments - no request carries a link, a title or your position", leak.length === 0, leak.slice(0, 3).join(" | "));

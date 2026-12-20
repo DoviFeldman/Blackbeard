@@ -117,6 +117,8 @@ const json = (r) => { try { return JSON.parse(r.out); } catch (e) { return null;
     r = cli(["link", "--gpx", gpxFile, "--mode", ex.mode, "--base", BASE]);
     const back = r.code === 0 ? await RL.decodeRoute(r.out.trim()) : null;
     check("example \"" + ex.title + "\": GPX import gives the same route", back && back.title === ex.title && Math.abs(RL.lineInfo(back.coords).total - RL.lineInfo(dec.coords).total) < 5, r.err);
+    r = cli(["route", "--points", pts, "--mode", ex.mode, "--steps"]);
+    console.log("   turn list of \"" + ex.title + "\":\n" + r.out.split("\n").map((x) => "     " + x).join("\n"));
     made.push({ title: ex.title, url, via: vurl, km: dec ? (RL.lineInfo(dec.coords).total / 1000).toFixed(2) : "?" });
   }
 

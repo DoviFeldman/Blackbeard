@@ -92,7 +92,7 @@
   },
   "links": {
     "about": "links-e2e.js (shared route test), route-cli-test.js (example links, check). Points are [lat, lon].",
-    "e2e": { "via": [[41.9088, -87.6776], [41.8960, -87.6550], [41.8826, -87.6226]], "mode": "quiet", "far": [41.9500, -87.7000] },
+    "e2e": { "via": [[41.9088, -87.6776], [41.8960, -87.6550], [41.8826, -87.6226]], "mode": "quiet", "far": [41.9300, -87.6550] },
     "examples": [
       { "title": "Chicago lakefront by bike: North Avenue Beach to 31st Street Beach",
         "desc": "Quiet, scenic ride on the Lakefront Trail past Oak Street Beach, Navy Pier, Grant Park and the Museum Campus.",
