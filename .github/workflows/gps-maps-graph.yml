@@ -1,0 +1,130 @@
+# Builds, for every city in gps-maps/web/regions.json, the road graph used by the in-browser
+# router (data/<id>-graph.gmg, web/router-worker.js) and the local search index
+# (data/<id>-search.gms, web/search-worker.js) from the same OpenStreetMap extract.
+# One matrix job per city; each uploads the artifact "region-<id>".
+# Called by gps-maps-pages.yml and gps-maps.yml; can also be run by hand.
+name: GPS Maps graph
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regions:
+    name: List cities
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ids
+        run: |
+          ids=$(python3 gps-maps/graph/region_tool.py ids)
+          echo "cities: $ids"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+
+  graph:
+    name: Build ${{ matrix.region }}
+    needs: regions
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        region: ${{ fromJSON(needs.regions.outputs.ids) }}
+    env:
+      R: ${{ matrix.region }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pyosmium
+        run: pip install "osmium>=4,<5"
+
+      - name: Cache key (refresh OSM data weekly)
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      # Exact hit: this week's data. Otherwise an older extract is restored and only used if
+      # every download source fails (better week-old data than a failed build).
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: osm
+          key: gps-maps-osm-${{ matrix.region }}-${{ steps.week.outputs.week }}-${{ hashFiles('gps-maps/web/regions.json') }}
+          restore-keys: gps-maps-osm-${{ matrix.region }}-
+
+      - name: Download and cut the OSM extract
+        env:
+          HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          mkdir -p osm
+          if [ "$HIT" = "true" ] && [ -s "osm/$R.osm.pbf" ]; then echo "cached: $(cat "osm/$R.osm.pbf.source")"; ls -la osm; exit 0; fi
+          # osmium-tool cuts big state extracts to the city first (faster builds); optional
+          if ! command -v osmium >/dev/null; then
+            (sudo timeout 240 apt-get update -qq && sudo timeout 300 apt-get install -y -qq --no-install-recommends osmium-tool) \
+              || echo "::notice::osmium-tool not installed; the builders clip the whole extract (slower)"
+          fi
+          if ! python3 gps-maps/graph/region_tool.py fetch "$R" "osm/$R.new.osm.pbf"; then
+            if [ -s "osm/$R.osm.pbf" ]; then
+              echo "::warning::$R: no OSM extract could be downloaded; using the older cached one ($(cat "osm/$R.osm.pbf.source"))"
+              exit 0
+            fi
+            exit 1
+          fi
+          mv "osm/$R.new.osm.pbf" "osm/$R.osm.pbf"; mv "osm/$R.new.osm.pbf.source" "osm/$R.osm.pbf.source"
+          ls -la osm
+
+      - name: Build road graph
+        run: |
+          mkdir -p out
+          python3 gps-maps/graph/build_graph.py "osm/$R.osm.pbf" "out/$R-graph.gmg" --region "$R"
+
+      - name: Test router on the real graph
+        run: |
+          if [ -f "gps-maps/tests/regions/$R.json" ]; then
+            node gps-maps/graph/test/test_router.js "out/$R-graph.gmg" --region "$R"
+          else
+            echo "::notice::no gps-maps/tests/regions/$R.json: routing between two points near the centre"
+            c=$(python3 -c "import json,sys; r=[x for x in json.load(open('gps-maps/web/regions.json'))['regions'] if x['id']=='$R'][0]; lo,la=r['center']; print(f'{lo},{la} {lo+0.02},{la+0.015}')")
+            node gps-maps/graph/test/test_router.js "out/$R-graph.gmg" $c
+          fi
+
+      - name: Build local search index (addresses, streets, places)
+        run: |
+          python3 gps-maps/graph/build_search.py "osm/$R.osm.pbf" "out/$R-search.gms" --region "$R"
+          printf '{"source": "%s"}\n' "$(cat "osm/$R.osm.pbf.source")" > "out/$R-info.json"
+          ls -la out
+          g=$(stat -c %s "out/$R-graph.gmg"); s=$(stat -c %s "out/$R-search.gms")
+          echo "### $R: road graph $((g / 1024)) KB, search $((s / 1024)) KB" >> "$GITHUB_STEP_SUMMARY"
+          [ "$s" -lt 12000000 ] || { echo "::error::search index too large: $s bytes (make the area smaller)"; exit 1; }
+          [ $((g + s)) -lt 15000000 ] || echo "::warning::$R: graph + search = $((g + s)) bytes, more than 15 MB for phones to download"
+
+      - name: Test local search on the real index
+        run: |
+          if [ -f "gps-maps/tests/regions/$R.json" ]; then
+            node gps-maps/graph/test/test_search.js "out/$R-search.gms" "$R"
+          else
+            echo "::notice::no gps-maps/tests/regions/$R.json: no search checks"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: region-${{ matrix.region }}
+          path: |
+            out/${{ matrix.region }}-graph.gmg
+            out/${{ matrix.region }}-search.gms
+            out/${{ matrix.region }}-info.json
+          if-no-files-found: error
+          retention-days: 30

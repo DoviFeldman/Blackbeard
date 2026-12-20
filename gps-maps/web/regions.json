@@ -1,0 +1,60 @@
+{
+  "about": "Cities with on-device search and directions. Each entry is built by .github/workflows/gps-maps-graph.yml into data/<id>-graph.gmg and data/<id>-search.gms. See README.md, 'Add your own city'.",
+  "regions": [
+    {
+      "id": "chicago",
+      "name": "Chicago",
+      "description": "Chicago with Evanston, Oak Park and Cicero",
+      "bbox": [-87.96, 41.62, -87.50, 42.08],
+      "center": [-87.6298, 41.8781],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["chicago", "il", "illinois", "evanston", "cicero"],
+      "extracts": [
+        "https://download.bbbike.org/osm/bbbike/Chicago/Chicago.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/illinois-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "nj-shore",
+      "name": "NJ Shore (Oakhurst\u2013Deal)",
+      "description": "Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach",
+      "bbox": [-74.10, 40.17, -73.96, 40.345],
+      "center": [-74.0185, 40.2626],
+      "zoom": 13,
+      "country": "US",
+      "placeWords": ["nj", "jersey", "oakhurst", "deal", "wanamassa", "interlaken", "allenhurst", "eatontown", "neptune", "elberon"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/new-jersey-latest.osm.pbf",
+        "https://overpass-api.de/api/map?bbox=-74.10,40.17,-73.96,40.345",
+        "https://overpass.private.coffee/api/map?bbox=-74.10,40.17,-73.96,40.345"
+      ]
+    },
+    {
+      "id": "nyc",
+      "name": "New York (Manhattan + Brooklyn)",
+      "description": "Manhattan (with Roosevelt and Governors Island) and Brooklyn",
+      "bbox": [-74.05, 40.56, -73.85, 40.885],
+      "polygon": [
+        [-74.030, 40.690], [-74.025, 40.705], [-74.021, 40.725], [-74.017, 40.745], [-74.006, 40.765],
+        [-73.995, 40.785], [-73.980, 40.805], [-73.965, 40.830], [-73.954, 40.850], [-73.940, 40.870],
+        [-73.930, 40.879], [-73.918, 40.872], [-73.921, 40.862], [-73.929, 40.848], [-73.933, 40.834],
+        [-73.934, 40.820], [-73.932, 40.810], [-73.933, 40.800], [-73.937, 40.785], [-73.937, 40.775],
+        [-73.943, 40.766], [-73.958, 40.755], [-73.963, 40.748], [-73.966, 40.740], [-73.963, 40.737],
+        [-73.953, 40.737], [-73.947, 40.734], [-73.940, 40.730], [-73.932, 40.727], [-73.925, 40.721],
+        [-73.918, 40.713], [-73.905, 40.703], [-73.897, 40.693], [-73.880, 40.686], [-73.868, 40.682],
+        [-73.862, 40.676], [-73.858, 40.664], [-73.856, 40.650], [-73.860, 40.640], [-73.875, 40.620],
+        [-73.885, 40.585], [-73.910, 40.570], [-73.950, 40.565], [-74.013, 40.568], [-74.025, 40.585],
+        [-74.045, 40.605], [-74.045, 40.635], [-74.030, 40.665], [-74.030, 40.690]
+      ],
+      "center": [-73.9857, 40.7484],
+      "zoom": 13,
+      "country": "US",
+      "placeWords": ["ny", "nyc", "york", "new", "manhattan", "brooklyn"],
+      "extracts": [
+        "https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/new-york-latest.osm.pbf"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/SettingsHeader" android:text="Server" />
+
+        <TextView style="@style/SettingsLabel" android:text="Server URL (your VPS running router/setup.sh)" />
+        <EditText
+            android:id="@+id/serverUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="http://203.0.113.10  or  https://maps.example.com"
+            android:inputType="textUri"
+            android:singleLine="true" />
+
+        <Button
+            android:id="@+id/testServer"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Test server" />
+        <TextView android:id="@+id/serverStatus" style="@style/SettingsLabel" />
+
+        <TextView style="@style/SettingsLabel" android:text="Search URL (Photon or Nominatim compatible)" />
+        <EditText
+            android:id="@+id/searchUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="https://photon.komoot.io/api"
+            android:inputType="textUri"
+            android:singleLine="true" />
+
+        <TextView style="@style/SettingsLabel" android:text="Search type" />
+        <Spinner android:id="@+id/searchType" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <TextView style="@style/SettingsLabel" android:text="Map source" />
+        <Spinner android:id="@+id/mapSource" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <TextView style="@style/SettingsLabel" android:text="Units" />
+        <Spinner android:id="@+id/units" android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <TextView style="@style/SettingsHeader" android:text="GPS" />
+        <CheckBox
+            android:id="@+id/bgGps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Keep GPS running in the background (keeps the widget live; uses battery)" />
+        <TextView
+            style="@style/SettingsLabel"
+            android:text="This app uses the GPS chip only (no Google location). Without assisted GPS the first fix outdoors can take 30 s to 2 min. See README for enabling SUPL/XTRA without Google." />
+
+        <Button
+            android:id="@+id/injectXtra"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Refresh GPS assistance data (XTRA + time)" />
+
+        <TextView style="@style/SettingsHeader" android:text="Offline map" />
+        <TextView style="@style/SettingsLabel" android:text="PMTiles URL (default: server/tiles/region.pmtiles)" />
+        <EditText
+            android:id="@+id/offlineUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textUri"
+            android:singleLine="true" />
+        <TextView android:id="@+id/offlineStatus" style="@style/SettingsLabel" />
+        <ProgressBar
+            android:id="@+id/offlineProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="1000"
+            android:visibility="gone" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/downloadOffline"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Download" />
+            <Button
+                android:id="@+id/deleteOffline"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Delete" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/save"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Save" />
+    </LinearLayout>
+</ScrollView>

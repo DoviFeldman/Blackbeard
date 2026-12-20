@@ -1,0 +1,93 @@
+{
+  "about": "Test data for the chicago region: graph/test (CI build checks), tests/e2e.js (browser test), tests/search-benchmark.js (local search vs Photon).",
+  "routes": [
+    ["Wicker Park -> Hyde Park", [-87.6776, 41.9088], [-87.5966, 41.7943]],
+    ["Loop -> Lincoln Park", [-87.6298, 41.8781], [-87.6366, 41.9214]],
+    ["Wicker Park -> Millennium Park", [-87.6776, 41.9088], [-87.6226, 41.8826]]
+  ],
+  "search": {
+    "from": [-87.6776, 41.9088],
+    "checks": [
+      ["Walgreens", "^Walgreens$", { "minN": 3, "addr": false }],
+      ["walg", "^Walgreens$"],
+      ["walgrens", "^Walgreens$"],
+      ["Millennium Park", "^Millennium Park$", { "addr": false, "sub": "Park" }],
+      ["233 S Wacker Dr", "^233 S Wacker Dr$", { "addr": true }],
+      ["233 south wacker drive chicago", "^233 S Wacker Dr$", { "addr": true }],
+      ["1060 W Addison", "^1060 W Addison St$", { "addr": true }],
+      ["1400 S Lake Shore Dr", "^14\\d\\d S .*Lake Shore Dr$", { "addr": true }],
+      ["1400 N Lake Shore Dr", "^14\\d\\d N .*Lake Shore Dr$", { "addr": true }],
+      ["Willis Tower", "Willis Tower"],
+      ["Wrigley Field", "Wrigley Field"],
+      ["Starbucks", "Starbucks"],
+      ["West North Avenue", "^West North Avenue$"],
+      ["Clark and Division", "^N Clark St & W Division St$"],
+      ["division & clark", "^W Division St & N Clark St$"],
+      ["233 S Wacker Dr, Chicago, IL 60606", "^233 S Wacker Dr$", { "addr": true }],
+      ["North Ave & Damen", "^W North Ave & N Damen Ave$"],
+      ["Home Depot", "^The Home Depot$"],
+      ["Mariano's", "^Mariano's Fresh Market$"],
+      ["millenium park", "^Millennium Park$"],
+      ["wrigley feild", "^Wrigley Field$"],
+      ["233 S Wackr Dr", "^233 S Wacker Dr$", { "addr": true }]
+    ]
+  },
+  "e2e": {
+    "here": [41.9088, -87.6776],
+    "fresh": [41.9105, -87.6745],
+    "place": ["Millennium Park", "^millennium park$"],
+    "chain": ["Walgreens", "walgreens"],
+    "addresses": [["233 S Wacker Dr", "^233 S(outh)? Wacker Dr"], ["1060 W Addison", "^1060 W(est)? Addison"]],
+    "landmarks": [["Wrigley Field", 41.9484, -87.6553, 500]],
+    "farRoute": "41.9088,-87.6776;41.7943,-87.5966;quiet",
+    "switchTo": "nyc"
+  },
+  "benchmark": {
+    "positions": {
+      "loop": [41.8819, -87.6278, "Loop"],
+      "wicker": [41.9088, -87.6776, "Wicker Park"],
+      "hyde": [41.7943, -87.5907, "Hyde Park"],
+      "lakeview": [41.9400, -87.6530, "Lakeview"]
+    },
+    "addressFrom": "loop",
+    "placeFrom": "wicker",
+    "addresses": [
+      ["233 S Wacker Dr", "wacker", 233], ["1060 w addison st", "addison", 1060],
+      ["2400 N Lincoln Ave 60614", "lincoln", 2400], ["233 south wacker drive", "wacker", 233],
+      ["1060 W Addison", "addison", 1060], ["875 N Michigan Ave", "michigan", 875],
+      ["1400 S Lake Shore Dr", "lake", 1400], ["1901 W Madison St", "madison", 1901],
+      ["333 N Michigan Ave", "michigan", 333], ["2001 N Clark St", "clark", 2001],
+      ["3600 N Halsted St", "halsted", 3600], ["1200 W Harrison St", "harrison", 1200],
+      ["4544 N Lincoln Ave", "lincoln", 4544], ["1601 N Milwaukee Ave", "milwaukee", 1601],
+      ["6400 N Sheridan Rd", "sheridan", 6400], ["100 W Randolph St", "randolph", 100],
+      ["1500 N Damen Ave", "damen", 1500], ["2700 W Division St", "division", 2700],
+      ["233 S Wackr Dr", "wacker", 233], ["1060 W Adison St", "addison", 1060],
+      ["875 n michgan ave", "michigan", 875], ["3600 N Halsted St 60613", "halsted", 3600]
+    ],
+    "chains": [
+      ["Walgreens", "wicker", "walgreens"], ["Walgreens", "hyde", "walgreens"],
+      ["CVS", "loop", "cvs"], ["CVS", "lakeview", "cvs"], ["Target", "wicker", "target"],
+      ["Target", "loop", "target"], ["Jewel-Osco", "lakeview", "jewel"], ["jewel osco", "hyde", "jewel"],
+      ["Starbucks", "loop", "starbucks"], ["Starbucks", "hyde", "starbucks"],
+      ["McDonald's", "wicker", "mcdonald"], ["mcdonalds", "lakeview", "mcdonald"],
+      ["Home Depot", "loop", "home depot"], ["Whole Foods", "wicker", "whole foods"],
+      ["Mariano's", "lakeview", "mariano"], ["Dunkin", "loop", "dunkin"],
+      ["Trader Joe's", "wicker", "trader joe"], ["Chipotle", "hyde", "chipotle"],
+      ["7-Eleven", "loop", "7.?eleven"], ["Aldi", "wicker", "aldi"], ["walgrens", "lakeview", "walgreens"]
+    ],
+    "places": [
+      ["Millennium Park", 41.8826, -87.6226, 600], ["Navy Pier", 41.8917, -87.6086, 700],
+      ["Wrigley Field", 41.9484, -87.6553, 400], ["O'Hare", 41.9770, -87.8750, 3500],
+      ["Willis Tower", 41.8789, -87.6359, 300], ["Midway Airport", 41.7868, -87.7522, 2500],
+      ["Lincoln Park Zoo", 41.9211, -87.6340, 600], ["Art Institute of Chicago", 41.8796, -87.6237, 300],
+      ["Field Museum", 41.8663, -87.6170, 400], ["Shedd Aquarium", 41.8676, -87.6140, 400],
+      ["Museum of Science and Industry", 41.7906, -87.5831, 500], ["Soldier Field", 41.8623, -87.6167, 500],
+      ["Union Station", 41.8786, -87.6403, 400], ["United Center", 41.8807, -87.6742, 400],
+      ["Garfield Park Conservatory", 41.8863, -87.7173, 400], ["millenium park", 41.8826, -87.6226, 600],
+      ["wrigley feild", 41.9484, -87.6553, 400], ["navy peir", 41.8917, -87.6086, 700],
+      ["Clark and Division", 41.9036, -87.6313, 150], ["State and Madison", 41.8820, -87.6278, 150],
+      ["Belmont & Sheffield", 41.9397, -87.6538, 150], ["Halsted and Fullerton", 41.9254, -87.6487, 150],
+      ["Michigan Ave and Chicago Ave", 41.8968, -87.6244, 150], ["North Ave & Damen", 41.9104, -87.6776, 150]
+    ]
+  }
+}

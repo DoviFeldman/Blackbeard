@@ -1,0 +1,361 @@
+/* Local search over a region's index built by graph/build_search.py: addresses, streets,
+ * postcodes and named places, matched by word prefixes (one typo allowed when nothing
+ * matches exactly) and ranked by how well the name matches, then by distance from the
+ * user. Runs in a Web Worker (or on the main thread in old WebViews); nothing leaves
+ * the device. Plain ES5 for old WebViews.
+ */
+(function (root) {
+  "use strict";
+  var IDX = null;
+  var D2R = Math.PI / 180;
+
+  var ABBR = { north: "n", south: "s", east: "e", west: "w", street: "st", avenue: "ave", av: "ave",
+    drive: "dr", boulevard: "blvd", road: "rd", place: "pl", court: "ct", parkway: "pkwy", lane: "ln",
+    terrace: "ter", expressway: "expy", square: "sq", saint: "st", mount: "mt", plaza: "plz", turnpike: "tpke",
+    // Route 35 = Rte 35 = Highway 35 = State Highway 35 (and "NJ 35", "US 9", see tokens())
+    highway: "rt", hwy: "rt", route: "rt", rte: "rt",
+    northeast: "ne", northwest: "nw", southeast: "se", southwest: "sw",
+    first: "1st", second: "2nd", third: "3rd", fourth: "4th", fifth: "5th", sixth: "6th", seventh: "7th",
+    eighth: "8th", ninth: "9th", tenth: "10th", eleventh: "11th", twelfth: "12th" };
+  // "NJ 35", "US 9", "CR 16": a route when followed by a number
+  var ROUTE_PREFIX = { nj: 1, us: 1, ny: 1, il: 1, cr: 1, sr: 1, co: 1, state: 1 };
+  // place words ignored at the end of a query ("..., Chicago IL 60606"); the index adds its region's
+  var DROP0 = { usa: 1, us: 1 }, DROP = DROP0;
+
+  function norm(s) {
+    s = String(s || "").toLowerCase();
+    if (s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return s.replace(/&/g, " and ").replace(/['\u2019.]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function tokens(s) {
+    // keep Queens-style house numbers "123-45" together
+    var t = norm(String(s || "").replace(/^\s*(\d+)-(\d+[a-z]?)\b/i, "$1h$2")).split(" "), out = [];
+    for (var i = 0; i < t.length; i++) {
+      if (!t[i]) continue;
+      if (ROUTE_PREFIX[t[i]] && /^\d{1,3}[a-z]?$/.test(t[i + 1] || "") && (i > 0 || t.length > 1)) { out.push("rt"); continue; }
+      out.push(ABBR[t[i]] || t[i]);
+    }
+    if (/^\d+h\d+[a-z]?$/.test(out[0] || "")) out[0] = out[0].replace("h", "-");
+    return out;
+  }
+  function dist(aLon, aLat, bLon, bLat) {
+    var x = (bLon - aLon) * Math.cos((aLat + bLat) / 2 * D2R), y = bLat - aLat;
+    return Math.sqrt(x * x + y * y) * 111195;
+  }
+  function lev1(a, b) { // edit distance <= 1 ?
+    if (a === b) return true;
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    if (la === lb) { // one swap of neighbours ("feild" -> "field")
+      for (var x = 0; x < la - 1; x++) if (a.charAt(x) !== b.charAt(x)) {
+        if (a.charAt(x) === b.charAt(x + 1) && a.charAt(x + 1) === b.charAt(x) && a.slice(x + 2) === b.slice(x + 2)) return true;
+        break;
+      }
+    }
+    var i = 0, j = 0, e = 0;
+    while (i < la && j < lb) {
+      if (a.charAt(i) === b.charAt(j)) { i++; j++; continue; }
+      if (++e > 1) return false;
+      if (la > lb) i++; else if (lb > la) j++; else { i++; j++; }
+    }
+    return e + (la - i) + (lb - j) <= 1;
+  }
+  var DIRS = { n: 1, s: 1, e: 1, w: 1, ne: 1, nw: 1, se: 1, sw: 1 };
+  // does query token q match index token t? exact pass: prefix; fuzzy pass: one typo
+  function tokMatch(q, t, fuzzy) {
+    if (t.lastIndexOf(q, 0) === 0) return true;
+    if (!fuzzy || q.length < 4) return false;
+    return lev1(q, t) || (t.length > q.length && lev1(q, t.slice(0, q.length)));
+  }
+  // Every query word matches a word of the name. A direction (N/S/E/W) that is not the last
+  // word must be the street's own direction: "1400 S Lake Shore Dr" is never N Lake Shore Dr
+  // ("s" would otherwise match "shore"). A name without any direction still matches
+  // ("100 N Main St" -> Main Street); then the result is 2 instead of 1 (callers rank it lower).
+  function allMatch(qt, tt, fuzzy) {
+    var res = 1;
+    for (var i = 0; i < qt.length; i++) {
+      var q = qt[i], ok = false, j;
+      if (DIRS[q] && i < qt.length - 1) {
+        var other = false;
+        for (j = 0; j < tt.length && !ok; j++) { if (tt[j] === q) ok = true; else if (DIRS[tt[j]]) other = true; }
+        if (ok) continue;
+        if (other) return false;
+        res = 2;
+        continue;
+      }
+      for (j = 0; j < tt.length && !ok; j++) ok = tokMatch(q, tt[j], fuzzy);
+      if (!ok) return false;
+    }
+    return res;
+  }
+  function noThe(s) { return s.lastIndexOf("the ", 0) === 0 ? s.slice(4) : s; }
+  var WP = 0.25; // tierOf() marker for a whole-word name prefix
+  function wordPrefix(s, q) { return s === q || s.lastIndexOf(q + " ", 0) === 0; }
+  function undelta(a) { var out = new Array(a.length), v = 0; for (var i = 0; i < a.length; i++) { v += a[i]; out[i] = v; } return out; }
+
+  function decompress(buf) {
+    var u8 = new Uint8Array(buf);
+    if (u8[0] === 0x1f && u8[1] === 0x8b) {
+      if (!root.fflate) throw new Error("gzip decoder missing");
+      u8 = root.fflate.gunzipSync(u8);
+    }
+    return root.fflate && root.fflate.strFromU8 ? root.fflate.strFromU8(u8) : new TextDecoder().decode(u8);
+  }
+
+  function load(buffer) {
+    var t0 = Date.now();
+    var d = JSON.parse(decompress(buffer));
+    if (d.v !== 1) throw new Error("unknown search index version");
+    var streets = [], pois = [], naddr = 0, pcSum = {};
+    for (var i = 0; i < d.streets.length; i++) {
+      var s = d.streets[i], sm = s[1], lons = [], lats = [], vlon = 0, vlat = 0;
+      for (var k = 0; k < sm.length; k += 2) { vlon += sm[k]; vlat += sm[k + 1]; lons.push(vlon / 1e5); lats.push(vlat / 1e5); }
+      var hns = s[2] ? s[2].split(",") : [];
+      var st = { name: s[0], toks: tokens(s[0]), lons: lons, lats: lats, hns: hns, hnl: null,
+        alat: undelta(s[3]), alon: undelta(s[4]), apc: s[5] };
+      naddr += hns.length;
+      for (k = 0; k < hns.length; k++) {
+        var pc = d.pc[st.apc[k]];
+        if (!pc) continue;
+        var acc = pcSum[pc] || (pcSum[pc] = [0, 0, 0]);
+        acc[0] += st.alon[k]; acc[1] += st.alat[k]; acc[2]++;
+      }
+      if (!lons.length && hns.length) { lons.push(st.alon[0] / 1e5); lats.push(st.alat[0] / 1e5); }
+      streets.push(st);
+    }
+    for (i = 0; i < d.pois.length; i++) {
+      var p = d.pois[i], cat = d.cats[p[1]] || "";
+      if (p[4] === 1) p[4] = p[0]; // brand tag equal to the name
+      pois.push({ name: p[0], cat: cat, lon: p[2] / 1e5, lat: p[3] / 1e5, brand: p[4] || "", addr: p[5] || "",
+        nn: noThe(tokens(p[0]).join(" ")), nb: p[4] ? noThe(tokens(p[4]).join(" ")) : "",
+        toks: tokens(p[0] + " " + (p[4] || "")), extra: tokens(cat + " " + (p[5] || "")) });
+    }
+    var pcs = {};
+    Object.keys(pcSum).forEach(function (pc) { var a = pcSum[pc]; pcs[pc] = [a[0] / a[2] / 1e5, a[1] / a[2] / 1e5, a[2]]; });
+    IDX = { streets: streets, pois: pois, pcs: pcs, pc: d.pc, bbox: d.bbox, x: d.x || [], region: d.region || "" };
+    DROP = {};
+    Object.keys(DROP0).forEach(function (k) { DROP[k] = 1; });
+    (d.drop || ["chicago", "il", "illinois"]).forEach(function (w) { DROP[w] = 1; });
+    return { region: IDX.region, streets: streets.length, addresses: naddr, places: pois.length, intersections: IDX.x.length / 4,
+      postcodes: Object.keys(pcs).length, ms: Date.now() - t0 };
+  }
+
+  // "South Wacker Drive" -> "S Wacker Dr"
+  // (direction only as the first word, street type only as the last: "West North Avenue" -> "W North Ave")
+  var TYPES = { st: 1, ave: 1, dr: 1, blvd: 1, rd: 1, pl: 1, ct: 1, pkwy: 1, ln: 1, ter: 1, rt: 1, expy: 1, sq: 1, way: 1, plz: 1, tpke: 1 };
+  // same-name helpers (a bike-share dock or ticket office called "Millennium Park") rank after the real place
+  var MINOR = /bike share|bicycle rental|bus stop|stop position|platform|ticket|parking|charging|entrance|artwork|bench|vending|atm|post box|taxi|toilet|drinking water|information/i;
+  function short(name) {
+    var w = String(name).split(/\s+/), last = w.length - 1;
+    return w.map(function (x, i) {
+      var a = ABBR[x.toLowerCase()];
+      if (!a || w.length < 3 && i === 0 && DIRS[a]) return x;
+      if (i === 0 && DIRS[a]) return a.toUpperCase();
+      if (i === last && !DIRS[a]) return a.charAt(0).toUpperCase() + a.slice(1);
+      return x;
+    }).join(" ");
+  }
+  function nearestSample(st, o) {
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < st.lons.length; i++) {
+      var dd = dist(o.lon, o.lat, st.lons[i], st.lats[i]);
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    return [st.lons[best], st.lats[best], bd];
+  }
+  // fuzzy pass: every word of the name matches one query word ("millenium park" ~ "millennium park")
+  function sameWords(qt, name) {
+    var nt = name.split(" ");
+    if (nt.length !== qt.length) return false;
+    for (var i = 0; i < nt.length; i++) if (!(qt[i] === nt[i] || (qt[i].length >= 4 && lev1(qt[i], nt[i])))) return false;
+    return true;
+  }
+  function tierOf(qn, qt, nn, nb, toks, extra, fuzzy, qfull) {
+    if (nn === qn || (nb && nb === qn) || (qfull && nn === qfull) || nn === noThe(qn)) return 0;
+    if (fuzzy && (sameWords(qt, nn) || (nb && sameWords(qt, nb)))) return 0;
+    // whole-word prefix ("Mariano's Fresh Market" for "Mariano's") competes with exact names; see WP below
+    if (wordPrefix(nn, qn) || (nb && wordPrefix(nb, qn)) || wordPrefix(nn, noThe(qn))) return WP;
+    if (nn.lastIndexOf(qn, 0) === 0 || (nb && nb.lastIndexOf(qn, 0) === 0)) return 1;
+    if (allMatch(qt, toks, fuzzy)) {
+      // the words in a row ("The Art Institute of Chicago") beat the same words scattered
+      var padded = " " + nn + " ";
+      // ... and fewer extra words first ("The Art Institute of Chicago" before "School of the Art Institute ...")
+      var more = Math.min(9, Math.max(0, nn.replace(/^the /, "").split(" ").length - qt.length)) * 0.01;
+      return (padded.indexOf(" " + qn + " ") >= 0 || (qfull && padded.indexOf(" " + qfull + " ") >= 0) ? 1.5 : 2) + more;
+    }
+    if (extra && allMatch(qt, toks.concat(extra), fuzzy)) return 3;
+    return -1;
+  }
+
+  // o = {lon, lat} of the user (or the map). Returns {items, addressLike}.
+  // "..., Chicago IL 60606" -> drop the city/state words at the end (but keep "Chicago Ave")
+  function dropTail(t) {
+    t = t.slice();
+    while (t.length > 1 && (DROP[t[t.length - 1]] || /^\d{5}$/.test(t[t.length - 1]) && DROP[t[t.length - 2]])) {
+      if (/^\d{5}$/.test(t[t.length - 1])) { var z = t.pop(); t.pop(); t.push(z); } else t.pop();
+    }
+    return t;
+  }
+  // street-name words the query didn't mention ("Lower", "Service", "Wicker Park"), ignoring N/S/St/Ave
+  // (a street type counts too when the query names one: "1 Wall St" is Wall Street before Wall Street Plaza)
+  function extraWords(qt, toks, fuzzy) {
+    var extra = 0, qType = false;
+    for (var q = 0; q < qt.length; q++) if (TYPES[qt[q]]) qType = true;
+    for (var k = 0; k < toks.length; k++) {
+      var tk = toks[k];
+      if (DIRS[tk] || (TYPES[tk] && !qType)) continue;
+      var hit = false;
+      for (var m = 0; m < qt.length && !hit; m++) hit = tokMatch(qt[m], tk, fuzzy);
+      if (!hit) extra++;
+    }
+    return extra;
+  }
+  function core(qt) { for (var i = 0; i < qt.length; i++) if (!DIRS[qt[i]] && !TYPES[qt[i]]) return true; return false; }
+  function search(q, o, limit) {
+    if (!IDX) throw new Error("search index not loaded");
+    limit = limit || 12;
+    var qt = dropTail(tokens(q)), qfull = norm(q).split(" ").map(function (t) { return ABBR[t] || t; }).join(" ");
+    var res = [], addressLike = false;
+    if (!qt.length) return { items: [], addressLike: false };
+    var qn = qt.join(" ");
+    // postcode
+    if (qt.length === 1 && /^\d{5}$/.test(qt[0])) {
+      addressLike = true;
+      var pc = IDX.pcs[qt[0]];
+      if (pc) res.push({ name: qt[0], sub: "ZIP code", lon: pc[0], lat: pc[1], kind: "postcode", tier: 0 });
+    }
+    // house number + street
+    var hn = /^\d+(-\d+)?[a-z]?$/.test(qt[0]) && qt.length > 1 ? qt[0] : null;
+    if (hn) addressLike = true;
+    var stq = hn ? qt.slice(1).filter(function (t) { return !/^\d{5}$/.test(t); }) : null;
+    for (var pass = 0; pass < 2 && hn && !res.length; pass++) {
+      var fuzzy = pass === 1;
+      for (var i = 0; i < IDX.streets.length; i++) {
+        var st = IDX.streets[i], am;
+        if (!st.hns.length || !(am = allMatch(stq, st.toks, fuzzy))) continue;
+        var exact = -1, near = -1, nd = Infinity, n0 = parseInt(hn, 10);
+        for (var k = 0; k < st.hns.length; k++) {
+          var h = st.hns[k].toLowerCase();
+          if (h === hn) { exact = k; break; }
+          var n = parseInt(h, 10);
+          if (!isNaN(n) && n % 2 === n0 % 2 && Math.abs(n - n0) < nd) { nd = Math.abs(n - n0); near = k; }
+        }
+        var idx = exact >= 0 ? exact : (nd <= 60 ? near : -1);
+        if (idx < 0) continue;
+        // words of the street name the query didn't mention ("Lower", "Service") rank it lower
+        var extra = extraWords(stq, st.toks, fuzzy);
+        var zip = IDX.pc[st.apc[idx]];
+        res.push({ name: st.hns[idx] + " " + short(st.name), sub: (exact >= 0 ? "Address" : "Nearest number on this street") + (zip ? ", " + zip : ""),
+          lon: st.alon[idx] / 1e5, lat: st.alat[idx] / 1e5, kind: "address", tier: (exact >= 0 ? 0 : 2) + (extra ? 1 : 0) + (am === 2 ? 1 : 0) });
+      }
+    }
+    // a number together with words that are a street name also counts as an address
+    if (!addressLike && /\d/.test(qn)) {
+      var words = qt.filter(function (t) { return !/^\d+(-\d+)?[a-z]?$/.test(t); });
+      if (words.length) for (i = 0; i < IDX.streets.length && !addressLike; i++) if (allMatch(words, IDX.streets[i].toks, false)) addressLike = true;
+    }
+    // places and streets by name
+    for (pass = 0; pass < 2 && res.filter(function (r) { return r.kind !== "address" && r.kind !== "postcode"; }).length === 0; pass++) {
+      fuzzy = pass === 1;
+      // a chain ("Home Depot", "Mariano's"): every branch counts as an exact match, nearest first,
+      // whether it is called "The Home Depot" or "Mariano's Fresh Market"
+      var chain = false, qb = noThe(qn);
+      for (i = 0; i < IDX.pois.length && !chain; i++) if (IDX.pois[i].nb === qb) chain = true;
+      for (i = 0; i < IDX.pois.length; i++) {
+        var p = IDX.pois[i];
+        if (chain && (wordPrefix(p.nn, qb) || wordPrefix(p.nb, qb))) {
+          // only the brand matches ("Rebecca Stafford Student Center", brand Monmouth University):
+          // counts as farther than a place that has the name itself
+          res.push({ name: p.name, sub: [p.cat, p.addr].filter(Boolean).join(", "), lon: p.lon, lat: p.lat, kind: "place",
+            tier: 0, w: (MINOR.test(p.cat) ? 3 : 1) * (wordPrefix(p.nn, qb) ? 1 : 3) });
+          continue;
+        }
+        var t = tierOf(qn, qt, p.nn, p.nb, p.toks, p.extra, fuzzy, qfull);
+        if (t < 0) continue;
+        res.push({ name: p.name, sub: [p.cat, p.addr].filter(Boolean).join(", "), lon: p.lon, lat: p.lat, kind: "place",
+          tier: (t === WP ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : 1) * (MINOR.test(p.cat) ? 3 : 1) });
+      }
+      if (!hn) for (i = 0; i < IDX.streets.length; i++) {
+        st = IDX.streets[i];
+        if (!st.lons.length) continue;
+        t = tierOf(qn, qt, st.toks.join(" "), "", st.toks, null, fuzzy);
+        if (t < 0) continue;
+        var ns = nearestSample(st, o);
+        res.push({ name: st.name, sub: "Street", lon: ns[0], lat: ns[1], kind: "street",
+          tier: t + (fuzzy ? 4 : 0) + (t > 0 ? Math.min(0.5, 0.25 * extraWords(qt, st.toks, fuzzy)) : 0) });
+      }
+    }
+    // the street is known but has no house numbers near that one in the map data (common outside
+    // big cities): offer the street itself, nearest part first, and say so
+    if (hn && !res.length) {
+      for (pass = 0; pass < 2 && !res.length; pass++) {
+        fuzzy = pass === 1;
+        for (i = 0; i < IDX.streets.length; i++) {
+          st = IDX.streets[i];
+          if (!st.lons.length || !(am = allMatch(stq, st.toks, fuzzy))) continue;
+          var ns0 = nearestSample(st, o), ex0 = extraWords(stq, st.toks, fuzzy);
+          res.push({ name: short(st.name), sub: "Street (number " + hn + " is not in the map data)", lon: ns0[0], lat: ns0[1],
+            kind: "street", tier: 3 + (ex0 ? 1 : 0) + (am === 2 ? 1 : 0) + (fuzzy ? 4 : 0) });
+        }
+      }
+    }
+    // intersections: "Clark and Division", "Damen & North", "Halsted / Fullerton", "Clark @ Lake"
+    var raw = String(q).replace(/\s*(&|@|\/|\+)\s*/g, " and ");
+    var it = dropTail(tokens(raw)), cut = it.indexOf("and");
+    if (!hn && cut > 0 && cut < it.length - 1) {
+      var left = it.slice(0, cut), right = it.slice(cut + 1);
+      for (pass = 0; pass < 2; pass++) {
+        fuzzy = pass === 1;
+        var A = {}, B = {}, na = 0, nb = 0;
+        for (i = 0; i < IDX.streets.length; i++) {
+          var tk = IDX.streets[i].toks;
+          // "North Ave" (only direction/type words) means W North Ave, not N Milwaukee Ave
+          if (allMatch(left, tk, fuzzy) && (core(left) || !extraWords(left, tk, fuzzy))) { A[i] = 1; na++; }
+          if (allMatch(right, tk, fuzzy) && (core(right) || !extraWords(right, tk, fuzzy))) { B[i] = 1; nb++; }
+        }
+        var found = 0, X = IDX.x;
+        if (na && nb) for (i = 0; i < X.length; i += 4) {
+          var a = X[i], b = X[i + 1];
+          if (!((A[a] && B[b]) || (A[b] && B[a]))) continue;
+          var sa = A[a] && B[b] ? a : b, sb = sa === a ? b : a;
+          res.push({ name: short(IDX.streets[sa].name) + " & " + short(IDX.streets[sb].name), sub: "Intersection",
+            lon: X[i + 2] / 1e5, lat: X[i + 3] / 1e5, kind: "intersection",
+            tier: (fuzzy ? 4 : 0) + Math.min(1, 0.25 * (extraWords(left.concat(right), IDX.streets[sa].toks, fuzzy) +
+              extraWords(left.concat(right), IDX.streets[sb].toks, fuzzy))) });
+          found++;
+        }
+        if (found) break;
+      }
+    }
+    for (i = 0; i < res.length; i++) res[i].dist = dist(o.lon, o.lat, res[i].lon, res[i].lat);
+    // same tier: nearest first, where a longer name or a minor feature (bike dock, ticket office) counts
+    // as farther, so a far "Mariano's" loses to a near "Mariano's Fresh Market" but a near
+    // "Millennium Park Plaza" doesn't beat Millennium Park itself
+    res.sort(function (a, b) { return a.tier - b.tier || a.dist * (a.w || 1) - b.dist * (b.w || 1); });
+    // the same place twice (node + building), same name within 60 m
+    var out = [];
+    for (i = 0; i < res.length && out.length < limit; i++) {
+      var dup = false;
+      for (k = 0; k < out.length && !dup; k++) dup = out[k].name === res[i].name && dist(out[k].lon, out[k].lat, res[i].lon, res[i].lat) < 60;
+      if (!dup) out.push(res[i]);
+    }
+    return { items: out, addressLike: addressLike };
+  }
+
+  var api = { load: load, search: search, tokens: tokens };
+  root.GPSSearch = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+
+  var isWorker = typeof WorkerGlobalScope !== "undefined" && root instanceof WorkerGlobalScope;
+  if (isWorker) {
+    root.onmessage = function (ev) {
+      var m = ev.data || {};
+      try {
+        if (m.type === "load") root.postMessage({ type: "loaded", stats: load(m.buffer) });
+        else if (m.type === "search") root.postMessage({ type: "search", id: m.id, ok: true, result: search(m.q, m.origin, m.limit) });
+      } catch (err) {
+        root.postMessage({ type: m.type === "load" ? "loaded" : "search", id: m.id, ok: false, error: String(err && err.message || err) });
+      }
+    };
+  }
+})(typeof self !== "undefined" ? self : this);

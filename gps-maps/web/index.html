@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Google-free maps, on-device search and quiet-street navigation for Chicago, the NJ Shore and New York">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GPS Maps">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>GPS Maps</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Top search bar (Google-Maps style) -->
+  <div id="topbar" class="card searchbar">
+    <button id="menuBtn" class="icon-btn" title="Menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </button>
+    <input id="searchInput" type="search" placeholder="Search" autocomplete="off" spellcheck="false">
+    <button id="clearSearch" class="icon-btn hidden" title="Clear" aria-label="Clear">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <ul id="searchResults" class="card results hidden"></ul>
+
+  <!-- Directions panel -->
+  <div id="dirPanel" class="card dirpanel hidden">
+    <div class="dirrow">
+      <button id="dirClose" class="icon-btn" title="Back" aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
+      </button>
+      <div class="dirinputs">
+        <div class="dirfield"><span class="dot-from"></span><input id="fromInput" placeholder="Your location" autocomplete="off"></div>
+        <div class="dirfield"><span class="dot-to"></span><input id="toInput" placeholder="Choose destination" autocomplete="off"></div>
+      </div>
+      <button id="dirSwap" class="icon-btn" title="Swap" aria-label="Swap">
+        <svg viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99zM9 3 5 6.99h3V14h2V6.99h3z"/></svg>
+      </button>
+    </div>
+    <div class="modes" id="modes" role="radiogroup" aria-label="Route type">
+      <button class="mode" data-mode="quiet" role="radio">Quiet &amp; straight</button>
+      <button class="mode" data-mode="fastest" role="radio">Fastest</button>
+      <button class="mode" data-mode="bike" role="radio">Bike</button>
+    </div>
+  </div>
+  <ul id="dirResults" class="card results dirresults hidden"></ul>
+
+  <!-- Navigation: next manoeuvre on top, time/distance left at the bottom -->
+  <div id="navBanner" class="navbanner hidden" role="status" aria-live="polite">
+    <div class="nb-icon" id="nbIcon">↑</div>
+    <div class="nb-main"><div class="nb-dist" id="nbDist"></div><div class="nb-text" id="nbText"></div></div>
+  </div>
+  <ul id="navSteps" class="card steps navsteps hidden"></ul>
+  <div id="navBar" class="navbar hidden">
+    <button id="navEnd" class="icon-btn nav-end" title="End navigation" aria-label="End navigation">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+    <div class="nv-main"><div class="nv-time" id="nvTime"></div><div class="nv-sub" id="nvSub"></div></div>
+    <button id="navStepsBtn" class="icon-btn" title="Steps" aria-label="Steps">
+      <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+    </button>
+  </div>
+  <button id="recenterBtn" class="pill hidden">
+    <svg viewBox="0 0 24 24"><path d="M12 2 4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>Re-center
+  </button>
+
+  <!-- FABs bottom-right -->
+  <div id="fabs">
+    <button id="headingBtn" class="fab small nav-only" title="Direction of travel up / north up" aria-label="Toggle heading up">
+      <svg viewBox="0 0 24 24"><path d="M12 2 7 12h10z" fill="#ea4335"/><path d="M12 22l5-10H7z"/></svg>
+    </button>
+    <button id="layersBtn" class="fab small" title="Offline &amp; layers" aria-label="Offline and layers">
+      <svg viewBox="0 0 24 24"><path d="M11.99 18.54 4.62 12.81 3 14.07l9 7 9-7-1.63-1.27zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27z"/></svg>
+    </button>
+    <button id="locateBtn" class="fab" title="Your location" aria-label="Your location">
+      <svg viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+    </button>
+    <button id="dirBtn" class="fab primary" title="Directions" aria-label="Directions">
+      <svg viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>
+    </button>
+  </div>
+
+  <!-- Bottom sheet (place details / route summary) -->
+  <div id="sheet" class="sheet hidden">
+    <div class="grip"></div>
+    <div id="sheetBody"></div>
+  </div>
+
+  <!-- Side menu -->
+  <div id="drawerScrim" class="scrim hidden"></div>
+  <nav id="drawer" class="drawer">
+    <div class="drawer-title">GPS Maps</div>
+    <button class="drawer-item" id="miRegion">City</button>
+    <button class="drawer-item" id="miOffline">Download area for offline</button>
+    <button class="drawer-item" id="miSettings">Settings</button>
+    <button class="drawer-item" id="miInstall">Install app / Add to Home Screen</button>
+    <button class="drawer-item" id="miAbout">About &amp; attribution</button>
+    <button class="drawer-item" id="miPrivacy">Privacy</button>
+    <a class="drawer-item" id="miSource" href="https://anonymous.4open.science/r/No-Account-No-App-No-Tracking-Maps-1CF7/" target="_blank" rel="noopener noreferrer">Download the source code</a>
+    <div id="drawerStatus" class="drawer-status"></div>
+  </nav>
+
+  <!-- Settings dialog (web) -->
+  <div id="settingsDlg" class="dialog hidden">
+    <div class="card dialog-card">
+      <h3>Settings</h3>
+      <label>GraphHopper router URL (empty = built-in routing on your device)<input id="setRouter" placeholder="(built-in)"></label>
+      <label>GraphHopper profile<input id="setProfile" placeholder="quiet"></label>
+      <label>Search URL<input id="setSearch" placeholder="https://photon.komoot.io/api"></label>
+      <label>Search type
+        <select id="setSearchType"><option value="photon">Photon</option><option value="nominatim">Nominatim</option></select>
+      </label>
+      <label>Map source
+        <select id="setMapSource">
+          <option value="auto">Auto (offline file &gt; server PMTiles &gt; OpenFreeMap)</option>
+          <option value="pmtiles">Self-hosted PMTiles only</option>
+          <option value="online">OpenFreeMap (online)</option>
+        </select>
+      </label>
+      <label>Server PMTiles URL<input id="setPmtiles" placeholder="tiles/region.pmtiles"></label>
+      <label class="check"><input id="setOnline" type="checkbox"> Online search fallback (Photon) for words not in the city data</label>
+      <label>Units
+        <select id="setUnits"><option value="auto">Auto</option><option value="metric">km</option><option value="imperial">miles</option></select>
+      </label>
+      <div class="dialog-actions">
+        <button id="setCancel" class="btn">Cancel</button>
+        <button id="setSave" class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- City picker: which city's search and directions data to use -->
+  <div id="regionDlg" class="dialog hidden">
+    <div class="card dialog-card">
+      <h3>City</h3>
+      <p class="dlg-note">Search and directions run on your device for these cities. Only the city you use is
+        downloaded (its search file on the first search, its road map on the first route). The map itself works everywhere.</p>
+      <div id="regionList" class="region-list"></div>
+      <div class="dialog-actions"><button id="regionClose" class="btn primary">Done</button></div>
+    </div>
+  </div>
+
+  <!-- Install instructions (iPhone/iPad Safari has no install prompt API) -->
+  <div id="installDlg" class="dialog hidden">
+    <div class="card dialog-card install-card">
+      <h3>Install GPS Maps</h3>
+      <div id="installIOS">
+        <p>Add GPS Maps to your Home Screen to open it like an app, full screen:</p>
+        <ol>
+          <li>Tap the <b>Share</b> button
+            <svg class="share-ic" viewBox="0 0 24 24" aria-label="Share icon"><path d="M12 3 8 7l1.4 1.4L11 6.8V15h2V6.8l1.6 1.6L16 7z"/><path d="M6 10h3v2H7v8h10v-8h-2v-2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/></svg>
+            in Safari's toolbar.</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+          <li>Tap <b>Add</b>.</li>
+        </ol>
+      </div>
+      <div id="installOther">
+        <p>Open your browser's menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
+      </div>
+      <div class="dialog-actions"><button id="installClose" class="btn primary">OK</button></div>
+    </div>
+  </div>
+
+  <!-- Privacy: exactly what is sent where -->
+  <div id="privacyDlg" class="dialog hidden">
+    <div class="card dialog-card privacy-card">
+      <h3>Privacy</h3>
+      <p><b>No accounts, no analytics, no tracking, no Google.</b></p>
+      <p><b>Search</b> runs on your device: addresses, streets, ZIP codes and places are looked up in the
+        data of your city from OpenStreetMap that this app downloads once (<code>data/&lt;city&gt;-search.gms</code>,
+        only for the city you use).</p>
+      <p>Only when a <b>word</b> you typed is not in that data, and the switch below is on, the typed words are
+        sent to Photon (photon.komoot.io), or to Nominatim (nominatim.openstreetmap.org) if Photon fails and you
+        press Enter. <b>No location is sent</b>, only the words and the fixed map box of the city, which is the same
+        for everyone; the results are sorted by distance on your device. Addresses, house numbers and ZIP codes are
+        <b>never</b> sent online.</p>
+      <label class="check"><input id="privOnline" type="checkbox"> Online search fallback</label>
+      <p><b>Routing and navigation</b> are computed on your device; nothing is sent.</p>
+      <p><b>Map tiles</b> come from OpenFreeMap (tiles.openfreemap.org); like any website it sees your IP address
+        and which map squares are loaded.</p>
+      <p><b>Your location</b> never leaves the device. The last position is kept in this browser only, to show it
+        at once next time.</p>
+      <div class="dialog-actions"><button id="privClose" class="btn primary">Done</button></div>
+    </div>
+  </div>
+
+  <div id="updateBar" class="card updatebar hidden">
+    <span>A new version is available</span><button id="updateBtn" class="btn primary">Reload</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>

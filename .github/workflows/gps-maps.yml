@@ -1,0 +1,147 @@
+# GPS Maps Android app: build the APK (bundling gps-maps/web + every city's road graph and
+# search file, so search and routing work offline in the app),
+# run an emulator smoke test on API 28 and, when it passes, attach the APK to the
+# gps-maps-v0.1 release.
+name: GPS Maps Android
+
+on:
+  push:
+    branches: [main, gps-maps]
+    paths:
+      - "gps-maps/**"
+      - ".github/workflows/gps-maps.yml"
+      - ".github/workflows/gps-maps-graph.yml"
+  pull_request:
+    paths:
+      - "gps-maps/**"
+      - ".github/workflows/gps-maps.yml"
+      - ".github/workflows/gps-maps-graph.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gps-maps-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  graph:
+    uses: ./.github/workflows/gps-maps-graph.yml
+
+  build:
+    name: Build debug APK
+    needs: graph
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The web app is the single source: gps-maps/web is packed into the APK assets by
+      # app/build.gradle.kts. The cities' data go into web/data (git-ignored) first.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: region-*
+          path: gps-maps/web/data
+          merge-multiple: true
+
+      - name: City data and sizes
+        run: |
+          python3 gps-maps/graph/region_tool.py manifest gps-maps/web/data
+          rm -f gps-maps/web/data/*-info.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        working-directory: gps-maps/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Check APK contents
+        run: |
+          APK=gps-maps/android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" > apk-files.txt
+          files="index.html app.js boot.js router-worker.js vendor/fflate.min.js vendor/legacy/maplibre-gl.js search-worker.js regions.json data/manifest.json"
+          for r in $(python3 gps-maps/graph/region_tool.py ids | tr -d '[]",'); do files="$files data/$r-graph.gmg data/$r-search.gms"; done
+          for f in $files; do
+            grep -q " assets/$f\$" apk-files.txt || { echo "missing assets/$f in APK"; exit 1; }
+          done
+          grep -E "assets/data/" apk-files.txt
+          cp "$APK" gps-maps-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gps-maps-debug-apk
+          path: gps-maps-debug.apk
+          if-no-files-found: error
+
+  smoke-test:
+    name: Emulator smoke test (API 28)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: gps-maps-debug-apk
+
+      # Hardware acceleration for the emulator, as documented by android-emulator-runner.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default # AOSP image, no Google APIs
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: APK=gps-maps-debug.apk OUT=smoke-artifacts bash gps-maps/android/ci/smoke-test.sh
+
+      - name: Screenshots to log
+        if: always()
+        run: bash gps-maps/tests/log-images.sh smoke-artifacts
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-results
+          path: smoke-artifacts/
+          if-no-files-found: warn
+
+  release:
+    name: Attach APK to release gps-maps-v0.1
+    needs: [build, smoke-test]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gps-maps-debug-apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gps-maps-v0.1
+          target_commitish: ${{ github.sha }}
+          name: GPS Maps v0.1
+          body: |
+            GPS Maps debug APK (Chicago, NJ Shore, New York; no Google services). Built from ${{ github.sha }}
+            (run ${{ github.run_number }}); passed the API 28 emulator smoke test.
+            Install on the phone: download `gps-maps-debug.apk`, open it, allow "install unknown apps".
+            Search and routing work offline on the bundled city data (Chicago, NJ Shore, Manhattan + Brooklyn); map tiles need a connection.
+          files: gps-maps-debug.apk
+          make_latest: "false"

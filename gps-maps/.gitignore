@@ -1,0 +1,20 @@
+# router runtime data (OSM extract, routing graph, map tiles) and settings
+router/data/
+router/.env
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+*.apk
+
+# misc
+.DS_Store
+node_modules/
+smoke-artifacts/
+
+# road graph (built by CI: .github/workflows/gps-maps-graph.yml)
+web/data/
