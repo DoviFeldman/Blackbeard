@@ -372,8 +372,12 @@ function pickDevice(names) {
     mark = await openLink("#place=" + P[0] + "," + P[1] + "&name=E2E%20Place");
     await waitLog(/GPSMAPS place link/, 20000, mark);
     await page.waitForSelector("#sheetShare", { timeout: 10000 });
-    const pc = await evalq(() => ({ h: document.querySelector("#sheetBody h2").textContent, pin: !!document.querySelector("#map svg.pin.maplibregl-marker") }));
-    check("#place= link: pin and place card", pc.h === "E2E Place" && pc.pin, JSON.stringify(pc));
+    const pc = await evalq(() => {
+      return { h: document.querySelector("#sheetBody h2").textContent, pin: !!document.querySelector("#map svg.pin.maplibregl-marker"),
+        dirHidden: document.getElementById("dirPanel").classList.contains("hidden"),
+        routeCleared: !window.gpsMaps.routeCoords() };
+    });
+    check("#place= link: pin and place card; the earlier route is cleared", pc.h === "E2E Place" && pc.pin && pc.dirHidden && pc.routeCleared, JSON.stringify(pc));
     await shot("L07-place-link.png");
     await page.click("#sheetShare");
     await page.waitForTimeout(300);

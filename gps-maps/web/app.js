@@ -1759,7 +1759,10 @@
         return openSharedRoute(r);
       }).catch(linkError);
     } else if (link.kind === "via") openViaRoute(link).catch(linkError);
-    else if (link.kind === "place") {
+    else if ((link.kind === "place" || link.kind === "q") && (currentPath || !$("dirPanel").classList.contains("hidden"))) {
+      closeDirections();   // a place link replaces the route on the screen
+    }
+    if (link.kind === "place") {
       showPlace({ name: link.name || "Shared place", sub: link.lat.toFixed(5) + ", " + link.lon.toFixed(5), lat: link.lat, lon: link.lon });
       console.log("GPSMAPS place link " + link.lat + "," + link.lon);
     } else if (link.kind === "q") openQueryLink(link).catch(linkError);
