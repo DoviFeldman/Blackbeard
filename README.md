@@ -3,7 +3,9 @@
 A Google-Maps-style map that runs in your web browser. No account, no app store, no analytics, no Google.
 It has GPS location, search and turn-by-turn navigation, and it prefers quiet, straight routes.
 
-**Open it:** https://dovifeldman.github.io/No-Account-No-App-No-Tracking-Maps/
+**Open it:** https://dovifeldman.github.io/Blackbeard/ (this repository, *Blackbeard*; the original stays at https://dovifeldman.github.io/No-Account-No-App-No-Tracking-Maps/)
+
+> **Owner, one-time step:** GitHub Pages is not switched on for this repository yet. Open **Settings → Pages → Build and deployment → Source: GitHub Actions**, then re-run the *GPS Maps Pages* workflow (Actions tab). Until then the workflow builds and tests everything and skips only the deploy and live-site checks (with a notice), and the site above shows a 404.
 
 **Download the source code (anonymous mirror):** https://anonymous.4open.science/r/No-Account-No-App-No-Tracking-Maps-1CF7/ (also in the app: menu ☰ → *Download the source code*)
 
@@ -31,14 +33,42 @@ The map itself works everywhere. **Search and directions** work in these cities,
 - **Map** with 3D buildings, and a blue location dot with an accuracy circle.
 - **Location** from your device's GPS through the browser's standard location feature. No Google location service.
 - **Search on your device:** addresses ("350 5th Ave", "233 S Wacker Dr", "399 Monmouth Rd"), streets ("E 14th St", "Flatbush Ave", "Route 35"), intersections ("Clark and Division", "North Ave & Damen"), ZIP codes, stores and landmarks. Typos are fine ("wrigley feild", "prospect prak"). Stores are sorted by distance, so "Starbucks" or "Dunkin" lists the nearest first.
-- **Directions on your device**, three kinds:
+- **Directions on your device**, four kinds:
   - **Quiet & straight** (default): avoids big roads, traffic lights and extra turns.
   - **Fastest.**
   - **Bike:** prefers bike paths and never uses highways.
+  - **Walk:** both directions on every street, no highways.
 - **Navigation:** the map follows you with your direction of travel up, a banner shows the next turn, time and distance left update, the road already travelled turns grey. About 35 m off the route for a few seconds gives a new route. Works walking or driving.
 - **Fast resume:** when you turn the screen back on, your last spot shows at once and a fresh GPS fix replaces it within a second or two.
 - **Battery-friendly:** GPS stops while the page is hidden, and nothing redraws while you stand still.
 - **Install it like an app (PWA):** menu ☰ → *Install app / Add to Home Screen*. Android: one tap. iPhone: it shows the Share → Add to Home Screen steps (Apple doesn't let websites show an install button). After the first visit it starts without internet; the city files you used work offline too.
+
+---
+
+## Route links (made by people or AI)
+
+A link can carry a **whole route**, not just a destination. Open it and the app draws exactly that line, with the turn list, distance and time, and **Start** navigates along it. Links are made by the app's **Share** buttons, by hand, or by an AI agent that plans the route on its own computer with the same router the app uses.
+
+| Link | What it opens |
+|---|---|
+| `#r=1.<data>` | an exact route line (compressed polyline + mode, title, stops) |
+| `#via=lat,lon;lat,lon;...&mode=bike&title=...` | the app routes through these points in order (easy to write by hand or by an AI) |
+| `#place=lat,lon&name=...` | a pin and its place card (Directions, Share) |
+| `#q=Navy Pier&region=chicago` | a search in the city's on-device data |
+| `#route=lat,lon;lat,lon;quiet` | the older A→B link, still works |
+
+Examples (each is checked against the city's road data in every CI run):
+
+- Chicago lakefront by bike: https://dovifeldman.github.io/Blackbeard/#via=41.9128,-87.6262;41.8685,-87.6128;41.839,-87.6075&mode=bike&title=Chicago%20lakefront%20by%20bike&names=North%20Avenue%20Beach|Museum%20Campus|31st%20Street%20Beach
+- Brooklyn Bridge walk: https://dovifeldman.github.io/Blackbeard/#via=40.7128,-74.006;40.7058,-73.9967;40.6996,-73.99&mode=walk&title=Brooklyn%20Bridge%20walk&names=City%20Hall|Brooklyn%20Bridge|DUMBO
+- Ocean Avenue drive, Long Branch to Asbury Park: https://dovifeldman.github.io/Blackbeard/#via=40.2985,-73.983;40.27,-73.986;40.2458,-73.9915;40.231,-73.9975;40.2235,-73.9995&mode=fastest&title=Ocean%20Avenue%3A%20Long%20Branch%20to%20Asbury%20Park
+- A place: https://dovifeldman.github.io/Blackbeard/#place=40.7061,-73.9969&name=Brooklyn%20Bridge
+
+**Following a shared route:** press Start near the line (within 40 m) and navigation joins it at the nearest point ahead. Far from it, the app offers **Go to start** or **Join nearest point**, takes you there, then continues on the shared line. If you leave the route, it guides you back to the shared line instead of making a different route.
+
+**Sharing:** Share buttons on the place card, the route sheet and in navigation (your destination), and menu ☰ → *Share my location*. They use your phone's share menu (or copy the link). The app never shares anything on its own, and the whole link is in the `#` part of the address, which browsers never send to any server, so even GitHub Pages doesn't see it.
+
+**For AI agents:** [AI-ROUTES.md](AI-ROUTES.md) explains the formats, how to get the road data locally, and the command line tool [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (search, route, alternatives, compare, check, link, GPX) for planning, testing and outputting a link. Machine-readable spec: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json).
 
 ---
 
@@ -89,6 +119,7 @@ The short version: **your location, your routes and your addresses never leave y
 | Search a store, place or landmark that's in the city file | **Nobody** | Nothing. |
 | Search a word the city file doesn't have | **Photon** (`photon.komoot.io`), and Nominatim (`nominatim.openstreetmap.org`) only if Photon fails and you press Enter. Only if "Online search fallback" is on. | The typed words, the fixed box of the city (the same for every user) and your IP address. **No location, not even rounded.** |
 | Get directions or navigate | **Nobody** | Nothing. Start, destination and route stay on your device. |
+| Open or share a route/place link | **Nobody** | Nothing. The link is in the `#` part of the address, which the browser never sends. Sharing only happens when you tap Share, through your phone's share menu. |
 | Your GPS position | **Nobody** | Never sent. The last position is kept only in your own browser, for the fast resume. Choosing the city from your position also happens on your device. |
 
 **Also true:**

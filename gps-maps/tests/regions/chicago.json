@@ -89,5 +89,17 @@
       ["Belmont & Sheffield", 41.9397, -87.6538, 150], ["Halsted and Fullerton", 41.9254, -87.6487, 150],
       ["Michigan Ave and Chicago Ave", 41.8968, -87.6244, 150], ["North Ave & Damen", 41.9104, -87.6776, 150]
     ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (example links, check). Points are [lat, lon].",
+    "e2e": { "via": [[41.9088, -87.6776], [41.8960, -87.6550], [41.8826, -87.6226]], "mode": "quiet", "far": [41.9500, -87.7000] },
+    "examples": [
+      { "title": "Chicago lakefront by bike: North Avenue Beach to 31st Street Beach",
+        "desc": "Quiet, scenic ride on the Lakefront Trail past Oak Street Beach, Navy Pier, Grant Park and the Museum Campus.",
+        "mode": "bike", "via": [[41.9128, -87.6262], [41.8685, -87.6128], [41.8390, -87.6075]],
+        "names": ["North Avenue Beach", "Museum Campus", "31st Street Beach"],
+        "expectRoad": "Lakefront", "expectRoadMeters": 6000, "minQuietPct": 70 }
+    ],
+    "offroad": [[41.8900, -87.6050], [41.8900, -87.5800]]
   }
 }

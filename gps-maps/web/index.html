@@ -50,6 +50,7 @@
       <button class="mode" data-mode="quiet" role="radio">Quiet &amp; straight</button>
       <button class="mode" data-mode="fastest" role="radio">Fastest</button>
       <button class="mode" data-mode="bike" role="radio">Bike</button>
+      <button class="mode" data-mode="walk" role="radio">Walk</button>
     </div>
   </div>
   <ul id="dirResults" class="card results dirresults hidden"></ul>
@@ -65,6 +66,9 @@
       <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
     </button>
     <div class="nv-main"><div class="nv-time" id="nvTime"></div><div class="nv-sub" id="nvSub"></div></div>
+    <button id="navShare" class="icon-btn" title="Share destination" aria-label="Share destination">
+      <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></svg>
+    </button>
     <button id="navStepsBtn" class="icon-btn" title="Steps" aria-label="Steps">
       <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
     </button>
@@ -100,6 +104,7 @@
   <nav id="drawer" class="drawer">
     <div class="drawer-title">GPS Maps</div>
     <button class="drawer-item" id="miRegion">City</button>
+    <button class="drawer-item" id="miShareLoc">Share my location</button>
     <button class="drawer-item" id="miOffline">Download area for offline</button>
     <button class="drawer-item" id="miSettings">Settings</button>
     <button class="drawer-item" id="miInstall">Install app / Add to Home Screen</button>
@@ -185,6 +190,9 @@
         <b>never</b> sent online.</p>
       <label class="check"><input id="privOnline" type="checkbox"> Online search fallback</label>
       <p><b>Routing and navigation</b> are computed on your device; nothing is sent.</p>
+      <p><b>Share links</b> (places, routes) are made on your device when you tap Share. The place or route is
+        in the part of the link after <code>#</code>, which browsers never send to any server; the app sends the
+        link nowhere, you choose where it goes. Opening a link draws it from the link itself.</p>
       <p><b>Map tiles</b> come from OpenFreeMap (tiles.openfreemap.org); like any website it sees your IP address
         and which map squares are loaded.</p>
       <p><b>Your location</b> never leaves the device. The last position is kept in this browser only, to show it

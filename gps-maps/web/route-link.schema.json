@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dovifeldman.github.io/Blackbeard/route-link.schema.json",
+  "title": "GPS Maps route link payload (version 1)",
+  "description": "The JSON inside a '#r=' route link. Link text: '#r=1.' + base64url(deflate-raw(UTF-8 JSON)) or '#r=0.' + base64url(UTF-8 JSON) (no padding, '-' and '_' alphabet). All links live in the URL fragment, which browsers never send to a server. Other link forms (query-style, in the fragment): '#via=lat,lon;lat,lon;...&mode=quiet&title=...&desc=...&names=A|B|C' (the app routes through the points in order with its own router), '#place=lat,lon&name=...', '#q=address&region=ID', and the older '#route=lat,lon;lat,lon;mode'. Implementation: gps-maps/web/route-link.js. Guide: AI-ROUTES.md.",
+  "type": "object",
+  "required": ["p"],
+  "additionalProperties": true,
+  "properties": {
+    "p": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Route geometry as a Google encoded polyline, latitude first, at precision q. Start to end, in travel order. Drawn exactly as given; never recomputed. At most 20000 points."
+    },
+    "q": {
+      "type": "integer",
+      "enum": [5, 6],
+      "default": 5,
+      "description": "Polyline precision (decimal digits). 5 = about 1 m."
+    },
+    "m": {
+      "type": "string",
+      "enum": ["quiet", "fastest", "bike", "walk"],
+      "default": "quiet",
+      "description": "Travel mode: quiet (car, avoids big roads), fastest (car), bike, walk. Unknown values fall back to quiet with a warning."
+    },
+    "g": {
+      "type": "string",
+      "description": "Region id from gps-maps/regions.json (e.g. chicago, nyc, nj-shore). Optional: the app also finds the city from the coordinates."
+    },
+    "t": { "type": "string", "maxLength": 120, "description": "Title shown on the route sheet." },
+    "d": { "type": "string", "maxLength": 600, "description": "Description shown under the title." },
+    "w": {
+      "type": "array",
+      "maxItems": 25,
+      "description": "Named stops along the route, in order. Shown on the map and announced as 'Pass <name>' in the turn list.",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "prefixItems": [
+          { "type": "number", "minimum": -90, "maximum": 90, "description": "latitude" },
+          { "type": "number", "minimum": -180, "maximum": 180, "description": "longitude" },
+          { "type": "string", "maxLength": 80, "description": "name" }
+        ]
+      }
+    }
+  },
+  "examples": [
+    {
+      "m": "bike",
+      "g": "chicago",
+      "p": "_p~iF~ps|U_ulLnnqC_mqNvxq`@",
+      "t": "Lakefront Trail",
+      "w": [[41.8685, -87.6128, "Museum Campus"]]
+    }
+  ]
+}

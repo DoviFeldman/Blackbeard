@@ -276,6 +276,7 @@
   let routeFrom = null;   // null = my location
   let routeTo = null;
   let currentPath = null; // last computed route (router response)
+  let shared = null;      // the route of a route link being shown (see openSharedRoute)
   let headingUp = localStorage.getItem("gpsmaps.headingUp") !== "0";
 
   async function init() {
@@ -303,7 +304,7 @@
       if (myLoc) updateAccuracy();
       console.log("GPSMAPS map loaded (" + mapMode + ", MapLibre " + (maplibregl.getVersion ? maplibregl.getVersion() : maplibregl.version) + ")");
       document.body.classList.add("map-ready");
-      applyHashRoute();
+      applyHash();
     });
     let mapErrors = 0;
     map.on("error", (e) => {
@@ -640,7 +641,10 @@
         watch: { id: watchId, high: watchHigh },
         nav: { active: nav.active, step: nav.step, stepCount: nav.steps.length, along: nav.along, total: nav.total,
           remaining: nav.remaining, remainingTime: nav.remainingTime, offRoute: nav.offRoute, rerouting: nav.rerouting,
-          reroutes: nav.reroutes, arrived: nav.arrived, followZoom: nav.followZoom }
+          reroutes: nav.reroutes, arrived: nav.arrived, followZoom: nav.followZoom,
+          shared: nav.shared ? { joinIdx: nav.shared.joinIdx, joinAlong: nav.shared.joinAlong, progress: nav.shared.progress, total: nav.shared.base.total } : null },
+        shared: currentPath && currentPath.shared ? { kind: currentPath.shared.kind, mode: currentPath.shared.mode, title: currentPath.shared.title,
+          points: currentPath.shared.coords.length, steps: (currentPath.instructions || []).length, fallback: !!currentPath.fallback } : null
       };
     },
     routeCoords: function () { return nav.active ? nav.coords : (currentPath ? currentPath.points.coordinates : null); },
@@ -1055,9 +1059,11 @@
       '<div class="sub">' + esc(p.sub || (p.lat.toFixed(5) + ", " + p.lon.toFixed(5))) +
       (myLoc && myLoc.source !== "cache" ? " · " + fmtDist(distM(myLoc.lon, myLoc.lat, p.lon, p.lat)) + " away" : "") + "</div>" +
       '<div class="actions"><button class="btn primary" id="sheetDir">Directions</button>' +
-      '<button class="btn" id="sheetCopy">' + p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button></div>"
+      '<button class="btn" id="sheetCopy">' + p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button>" +
+      '<button class="btn" id="sheetShare">Share</button></div>'
     );
     $("sheetDir").onclick = () => openDirections(p);
+    $("sheetShare").onclick = () => sharePlace("place", p.lat, p.lon, p.name === "Dropped pin" ? "" : p.name);
     $("sheetCopy").onclick = () => {
       const txt = p.lat.toFixed(6) + ", " + p.lon.toFixed(6);
       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("Copied " + txt), () => toast(txt));
@@ -1102,8 +1108,8 @@
     // The worker is created from a Blob of (fflate + router-worker.js), which works the
     // same on GitHub Pages, a local server and inside the Android app's asset loader.
     async function startWorker() {
-      const parts = await Promise.all([text("vendor/fflate.min.js"), text("router-worker.js")]);
-      const url = URL.createObjectURL(new Blob([parts[0], "\n", parts[1]], { type: "application/javascript" }));
+      const parts = await Promise.all([text("vendor/fflate.min.js"), text("route-link.js"), text("router-worker.js")]);
+      const url = URL.createObjectURL(new Blob([parts[0], "\n", parts[1], "\n", parts[2]], { type: "application/javascript" }));
       const w = new Worker(url);
       w.onmessage = (ev) => {
         const m = ev.data || {};
@@ -1149,6 +1155,7 @@
           if (worker) worker.terminate();
           worker = null;
           if (!window.fflate) await scriptTag("vendor/fflate.min.js");
+          if (!window.RouteLink) await scriptTag("route-link.js");
           if (!window.GPSRouter) await scriptTag("router-worker.js");
           stats = window.GPSRouter.load(buf);
         }
@@ -1178,12 +1185,24 @@
         throw e;
       }
     }
-    return { load, route, reset, status: () => status };
+    // turn list, times and analysis for a given line (the route of a route link)
+    async function describe(coords, mode, reg, opts) {
+      await regionsReady();
+      reg = reg || regionAt(coords[0][0], coords[0][1]) || regionAt(coords[coords.length - 1][0], coords[coords.length - 1][1]);
+      if (!reg) throw new Error("Not in a covered city. " + availableText());
+      await load(reg);
+      if (worker) {
+        const id = ++seq;
+        return (await call(id, { type: "describe", id, coords, mode, opts }, null, 60000)).path;
+      }
+      return window.GPSRouter.describe(coords, mode, opts);
+    }
+    return { load, route, describe, reset, status: () => status };
   })();
 
   // ---------- directions ----------
-  const MODE_LABEL = { quiet: "Quiet & straight", fastest: "Fastest", bike: "Bike" };
-  const MODE_SUB = { quiet: "Quiet streets, fewer turns", fastest: "Fastest route by car", bike: "Bike-friendly streets and trails" };
+  const MODE_LABEL = { quiet: "Quiet & straight", fastest: "Fastest", bike: "Bike", walk: "Walk" };
+  const MODE_SUB = { quiet: "Quiet streets, fewer turns", fastest: "Fastest route by car", bike: "Bike-friendly streets and trails", walk: "On foot, streets and paths" };
   let routeMode = localStorage.getItem("gpsmaps.mode") || "quiet";
   if (!MODE_LABEL[routeMode]) routeMode = "quiet";
   let routeSeq = 0;
@@ -1219,6 +1238,7 @@
     if (nav.active) { endNav("closed"); return; }
     routeSeq++;
     currentPath = null;
+    shared = null;
     $("dirPanel").classList.add("hidden");
     $("dirResults").classList.add("hidden");
     $("topbar").classList.remove("hidden");
@@ -1247,6 +1267,7 @@
     if (!b) return;
     if (!a) { toast("Waiting for your location… or choose a start point"); return; }
     const my = ++routeSeq;
+    shared = null; // the user changed the route: it is no longer the one of the link
     openSheet('<div class="sub">Finding a route (' + esc(MODE_LABEL[routeMode]) + ')…</div>');
     try {
       const path = CFG.routerUrl ? await graphhopperRoute(a, b) : await Router.route(a, b, routeMode);
@@ -1271,18 +1292,25 @@
 
   function showRoute(path, a, b) {
     currentPath = path;
+    const sh = path.shared || null;
     const line = { type: "Feature", geometry: path.points, properties: {} };
     map.getSource("route").setData(line);
     if (map.getSource("route-done")) map.getSource("route-done").setData(emptyFC());
-    map.getSource("route-ends").setData({ type: "Feature", geometry: { type: "Point", coordinates: path.points.coordinates[0] || a }, properties: {} });
+    const ends = [{ type: "Feature", geometry: { type: "Point", coordinates: path.points.coordinates[0] || a }, properties: {} }];
+    if (sh) (sh.waypoints || []).slice(1, -1).forEach((w) => ends.push({ type: "Feature", geometry: { type: "Point", coordinates: [w.lon, w.lat] }, properties: {} }));
+    map.getSource("route-ends").setData({ type: "FeatureCollection", features: ends });
     if (routeTo && !routeTo.mine) setPlaceMarker(b[0], b[1]);
     setFollow(false);
     const steps = stepsHtml(path);
-    const label = CFG.routerUrl ? "GraphHopper (" + esc(CFG.profile) + ")" : esc(MODE_SUB[routeMode]);
+    const mode = sh ? sh.mode : routeMode;
+    const label = CFG.routerUrl && !sh ? "GraphHopper (" + esc(CFG.profile) + ")" : esc(MODE_SUB[mode] || "");
     openSheet(
+      (sh && sh.title ? '<h2 id="routeTitle">' + esc(sh.title) + "</h2>" : "") +
+      (sh && sh.desc ? '<div class="sub" id="routeDesc">' + esc(sh.desc) + "</div>" : "") +
       '<div><span class="route-time">' + fmtTime(path.time) + '</span><span class="route-dist">(' + fmtDist(path.distance) + ")</span></div>" +
-      '<div class="sub">' + label + " &middot; to " + esc(routeTo.name) + "</div>" +
-      '<div class="actions"><button class="btn primary" id="startNav">Start</button><button class="btn" id="showSteps">Hide steps</button></div>' +
+      '<div class="sub">' + label + (sh ? " &middot; shared route" : "") + " &middot; to " + esc(routeTo.name) + "</div>" +
+      '<div class="actions"><button class="btn primary" id="startNav">Start</button><button class="btn" id="showSteps">Hide steps</button>' +
+      '<button class="btn" id="routeShare">Share</button></div>' +
       '<ul class="steps" id="stepList">' + steps + "</ul>"
     );
     const bb = path.bbox; // [minLon, minLat, maxLon, maxLat]
@@ -1297,6 +1325,12 @@
       $("showSteps").textContent = hidden ? "Steps" : "Hide steps";
     };
     $("startNav").onclick = startNav;
+    // the link is made now, so that Share can open the share sheet at once when tapped
+    if (!path.shareUrl) path.shareUrl = routeShareUrl(path);
+    $("routeShare").onclick = () => {
+      const title = sh && sh.title ? sh.title : "Route to " + routeTo.name;
+      Promise.resolve(path.shareUrl).then((u) => shareLink("route", u, title), (e) => toast("Can't make a link: " + e.message));
+    };
   }
 
   // ---------- turn-by-turn navigation ----------
@@ -1306,7 +1340,11 @@
     active: false, path: null, steps: [], coords: null, xy: null, cum: null, total: 0,
     lon0: 0, lat0: 0, kx: 1, ky: 1, stepPos: [], step: 0, seg: 0, along: 0, remaining: 0, remainingTime: 0,
     offCount: 0, offSince: 0, offRoute: false, rerouting: false, lastReroute: 0, reroutes: 0, arrived: false,
-    dest: null, destName: "", lastLine: -1, wake: null, followZoom: 17.5, zoomVotes: 0, bearing: 0
+    dest: null, destName: "", lastLine: -1, wake: null, followZoom: 17.5, zoomVotes: 0, bearing: 0,
+    // following a shared route: {base: {path, coords, cum, total}, joinIdx, joinAlong, progress}
+    // joinIdx = where the shared line starts in nav.coords, joinAlong = metres along the shared
+    // line at that point, progress = metres along the shared line now
+    shared: null
   };
 
   function navLoadPath(path) {
@@ -1384,6 +1422,10 @@
       nav.offRoute = false;
       nav.seg = s.i;
       nav.along = s.along;
+      if (nav.shared) {
+        const L = nav.cum[Math.min(nav.shared.joinIdx, nav.cum.length - 1)];
+        nav.shared.progress = nav.shared.joinAlong + Math.max(0, nav.along - L);
+      }
       if (s.d < 20) { lon = s.lon; lat = s.lat; } // draw the dot on the line
       if (s.bearing != null) bearing = s.bearing;
     }
@@ -1401,7 +1443,9 @@
     if (prevStep && prevStep.distance > 0) t += (prevStep.time || 0) * Math.min(1, Math.max(0, nav.stepPos[k] - nav.along) / prevStep.distance);
     nav.remainingTime = t;
     const dDest = distM(loc.lon, loc.lat, nav.dest[0], nav.dest[1]);
-    if (dDest < Math.max(15, Math.min(30, loc.acc || 0)) || (!nav.offRoute && nav.remaining < 15)) { navArrive(); return; }
+    // (a shared route can be a loop that ends where it starts: only near the end of it)
+    const nearEnd = !nav.shared || nav.remaining < 150;
+    if ((nearEnd && dDest < Math.max(15, Math.min(30, loc.acc || 0))) || (!nav.offRoute && nav.remaining < 15)) { navArrive(); return; }
     if (!nav.offRoute) navUpdateLine(s);
     navRenderUI();
     if (bearing != null) nav.bearing = bearing;
@@ -1436,6 +1480,7 @@
 
   async function navReroute(loc, why) {
     if (nav.rerouting || Date.now() - nav.lastReroute < 8000) return;
+    if (nav.shared) return navRejoin(loc, why);
     nav.rerouting = true;
     nav.lastReroute = Date.now();
     console.log("GPSMAPS nav off route (" + why + "), rerouting");
@@ -1460,6 +1505,49 @@
     }
   }
 
+  // Off a shared route: route back to the shared line a little ahead of where we left it (or
+  // to its end when little is left), then continue along the shared line, not a new A->B route.
+  function routeLeg(a, b, mode) { return CFG.routerUrl ? graphhopperRoute(a, b) : Router.route(a, b, mode); }
+  async function navRejoin(loc, why) {
+    const sh = nav.shared, b = sh.base;
+    nav.rerouting = true;
+    nav.lastReroute = Date.now();
+    console.log("GPSMAPS nav off route (" + why + "), rejoining the shared route");
+    navRenderUI();
+    try {
+      const a = [loc.lon, loc.lat];
+      const near = RouteLink.nearestOnLine(b.coords, loc.lon, loc.lat, { cum: b.cum, fromAlong: Math.max(0, (sh.progress || 0) - 30) });
+      const target = Math.min(b.total, near.along + 30);
+      let path, joinAlong = target;
+      if (b.total - target < 40) {
+        path = await routeLeg(a, b.coords[b.coords.length - 1], b.path.shared.mode);
+        path.joinIdx = path.points.coordinates.length - 1;
+        joinAlong = b.total;
+      } else {
+        const at = RouteLink.pointAtAlong(b.coords, b.cum, target);
+        const appr = await routeLeg(a, at.point, b.path.shared.mode);
+        path = RouteLink.concatPaths(appr, RouteLink.slicePath(b.path, at), "Rejoin the route");
+      }
+      if (!nav.active) return;
+      nav.reroutes++;
+      path.shared = b.path.shared;
+      currentPath = path;
+      navLoadPath(path);
+      nav.shared = { base: b, joinIdx: path.joinIdx, joinAlong, progress: sh.progress };
+      map.getSource("route").setData(lineFeature(path.points.coordinates));
+      map.getSource("route-done").setData(emptyFC());
+      console.log("GPSMAPS nav reroute ok #" + nav.reroutes + " (rejoin the shared route at " + Math.round(joinAlong) + " m of " +
+        Math.round(b.total) + " m) distance=" + Math.round(path.distance) + "m steps=" + nav.steps.length);
+      nav.rerouting = false;
+      if (myLoc) navOnFix(myLoc, false, 0);
+    } catch (e) {
+      console.warn("GPSMAPS nav rejoin failed: " + e.message);
+      toast("Can't find the way back to the route: " + e.message);
+    } finally {
+      nav.rerouting = false;
+    }
+  }
+
   async function requestWakeLock() {
     // keep the screen on while navigating: browsers stop location updates when it turns off
     if (!nav.active || nav.wake || document.hidden || !navigator.wakeLock) return;
@@ -1476,13 +1564,24 @@
   function startNav() {
     if (!myLoc) { toast("Waiting for GPS…"); return; }
     if (!currentPath) return;
+    if (currentPath.shared) { startShared(currentPath); return; }
+    beginNav(currentPath, null, "");
+  }
+
+  // path: what to follow; sh: shared-route state (or null); seg: segment to start snapping from
+  function beginNav(path, sh, how, seg) {
     nav.active = true; nav.arrived = false; nav.reroutes = 0; nav.lastReroute = 0;
-    nav.dest = pointOf(routeTo) || currentPath.points.coordinates[currentPath.points.coordinates.length - 1];
+    const c = path.points.coordinates;
+    nav.dest = sh ? c[c.length - 1] : (pointOf(routeTo) || c[c.length - 1]);
     nav.destName = (routeTo && routeTo.name) || "destination";
     const v = myLoc.speed || 0;
     nav.followZoom = v < 3 ? 17.5 : (v < 8 ? 17 : (v < 18 ? 16 : 15));
     nav.bearing = map.getBearing();
-    navLoadPath(currentPath);
+    currentPath = path;
+    navLoadPath(path);
+    nav.shared = sh;
+    if (seg) nav.seg = seg;
+    if (path !== (sh && sh.base.path)) map.getSource("route").setData(lineFeature(c));
     document.body.classList.add("navigating");
     closeSheet();
     ["dirPanel", "dirResults", "topbar", "searchResults"].forEach((id) => $(id).classList.add("hidden"));
@@ -1492,9 +1591,50 @@
     if (map.setPadding) map.setPadding(navPadding());
     map.jumpTo({ pitch: 45 });
     setFollow(true);
-    console.log("GPSMAPS nav start to " + nav.destName + " distance=" + Math.round(nav.total) + "m steps=" + nav.steps.length);
+    console.log("GPSMAPS nav start" + (sh ? " shared (" + how + ")" : "") + " to " + nav.destName + " distance=" + Math.round(nav.total) + "m steps=" + nav.steps.length);
     navOnFix(myLoc, true, 0);
     requestWakeLock();
+  }
+
+  // ---------- following a shared route ----------
+  const JOIN_M = 40; // closer than this to the shared line: Start joins it where you are
+  function sharedBase(path) {
+    if (!path.sharedBase) {
+      const info = RouteLink.lineInfo(path.points.coordinates);
+      path.sharedBase = { path, coords: info.coords, cum: info.cum, total: info.total };
+    }
+    return path.sharedBase;
+  }
+  function startShared(path) {
+    const b = sharedBase(path);
+    const near = RouteLink.nearestOnLine(b.coords, myLoc.lon, myLoc.lat, { cum: b.cum });
+    if (near.d <= JOIN_M) {
+      beginNav(path, { base: b, joinIdx: 0, joinAlong: 0, progress: near.along }, "joined at " + Math.round(near.along) + " m", near.i);
+      return;
+    }
+    console.log("GPSMAPS shared route: you are " + Math.round(near.d) + " m from it, offering go to start / join nearest point");
+    openSheet('<h2>You are ' + fmtDist(near.d) + " from this route</h2>" +
+      '<div class="sub">Get to the route first; navigation then continues along it.</div>' +
+      '<div class="actions"><button class="btn primary" id="goStart">Go to start</button>' +
+      '<button class="btn" id="goNearest">Join nearest point</button><button class="btn" id="goBack">Back</button></div>');
+    $("goStart").onclick = () => approachShared(b, { i: 0, t: 0, point: b.coords[0].slice(), along: 0 }, "go to start");
+    $("goNearest").onclick = () => approachShared(b, near, "join nearest point");
+    $("goBack").onclick = () => showRoute(path, b.coords[0], b.coords[b.coords.length - 1]);
+  }
+  async function approachShared(b, at, how) {
+    if (!myLoc) { toast("Waiting for GPS…"); return; }
+    openSheet('<div class="sub">Finding the way to the route…</div>');
+    try {
+      const appr = await routeLeg([myLoc.lon, myLoc.lat], at.point, b.path.shared.mode);
+      const rest = at.along > 0.5 ? RouteLink.slicePath(b.path, at) : b.path;
+      const path = RouteLink.concatPaths(appr, rest, at.along > 0.5 ? "Join the route" : "Start the route");
+      path.shared = b.path.shared;
+      path.sharedBase = null;
+      beginNav(path, { base: b, joinIdx: path.joinIdx, joinAlong: at.along, progress: at.along }, how + ": " + Math.round(appr.distance) + " m to the route, joining at " + Math.round(at.along) + " m");
+    } catch (e) {
+      console.warn("GPSMAPS route to the shared route failed: " + e.message);
+      openSheet('<h2>No route</h2><div class="sub">' + esc(e.message) + "</div>");
+    }
   }
 
   function endNav(reason) {
@@ -1539,7 +1679,7 @@
     else if (!headingUp) map.easeTo({ bearing: 0, duration: 400 });
   }
 
-  // #route=lat,lon;lat,lon[;mode] opens directions between two points (shareable link,
+  // #route=lat,lon;lat,lon[;mode] opens directions between two points (older link form,
   // also used by the Android smoke test).
   function applyHashRoute() {
     const m = /[#&]route=([^&]+)/.exec(location.hash);
@@ -1550,6 +1690,167 @@
     if (parts[2]) setMode(parts[2], false);
     const fmt = (p) => p[0].toFixed(5) + ", " + p[1].toFixed(5);
     openDirections({ name: fmt(pb), lat: pb[0], lon: pb[1] }, { name: fmt(pa), lat: pa[0], lon: pa[1] });
+  }
+
+  // ---------- links: shared routes, via points, places (route-link.js) ----------
+  // Everything is in the #fragment, which the browser never sends to a server. Opening a
+  // link computes nothing online: the turn list comes from the city's road graph on the device.
+  function shareBase() {
+    if (CFG.shareBaseUrl) return CFG.shareBaseUrl;
+    if (!Native && /^https?:$/.test(location.protocol)) return location.origin + location.pathname;
+    return RouteLink.DEFAULT_BASE; // inside the Android app: the public site
+  }
+  // Shares a link with the system share sheet, or copies it. Only ever on a tap; the app itself
+  // sends the link nowhere.
+  function shareLink(kind, url, title) {
+    console.log("GPSMAPS share " + kind + " " + url);
+    const done = (how) => { if (how) console.log("GPSMAPS share " + kind + " done via " + how); };
+    if (navigator.share) {
+      return navigator.share({ title: title || "GPS Maps", url }).then(() => done("share sheet"), (e) => {
+        if (e && e.name === "AbortError") return;
+        return copyLink(url).then(done);
+      });
+    }
+    return copyLink(url).then(done);
+  }
+  function copyLink(url) {
+    const manual = () => { window.prompt("Copy this link:", url); return "dialog"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(url).then(() => { toast("Link copied"); return "clipboard"; }, manual);
+    }
+    return Promise.resolve(manual());
+  }
+  function sharePlace(kind, lat, lon, name) {
+    return shareLink(kind, RouteLink.buildPlaceUrl(shareBase(), { lat, lon, name }), name || "Place");
+  }
+  // the link of a route on the screen: the link it came from, or a new #r= link of this route
+  function routeShareUrl(path) {
+    const sh = path.shared;
+    if (sh && sh.url) return Promise.resolve(sh.url);
+    const c = path.points.coordinates;
+    const reg = regionAt(c[0][0], c[0][1]);
+    const from = routeFrom && !routeFrom.mine ? routeFrom.name : "Start";
+    return RouteLink.buildRouteUrl(shareBase(), {
+      mode: routeMode, region: reg ? reg.id : null, coords: c,
+      title: routeTo && routeTo.name ? "Route to " + routeTo.name : "",
+      waypoints: [{ lat: c[0][1], lon: c[0][0], name: from }, { lat: c[c.length - 1][1], lon: c[c.length - 1][0], name: routeTo ? routeTo.name : "" }]
+    });
+  }
+
+  function linkError(e) {
+    console.warn("GPSMAPS link error: " + (e && e.message));
+    toast(e && e.friendly ? e.message : "This link could not be opened: " + (e && e.message), 8000);
+  }
+  let lastHash = "";
+  function applyHash() {
+    const h = location.hash || "";
+    if (h.length < 3 || h === lastHash) return;
+    lastHash = h;
+    let link;
+    try { link = RouteLink.parseLink(h); } catch (e) { linkError(e); return; }
+    if (!link) return;
+    if (nav.active) endNav("opened a link");
+    console.log("GPSMAPS link " + link.kind);
+    if (link.kind === "legacy") applyHashRoute();
+    else if (link.kind === "route") {
+      RouteLink.decodeRoute(link.value).then((r) => {
+        r.kind = "route";
+        r.url = shareBase() + "#r=" + link.value;
+        return openSharedRoute(r);
+      }).catch(linkError);
+    } else if (link.kind === "via") openViaRoute(link).catch(linkError);
+    else if (link.kind === "place") {
+      showPlace({ name: link.name || "Shared place", sub: link.lat.toFixed(5) + ", " + link.lon.toFixed(5), lat: link.lat, lon: link.lon });
+      console.log("GPSMAPS place link " + link.lat + "," + link.lon);
+    } else if (link.kind === "q") openQueryLink(link).catch(linkError);
+  }
+
+  // directions panel and sheet for a route that comes from a link
+  function showLinkPanel(sh) {
+    closeSheet();
+    $("topbar").classList.add("hidden");
+    $("searchResults").classList.add("hidden");
+    $("dirPanel").classList.remove("hidden");
+    const c = sh.coords, w = sh.waypoints || [];
+    routeFrom = { name: (w[0] && w[0].name) || "Route start", lon: c[0][0], lat: c[0][1] };
+    routeTo = { name: (w.length > 1 && w[w.length - 1].name) || sh.title || "Route end", lon: c[c.length - 1][0], lat: c[c.length - 1][1] };
+    $("fromInput").value = routeFrom.name;
+    $("toInput").value = routeTo.name;
+    setMode(sh.mode, false);
+  }
+
+  // #r= : the exact line of the link is drawn and followed (it is never recomputed). The turn
+  // list and times come from matching the line to the city's road graph on the device.
+  async function openSharedRoute(sh) {
+    await regionsReady();
+    const c = sh.coords;
+    const reg = (sh.region && regionById(sh.region)) || regionAt(c[0][0], c[0][1]) || regionAt(c[c.length - 1][0], c[c.length - 1][1]);
+    shared = sh;
+    showLinkPanel(sh);
+    const my = ++routeSeq;
+    openSheet('<div class="sub">Opening the shared route…</div>');
+    const endName = routeTo.name;
+    let path;
+    try {
+      if (CFG.routerUrl || !reg) throw new Error(reg ? "an external router is set" : "outside the covered cities");
+      path = await Router.describe(c, sh.mode, reg, { waypoints: sh.waypoints, endName });
+    } catch (e) {
+      console.warn("GPSMAPS shared route without road data (" + e.message + ")");
+      path = RouteLink.fallbackPath(c, sh.mode, { endName });
+    }
+    if (my !== routeSeq) return;
+    path.points.coordinates = c; // exactly the line of the link
+    path.shared = sh;
+    shared = sh;
+    showRoute(path, c[0], c[c.length - 1]);
+    console.log("GPSMAPS shared route shown kind=" + sh.kind + " mode=" + sh.mode + " points=" + c.length + " distance=" + Math.round(path.distance) +
+      "m time=" + Math.round(path.time / 1000) + "s steps=" + path.instructions.length + (path.fallback ? " (no road data)" : "") +
+      (path.analysis ? " matched=" + path.analysis.matchedPct + "%" : ""));
+    (sh.warnings || []).forEach((w) => console.warn("GPSMAPS link warning: " + w));
+  }
+
+  // #via= : the app routes through the points in order with its own router; the result is then
+  // a fixed route like a #r= link (Start joins it, leaving it rejoins it).
+  async function openViaRoute(v) {
+    await regionsReady();
+    const pts = v.points.map((p) => [p[1], p[0]]);
+    const names = v.points.map((p, i) => v.names[i] || "");
+    const sh = { kind: "via", mode: v.mode, coords: pts, title: v.title, desc: v.desc,
+      waypoints: v.points.map((p, i) => ({ lat: p[0], lon: p[1], name: names[i] || (i === 0 ? "Start" : (i === pts.length - 1 ? "" : "Stop " + (i + 1))) })) };
+    sh.url = RouteLink.buildViaUrl(shareBase(), v);
+    showLinkPanel(sh);
+    const my = ++routeSeq;
+    openSheet('<div class="sub">Finding the route through ' + pts.length + " points (" + esc(MODE_LABEL[v.mode]) + ")…</div>");
+    try {
+      const legs = [];
+      for (let i = 0; i < pts.length - 1; i++) legs.push(await routeLeg(pts[i], pts[i + 1], v.mode));
+      if (my !== routeSeq) return;
+      const path = RouteLink.joinLegs(legs, names.map((n, i) => n || (i === 0 || i === pts.length - 1 ? "" : "stop " + (i + 1))));
+      if (names[names.length - 1]) path.instructions[path.instructions.length - 1].text = "Arrive at " + names[names.length - 1];
+      sh.coords = path.points.coordinates;
+      path.shared = sh;
+      shared = sh;
+      showRoute(path, sh.coords[0], sh.coords[sh.coords.length - 1]);
+      console.log("GPSMAPS via route ok legs=" + legs.length + " mode=" + v.mode + " distance=" + Math.round(path.distance) + "m steps=" + path.instructions.length);
+    } catch (e) {
+      if (my !== routeSeq) return;
+      console.warn("GPSMAPS via route failed: " + e.message);
+      openSheet('<h2>No route</h2><div class="sub">' + esc(e.message) + "</div>");
+    }
+  }
+
+  // #q= : searched in the city's data on the device only (never online)
+  async function openQueryLink(l) {
+    await regionsReady();
+    if (l.region && regionById(l.region) && (!Regions.active || Regions.active.id !== l.region)) setRegion(regionById(l.region), "link");
+    $("searchInput").value = l.q;
+    $("clearSearch").classList.remove("hidden");
+    if (!Regions.active) { toast(availableText(), 6000); return; }
+    const res = await LocalSearch.search(l.q, searchOrigin());
+    const top = res && res.items && res.items[0];
+    console.log("GPSMAPS place link q \"" + l.q + "\": " + (top ? top.name : "not found"));
+    if (top) showPlace(top);
+    else toast("Not found in the " + regionName() + " data: " + l.q, 6000);
   }
 
   // ---------- offline ----------
@@ -1731,6 +2032,12 @@
     $("headingBtn").classList.toggle("active", headingUp);
     $("navEnd").onclick = () => endNav("ended by user");
     $("navStepsBtn").onclick = () => $("navSteps").classList.toggle("hidden");
+    $("navShare").onclick = () => { if (nav.active && nav.dest) sharePlace("destination", nav.dest[1], nav.dest[0], nav.destName); };
+    $("miShareLoc").onclick = () => {
+      closeDrawer();
+      if (!myLoc) { toast("Waiting for your location…"); return; }
+      sharePlace("location", myLoc.lat, myLoc.lon, "Shared location");
+    };
     $("miInstall").onclick = installApp;
     $("miPrivacy").onclick = () => { closeDrawer(); $("privOnline").checked = onlineAllowed(); $("privacyDlg").classList.remove("hidden"); };
     $("privClose").onclick = () => { setOnlineAllowed($("privOnline").checked); $("privacyDlg").classList.add("hidden"); };
@@ -1816,6 +2123,6 @@
   init().then(startGeolocation).catch((e) => { console.error(e); toast("Map failed to start: " + e.message, 8000); });
   // Nothing city-specific is downloaded at start: the search file on the first search, the
   // road graph on the first route, and only for the city you are in.
-  window.addEventListener("hashchange", () => { if (document.body.classList.contains("map-ready")) applyHashRoute(); });
+  window.addEventListener("hashchange", () => { if (document.body.classList.contains("map-ready")) applyHash(); });
   if (Native && Native.onWebReady) Native.onWebReady();
 })();

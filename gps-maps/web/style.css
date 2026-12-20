@@ -67,7 +67,7 @@ body.sheet-open #fabs { bottom: calc(var(--sheet-h, 180px) + 16px); }
 .sheet .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
 .sheet .route-time { font-size: 22px; color: #188038; }
 .sheet .route-dist { color: var(--muted); font-size: 16px; margin-left: 6px; }
-.sheet .actions { display: flex; flex-wrap: wrap; }
+.sheet .actions { display: flex; flex-wrap: wrap; row-gap: 8px; }
 .btn { border: 1px solid #dadce0; background: #fff; color: var(--blue); border-radius: 18px; padding: 8px 16px; font-size: 14px; font-weight: 500; cursor: pointer; }
 .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
 .steps { list-style: none; padding: 0; margin: 12px 0 0; border-top: 1px solid #eee; }

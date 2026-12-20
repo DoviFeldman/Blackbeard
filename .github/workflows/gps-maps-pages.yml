@@ -1,6 +1,10 @@
 # Publishes gps-maps/web (plus each city's road graph and search file) to GitHub Pages and
 # tests it per city, first on a local server, then at the live Pages URL. Runs weekly too,
 # so the OpenStreetMap data of every city is refreshed.
+# Also tests route links: unit tests (route-link.js), the route-cli tool on every city's real
+# graph (example links, check), and links in the browser (links-e2e.js) per city and device.
+# When GitHub Pages is not enabled for the repository (Settings > Pages > Source: GitHub
+# Actions), the deploy and live-site jobs are skipped with a notice instead of failing.
 name: GPS Maps Pages
 
 on:
@@ -12,6 +16,7 @@ on:
       - "gps-maps/tests/**"
       - ".github/workflows/gps-maps-pages.yml"
       - ".github/workflows/gps-maps-graph.yml"
+      - "AI-ROUTES.md"
   schedule:
     - cron: "17 4 * * 1" # Mondays: fresh OpenStreetMap data
   workflow_dispatch:
@@ -28,6 +33,52 @@ concurrency:
 jobs:
   graph:
     uses: ./.github/workflows/gps-maps-graph.yml
+
+  unit:
+    name: Unit tests (route links)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: route-link.js
+        run: node gps-maps/tests/unit/route-link.test.js
+      - name: Syntax of the web app and tools
+        run: for f in gps-maps/web/*.js gps-maps/tools/*.js gps-maps/tests/*.js; do node --check "$f" || exit 1; done
+      - name: Link schema is valid JSON
+        run: python3 -c "import json; json.load(open('gps-maps/web/route-link.schema.json')); print('schema ok')"
+
+  route-links:
+    name: Route links (route-cli) ${{ matrix.region }}
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        region: ${{ fromJSON(needs.site.outputs.cities) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: region-${{ matrix.region }}
+          path: gps-maps/web/data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: route-cli commands, example links, check catches broken routes
+        run: |
+          set -o pipefail
+          node gps-maps/tests/route-cli-test.js "${{ matrix.region }}" gps-maps/web/data 2>&1 | tee route-cli-test.log
+      - name: Example links to the summary
+        if: always()
+        run: |
+          {
+            echo "### Example route links: ${{ matrix.region }}"
+            sed -n '/^EXAMPLE /,$p' route-cli-test.log | grep -v "checks passed" | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY" || true
 
   site:
     name: Assemble site
@@ -113,11 +164,21 @@ jobs:
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/_site" >/dev/null 2>&1 &
           sleep 1
           bash run-e2e.sh "http://localhost:8765/" "out/$REGION-$DEVICE"
+      - name: Route links in the browser (shared route, join, rejoin, via, place, share)
+        if: always()
+        working-directory: gps-maps/tests
+        env:
+          REGION: ${{ matrix.region }}
+          DEVICE: ${{ matrix.device }}
+          SITE_DIR: ${{ github.workspace }}/_site
+        run: |
+          (curl -s -o /dev/null http://localhost:8765/ || (python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/_site" >/dev/null 2>&1 &)); sleep 1
+          bash run-links.sh "http://localhost:8765/" "out/$REGION-$DEVICE-links"
       - name: Screenshots to log
         if: always()
         env:
           LOG_CANVAS: "*05-route-quiet-canvas.png"
-        run: bash gps-maps/tests/log-images.sh gps-maps/tests/out/${{ matrix.region }}-${{ matrix.device }}
+        run: bash gps-maps/tests/log-images.sh gps-maps/tests/out/${{ matrix.region }}-${{ matrix.device }} gps-maps/tests/out/${{ matrix.region }}-${{ matrix.device }}-links
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -164,7 +225,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: [site, e2e]
+    needs: [site, e2e, unit, route-links]
     # the github-pages environment only accepts the default branch; other branches stop after the tests
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -173,24 +234,47 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
+      enabled: ${{ steps.check.outputs.enabled }}
     steps:
+      # GitHub Pages must be switched on once by a repo admin (Settings > Pages > Source:
+      # GitHub Actions); the workflow token cannot do it. Until then: skip with a notice.
+      - name: Is GitHub Pages enabled (Source = GitHub Actions)?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o pages.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pages")
+          build=$(python3 -c "import json; print(json.load(open('pages.json')).get('build_type', ''))" 2>/dev/null || true)
+          echo "Pages API: HTTP $code, build_type=$build"
+          if [ "$code" = 200 ] && [ "$build" = workflow ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            msg="GitHub Pages is not enabled for this repository (or not set to GitHub Actions), so the deploy and the live-site tests are skipped. All builds and tests above ran. To publish: Settings > Pages > Source: GitHub Actions, then re-run this workflow. The site will be https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+            echo "::notice title=Pages deploy skipped::$msg"
+            echo "### Pages deploy skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Configure Pages
+        if: steps.check.outputs.enabled == 'true'
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Deploy
         id: deployment
+        if: steps.check.outputs.enabled == 'true'
         uses: actions/deploy-pages@v4
 
-      - name: Explain how to enable Pages
+      - name: Explain how to fix the deploy
         if: failure()
         run: |
-          echo "::error::GitHub Pages could not be enabled or deployed with the workflow token. A repo admin must open Settings > Pages and set Source = GitHub Actions (private repositories need a paid plan; otherwise make the repo public). If the github-pages environment only allows the default branch, add this branch under Settings > Environments > github-pages, or merge to main. Then re-run this workflow."
+          echo "::error::GitHub Pages could not be deployed with the workflow token. If the github-pages environment only allows the default branch, add this branch under Settings > Environments > github-pages, or merge to main. Then re-run this workflow."
 
   live-files:
     name: Verify live Pages URL (files)
     needs: [site, deploy]
+    if: needs.deploy.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -223,6 +307,7 @@ jobs:
   live-e2e:
     name: Live test ${{ matrix.region }} ${{ matrix.device }}
     needs: [site, deploy, live-files]
+    if: needs.deploy.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:

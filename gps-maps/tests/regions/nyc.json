@@ -62,5 +62,17 @@
       ["empire state bulding", 40.7484, -73.9857, 300], ["prospect prak", 40.6602, -73.9690, 1300],
       ["Flatbush Ave and Atlantic Ave", 40.6844, -73.9776, 250], ["5th Ave & 42nd St", 40.7532, -73.9806, 200]
     ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (example links, check). Points are [lat, lon].",
+    "e2e": { "via": [[40.7484, -73.9857], [40.7359, -73.9911], [40.7233, -73.9990]], "mode": "quiet", "far": [40.7680, -73.9820] },
+    "examples": [
+      { "title": "Walk across the Brooklyn Bridge",
+        "desc": "From City Hall Park over the Brooklyn Bridge to Cadman Plaza in Brooklyn.",
+        "mode": "walk", "via": [[40.7128, -74.0060], [40.7058, -73.9967], [40.6996, -73.9900]],
+        "names": ["City Hall Park", "Brooklyn Bridge", "Cadman Plaza"],
+        "expectRoad": "Brooklyn Bridge", "expectRoadMeters": 600 }
+    ],
+    "offroad": [[40.6960, -74.0180], [40.6960, -74.0280]]
   }
 }

@@ -5,11 +5,16 @@
  *             residential/tertiary, heavy turn penalty => quiet & straight routes
  *   fastest - car, shortest travel time
  *   bike    - bicycle, prefers cycleways and residential streets
+ *   walk    - on foot, 5 km/h, any street or path except motorways/trunks, one-ways in both
+ *             directions (the graph has bike-usable paths, not every footway)
+ * describe(coords, mode) turns any line (e.g. the route of a route link) into a path with a turn
+ * list, times and an analysis (road classes, gaps off the road network, wrong-way one-ways).
  * Runs in a Web Worker (messages below) or, if workers are unavailable, on the main
  * thread through self.GPSRouter. Plain ES2017 so it also runs in old Android WebViews.
  *
  * Worker messages in:  {type:"load", buffer}            -> {type:"loaded", stats}
  *                      {type:"route", id, from, to, mode} -> {type:"route", id, ok, path|error}
+ *                      {type:"describe", id, coords, mode, opts} -> {type:"describe", id, ok, path|error}
  */
 (function (root) {
   "use strict";
@@ -40,6 +45,15 @@
       fastRoadFactor: 1.3,
       turn: { slight: 1, right: 5, left: 10, sharp: 12, uturn: 30 },
       signal: 15
+    },
+    walk: {
+      vehicle: "walk",
+      speed: 5,
+      factor: [99, 99, 1.3, 1.15, 1.05, 1.0, 1.0, 1.0, 1.1, 1.0, 0.9, 1.1],
+      banned: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // motorway, trunk (and their ramps)
+      fastRoadFactor: 1.2,
+      turn: { slight: 0, right: 2, left: 3, sharp: 4, uturn: 10 },
+      signal: 10
     }
   };
 
@@ -179,7 +193,7 @@
   // (so a start inside an isolated park path does not fail). Returns {e, along, lat, lon, dist}.
   function snap(lat, lon, M) {
     var g = G, gr = g.grid;
-    var mask = M.fwdBit | M.bwdBit, main = M.main;
+    var ok = M.ok, main = M.main;
     var cx = Math.floor((lon - gr.minLon) / CELL_LON), cy = Math.floor((lat - gr.minLat) / CELL_LAT);
     var best = null, seen = {};
     for (var r = 0; r < 6; r++) {
@@ -189,7 +203,7 @@
         var c = y * gr.nx + x;
         for (var k = gr.start[c]; k < gr.start[c + 1]; k++) {
           var e = gr.items[k];
-          if (seen[e] || !(g.eFlags[e] & mask) || !main[g.eA[e]]) continue;
+          if (seen[e] || !(ok[2 * e] | ok[2 * e + 1]) || !main[g.eA[e]]) continue;
           seen[e] = 1;
           var p = projectOnEdge(g, e, lat, lon);
           // slight preference for real streets over service roads and paths
@@ -231,30 +245,39 @@
     if (!P) throw new Error("unknown mode " + mode);
     var g = G, n = g.nE;
     var cost = new Float32Array(n), time = new Float32Array(n);
+    // ok[e*2+d]: may this edge be used in direction d (0 = a->b, 1 = b->a)
+    var ok = new Uint8Array(n * 2);
     var minRate = Infinity;
     var fwdBit = P.vehicle === "bike" ? 4 : 1, bwdBit = P.vehicle === "bike" ? 8 : 2;
     for (var e = 0; e < n; e++) {
-      var speed = P.vehicle === "bike" ? P.speed : Math.max(g.eSpeed[e], 5);
+      var fl = g.eFlags[e];
+      if (P.vehicle === "walk") {
+        if ((fl & 15) && !P.banned[g.eCls[e]]) ok[2 * e] = ok[2 * e + 1] = 1;
+      } else {
+        ok[2 * e] = (fl & fwdBit) ? 1 : 0;
+        ok[2 * e + 1] = (fl & bwdBit) ? 1 : 0;
+      }
+      var speed = P.vehicle !== "car" ? P.speed : Math.max(g.eSpeed[e], 5);
       var t = g.eLen[e] / (speed / 3.6);
       var f = P.factor[g.eCls[e]];
       if (P.vehicle === "car" && g.eSpeed[e] >= 70) f *= P.fastRoadFactor;
-      if (P.vehicle === "bike" && g.eSpeed[e] >= 55 && g.eCls[e] < 9) f *= P.fastRoadFactor;
+      if (P.vehicle !== "car" && g.eSpeed[e] >= 55 && g.eCls[e] < 9) f *= P.fastRoadFactor;
       time[e] = t;
       cost[e] = t * f;
-      if ((g.eFlags[e] & (fwdBit | bwdBit)) && g.eLen[e] > 5) minRate = Math.min(minRate, cost[e] / g.eLen[e]);
+      if ((ok[2 * e] | ok[2 * e + 1]) && g.eLen[e] > 5) minRate = Math.min(minRate, cost[e] / g.eLen[e]);
     }
-    modeCache[mode] = { P: P, cost: cost, time: time, fwdBit: fwdBit, bwdBit: bwdBit, hRate: minRate * 0.98,
-      main: mainComponent(fwdBit | bwdBit) };
+    modeCache[mode] = { P: P, cost: cost, time: time, ok: ok, fwdBit: fwdBit, bwdBit: bwdBit, hRate: minRate * 0.98,
+      main: mainComponent(ok) };
     return modeCache[mode];
   }
 
   // Vertices of the largest (undirected) component of the edges usable with this mask.
-  function mainComponent(mask) {
+  function mainComponent(ok) {
     var g = G, n = g.nV, parent = new Int32Array(n), size = new Int32Array(n), v, e;
     for (v = 0; v < n; v++) { parent[v] = v; size[v] = 1; }
     function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
     for (e = 0; e < g.nE; e++) {
-      if (!(g.eFlags[e] & mask)) continue;
+      if (!(ok[2 * e] | ok[2 * e + 1])) continue;
       var a = find(g.eA[e]), b = find(g.eB[e]);
       if (a === b) continue;
       if (size[a] < size[b]) { var t = a; a = b; b = t; }
@@ -268,7 +291,7 @@
   }
 
   function allowed(M, s) {
-    return (G.eFlags[s >> 1] & ((s & 1) ? M.bwdBit : M.fwdBit)) !== 0;
+    return M.ok[s] === 1;
   }
   function headOf(s) { return (s & 1) ? G.eA[s >> 1] : G.eB[s >> 1]; }
   function tailOf(s) { return (s & 1) ? G.eB[s >> 1] : G.eA[s >> 1]; }
@@ -460,7 +483,7 @@
       var len = d1 - d0, tt = M.time[e] * len / L;
       if (i > 0) {
         var v = tailOf(s);
-        if (g.vFlags[v] & 1) tt += M.P.vehicle === "bike" ? 10 : 15;
+        if (g.vFlags[v] & 1) tt += M.P.vehicle === "car" ? 15 : (M.P.vehicle === "bike" ? 10 : 20);
         var a = turnAngle(seq[i - 1], s);
         if (Math.abs(a) > 45) tt += a > 0 ? 3 : 6;
       }
@@ -529,9 +552,227 @@
     };
   }
 
+  // ---------- describe a given line (route links) ----------
+  // Matches the line to the road graph every ~20 m (nearest road, preferring roads that run
+  // the same way) and returns a path like route(): the SAME coordinates, a turn list with street
+  // names, distance/time, and an analysis for checking routes (gaps off the road network,
+  // wrong-way one-ways, roads the mode may not use, road classes, share on quiet streets).
+  var eBox = null, stamp = null, stampN = 0;
+  function edgeBoxes() {
+    if (eBox) return eBox;
+    var g = G;
+    eBox = new Int32Array(g.nE * 4);
+    for (var e = 0; e < g.nE; e++) {
+      var a = 2147483647, b = 2147483647, c = -2147483648, d = -2147483648;
+      forEachPoint(g, e, function (lat, lon) {
+        if (lat < a) a = lat; if (lon < b) b = lon; if (lat > c) c = lat; if (lon > d) d = lon;
+      });
+      eBox[4 * e] = a; eBox[4 * e + 1] = b; eBox[4 * e + 2] = c; eBox[4 * e + 3] = d;
+    }
+    stamp = new Uint32Array(g.nE);
+    return eBox;
+  }
+
+  // nearest edge to (lat, lon) in 1e-6 deg within maxM metres; brg = direction of travel
+  function nearestEdge(lat, lon, maxM, brg) {
+    var g = G, gr = g.grid, box = edgeBoxes();
+    var dLat = Math.ceil(maxM / 0.1112), dLon = Math.ceil(dLat / Math.max(0.2, Math.cos(lat * K)));
+    var cx0 = clamp(Math.floor((lon - dLon - gr.minLon) / CELL_LON), 0, gr.nx - 1), cx1 = clamp(Math.floor((lon + dLon - gr.minLon) / CELL_LON), 0, gr.nx - 1);
+    var cy0 = clamp(Math.floor((lat - dLat - gr.minLat) / CELL_LAT), 0, gr.ny - 1), cy1 = clamp(Math.floor((lat + dLat - gr.minLat) / CELL_LAT), 0, gr.ny - 1);
+    if (++stampN >= 4294967295) { stamp.fill(0); stampN = 1; }
+    var best = null;
+    for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) {
+      var c = cy * gr.nx + cx;
+      for (var k = gr.start[c]; k < gr.start[c + 1]; k++) {
+        var e = gr.items[k];
+        if (stamp[e] === stampN) continue;
+        stamp[e] = stampN;
+        if (!(g.eFlags[e] & 15)) continue;
+        if (lat < box[4 * e] - dLat || lat > box[4 * e + 2] + dLat || lon < box[4 * e + 1] - dLon || lon > box[4 * e + 3] + dLon) continue;
+        var p = projectOnEdge(g, e, lat, lon);
+        if (p.dist > maxM) continue;
+        var pts = edgePoints(g, e), q0 = pts[p.seg], q1 = pts[Math.min(p.seg + 1, pts.length - 1)];
+        var sb = bearing(q0[0], q0[1], q1[0], q1[1]);
+        var diff = brg == null ? 0 : Math.abs(((sb - brg) % 360 + 540) % 360 - 180); // 0..180
+        var und = Math.min(diff, 180 - diff);                                         // 0..90
+        p.fwd = diff <= 90;
+        p.score = p.dist + (und > 25 ? (und - 25) * 0.6 : 0);
+        if (!best || p.score < best.score) best = p;
+      }
+    }
+    return best;
+  }
+
+  var QUIET = { tertiary: 1, unclassified: 1, residential: 1, living_street: 1, cycleway: 1, path: 1, track: 1, service: 1 };
+  var DEFAULT_SPEED = { car: 30, bike: 16, walk: 5 };
+
+  function describe(coords, mode, opts) {
+    if (!G) throw new Error("routing data not loaded");
+    opts = opts || {};
+    var RL = root.RouteLink;
+    if (!RL) throw new Error("route-link.js not loaded");
+    var t0 = Date.now(), g = G, M = profileData(mode || "quiet");
+    var n = coords.length;
+    if (n < 2) throw new Error("a route needs at least two points");
+    var cum = RL.cumulative(coords), total = cum[n - 1];
+    var STEP = 20, MAXSNAP = 25;
+    // 1. samples every 20 m, matched to the nearest road
+    var samples = [];
+    var segI = 0;
+    for (var s = Math.min(STEP / 2, total / 2); s < total; s += STEP) {
+      while (segI < n - 2 && cum[segI + 1] < s) segI++;
+      var j = segI;
+      while (j < n - 2 && cum[j + 1] - cum[j] < 0.5) j++;
+      var at = RL.pointAtAlong(coords, cum, s);
+      var brg = RL.bearing(coords[j][0], coords[j][1], coords[j + 1][0], coords[j + 1][1]);
+      samples.push({ s: s, i: segI, lon: at.point[0], lat: at.point[1], brg: brg, len: Math.min(STEP, total - s + STEP / 2) });
+    }
+    var vehicle = M.P.vehicle, defV = DEFAULT_SPEED[vehicle] / 3.6;
+    var classes = {}, names = {}, matched = 0, quiet = 0, wrongWay = 0, wrongWayN = 0, notAllowed = 0, notAllowedN = 0;
+    var gaps = [], curGap = null, maxSnap = 0, tAcc = 0, tcum = new Float64Array(samples.length + 1);
+    var prevWrong = false, prevNot = false, wrongList = [], notList = [];
+    for (var k = 0; k < samples.length; k++) {
+      var sm = samples[k];
+      var m = nearestEdge(Math.round(sm.lat * 1e6), Math.round(sm.lon * 1e6), MAXSNAP + 15, sm.brg);
+      if (!m || m.dist > MAXSNAP) {
+        sm.e = -1;
+        if (!curGap) { curGap = { from: sm.s - STEP / 2, to: sm.s + STEP / 2, lat: sm.lat, lon: sm.lon }; gaps.push(curGap); }
+        else curGap.to = sm.s + STEP / 2;
+        tAcc += sm.len / defV;
+        prevWrong = prevNot = false;
+      } else {
+        curGap = null;
+        var e = m.e;
+        sm.e = e; sm.name = roadName(e); sm.cls = CLASSES[g.eCls[e]]; sm.fwd = m.fwd; sm.snap = m.dist;
+        if (m.dist > maxSnap) maxSnap = m.dist;
+        matched += sm.len;
+        classes[sm.cls] = (classes[sm.cls] || 0) + sm.len;
+        if (sm.name && sm.name.indexOf("the ") !== 0) names[sm.name] = (names[sm.name] || 0) + sm.len;
+        if (QUIET[sm.cls]) quiet += sm.len;
+        var okFwd = M.ok[2 * e], okBwd = M.ok[2 * e + 1], okHere = m.fwd ? okFwd : okBwd;
+        if (!okHere && (okFwd || okBwd)) {
+          wrongWay += sm.len;
+          if (!prevWrong) { wrongWayN++; wrongList.push({ along: Math.round(sm.s), lat: +sm.lat.toFixed(5), lon: +sm.lon.toFixed(5), road: sm.name }); }
+          prevWrong = true;
+        } else prevWrong = false;
+        if (!okFwd && !okBwd) {
+          notAllowed += sm.len;
+          if (!prevNot) { notAllowedN++; notList.push({ along: Math.round(sm.s), lat: +sm.lat.toFixed(5), lon: +sm.lon.toFixed(5), road: sm.name, cls: sm.cls }); }
+          prevNot = true;
+        } else prevNot = false;
+        tAcc += g.eLen[e] > 0 ? sm.len * M.time[e] / g.eLen[e] : sm.len / defV;
+      }
+      tcum[k + 1] = tAcc;
+    }
+    // time from the start to `along` metres (from the samples)
+    function timeAt(a) {
+      if (!samples.length) return a / defV;
+      var idx = Math.floor(a / STEP);
+      if (idx <= 0) return tcum[1] * Math.max(0, a) / STEP;
+      if (idx >= samples.length) return tcum[samples.length];
+      var fr = (a - idx * STEP) / STEP;
+      return tcum[idx] + (tcum[idx + 1] - tcum[idx]) * fr;
+    }
+    function sampleNear(a) {
+      var idx = clamp(Math.round((a - STEP / 2) / STEP), 0, samples.length - 1);
+      return samples[idx];
+    }
+    // 2. turns: shape turns confirmed by the road graph (a junction, a different road)
+    var instr = [];
+    var firstName = "";
+    for (k = 0; k < samples.length && k < 4; k++) if (samples[k].e >= 0 && samples[k].name) { firstName = samples[k].name; break; }
+    var hp = RL.pointAtAlong(coords, cum, Math.min(total, 15)).point;
+    instr.push({ text: "Head " + RL.compass(RL.bearing(coords[0][0], coords[0][1], hp[0], hp[1])) + (firstName ? " on " + firstName : ""), sign: 0, interval: [0, 0], along: 0 });
+    var cand = RL.geomTurns(coords, cum, { win: 20, minAngle: 30 });
+    var turnsAt = [];
+    var curName = firstName;
+    cand.forEach(function (c) {
+      var sb = sampleNear(c.along - 22), sa = sampleNear(c.along + 22), aa = Math.abs(c.angle), keep;
+      if (sb.e >= 0 && sa.e >= 0) {
+        if (sb.e === sa.e) keep = aa > 150;
+        else {
+          var junction = false, vs = [g.eA[sb.e], g.eB[sb.e]], ws = [g.eA[sa.e], g.eB[sa.e]];
+          for (var x = 0; x < 2; x++) for (var y = 0; y < 2; y++) if (vs[x] === ws[y] && g.udeg[vs[x]] > 2) junction = true;
+          var differentRoad = sa.name !== sb.name;
+          keep = (junction || differentRoad || sb.e !== sa.e) && (aa >= 35 || differentRoad && aa >= 25);
+          if (!junction && !differentRoad && aa < 60) keep = false; // a bend of the same road
+        }
+      } else keep = aa >= 45;
+      if (!keep) return;
+      var nm = sa.e >= 0 ? sa.name : "";
+      var tt = RL.turnText(c.angle, nm);
+      instr.push({ text: tt.text, sign: tt.sign, interval: [c.idx, c.idx], along: c.along });
+      turnsAt.push(c.along);
+      if (nm) curName = nm;
+    });
+    // 3. the street changes name without a turn: "Continue onto ..."
+    curName = firstName;
+    var ti = 0, sorted = instr.slice(1).sort(function (a, b) { return a.along - b.along; });
+    for (k = 1; k < samples.length - 1; k++) {
+      var smp = samples[k];
+      while (ti < sorted.length && sorted[ti].along <= smp.s) { var nn = RL.nameIn(sorted[ti].text); if (nn) curName = nn; ti++; }
+      if (smp.e < 0 || !smp.name || smp.name === curName || smp.name.indexOf("the ") === 0) continue;
+      if (samples[k + 1].name !== smp.name) continue;              // must last at least 2 samples
+      var nearTurn = turnsAt.some(function (a) { return Math.abs(a - smp.s) < 40; });
+      if (nearTurn) { curName = smp.name; continue; }
+      var vi = smp.i;
+      if (vi === 0 || vi >= n - 1) { curName = smp.name; continue; }
+      instr.push({ text: "Continue onto " + smp.name, sign: 0, interval: [vi, vi], along: cum[vi] });
+      curName = smp.name;
+    }
+    // 4. stops (waypoints between the first and the last point)
+    var wps = opts.waypoints || [];
+    var fromA = 0;
+    for (k = 1; k < wps.length - 1; k++) {
+      var nr = RL.nearestOnLine(coords, wps[k].lon, wps[k].lat, { cum: cum, fromAlong: fromA });
+      if (nr.d > 200) continue;
+      fromA = nr.along;
+      var vi2 = nr.t > 0.5 && nr.i + 1 < n - 1 ? nr.i + 1 : nr.i;
+      if (vi2 === 0) continue;
+      instr.push({ text: "Pass " + (wps[k].name || "stop " + (k + 1)), sign: 5, interval: [vi2, vi2], along: cum[vi2] });
+    }
+    var prio = function (x) { return x.sign === 5 ? 2 : (x.sign === 0 ? 1 : 0); };
+    instr.sort(function (a, b) { return a.interval[0] - b.interval[0] || prio(a) - prio(b); });
+    // two instructions at the same point: keep the turn
+    instr = instr.filter(function (x, idx) { return idx === 0 || x.interval[0] !== instr[idx - 1].interval[0] || x.sign === 5; });
+    instr.push({ text: "Arrive at " + (opts.endName || "your destination"), sign: 4, interval: [n - 1, n - 1], along: total });
+    // turn time (as in route())
+    var turnTime = 0;
+    instr.forEach(function (x) { if (x.sign === 2 || x.sign === 3 || x.sign === 1) turnTime += 3; else if (x.sign < 0) turnTime += 6; });
+    RL.finishInstructions(instr, cum, function (a, b) { return timeAt(b) - timeAt(a); });
+    instr.forEach(function (x) { delete x.along; });
+    var turns = instr.filter(function (x) { return x.sign !== 0 && x.sign !== 4 && x.sign !== 5; }).length;
+    var uturns = instr.filter(function (x) { return x.sign === 8; }).length;
+    var clsOut = {};
+    Object.keys(classes).forEach(function (c) { clsOut[c] = Math.round(classes[c]); });
+    var topNames = Object.keys(names).sort(function (a, b) { return names[b] - names[a]; }).slice(0, 8)
+      .map(function (nm) { return [nm, Math.round(names[nm])]; });
+    var gapList = gaps.map(function (x) { return { from: Math.max(0, Math.round(x.from)), to: Math.min(Math.round(total), Math.round(x.to)), length: Math.round(Math.min(total, x.to) - Math.max(0, x.from)), lat: +x.lat.toFixed(5), lon: +x.lon.toFixed(5) }; });
+    var major = (classes.motorway || 0) + (classes.trunk || 0) + (classes.primary || 0) + (classes.secondary || 0);
+    return {
+      points: { type: "LineString", coordinates: coords },
+      distance: total,
+      time: Math.round((tAcc + turnTime) * 1000),
+      bbox: RL.bboxOf(coords),
+      instructions: instr,
+      analysis: {
+        mode: mode, samples: samples.length, matchedPct: total > 0 ? Math.round(1000 * Math.min(1, matched / total)) / 10 : 0,
+        gapMeters: gapList.reduce(function (a, x) { return a + x.length; }, 0), gaps: gapList,
+        maxSnap: Math.round(maxSnap * 10) / 10,
+        wrongWayMeters: Math.round(wrongWay), wrongWayCount: wrongWayN, wrongWay: wrongList.slice(0, 20),
+        notAllowedMeters: Math.round(notAllowed), notAllowedCount: notAllowedN, notAllowed: notList.slice(0, 20),
+        quietPct: matched > 0 ? Math.round(1000 * quiet / matched) / 10 : 0,
+        majorPct: matched > 0 ? Math.round(1000 * major / matched) / 10 : 0,
+        classes: clsOut, roads: topNames, turns: turns, uturns: uturns, ms: Date.now() - t0
+      }
+    };
+  }
+
   var api = {
     load: load,
     route: route,
+    describe: describe,
+    graph: function () { return G; },
     info: function () { return G ? { vertices: G.nV, edges: G.nE, bbox: G.bbox } : null; },
     profiles: Object.keys(PROFILES)
   };
@@ -545,8 +786,9 @@
       try {
         if (m.type === "load") root.postMessage({ type: "loaded", stats: load(m.buffer) });
         else if (m.type === "route") root.postMessage({ type: "route", id: m.id, ok: true, path: route(m.from, m.to, m.mode) });
+        else if (m.type === "describe") root.postMessage({ type: "describe", id: m.id, ok: true, path: describe(m.coords, m.mode, m.opts) });
       } catch (err) {
-        root.postMessage({ type: m.type === "load" ? "loaded" : "route", id: m.id, ok: false, error: String(err && err.message || err) });
+        root.postMessage({ type: m.type === "load" ? "loaded" : m.type, id: m.id, ok: false, error: String(err && err.message || err) });
       }
     };
   }

@@ -41,8 +41,8 @@
   document.head.insertBefore(css, document.head.querySelector('link[href="style.css"]'));
 
   var scripts = legacy
-    ? ["vendor/legacy/maplibre-gl.js", "app.js"]
-    : ["vendor/maplibre-gl.js", "vendor/pmtiles.js", "vendor/basemaps.js", "app.js"];
+    ? ["vendor/legacy/maplibre-gl.js", "route-link.js", "app.js"]
+    : ["vendor/maplibre-gl.js", "vendor/pmtiles.js", "vendor/basemaps.js", "route-link.js", "app.js"];
   (function next(i) {
     if (i >= scripts.length) return;
     var s = document.createElement("script");

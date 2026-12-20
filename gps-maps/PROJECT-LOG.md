@@ -133,7 +133,30 @@ New York fits easily under the 15 MB goal, so both boroughs are complete. NJ Sho
 - The live check had to install the browsers' system packages from Ubuntu's download mirror. That day the mirror sent about 60 KB per second, the install took 26 minutes, and the job ran out of its 40-minute limit in the middle of the tests, so GitHub cancelled it.
 - Now each device is its own short job that installs only the one browser it needs, installs system packages only if the browser does not start without them, keeps those packages in a cache between runs, and cuts a stuck download after 7 minutes and retries.
 
-## 6. Known limits
+## 6. v0.4: route links (made by people or AI)
+
+**What changed**
+- **A link can carry a whole route.** `#r=1.<data>` holds the exact line (Google encoded polyline, simplified to 1 m, deflate-compressed, base64url), the mode, the city, an optional title/description and named stops. A 30 km curvy route is about 700 characters. The app draws that exact line (it is never recomputed), snaps it to the city's road graph to make the turn list, distance and time, and shows the usual route sheet with Start and a new Share button.
+- **Via links** (`#via=lat,lon;lat,lon;...&mode=bike&title=...`): the app routes through the points in order with its own router. Easy to write by hand, and the way an AI can force a route by choosing via points.
+- **Place links** (`#place=lat,lon&name=...`) and **search links** (`#q=...`) open a pin and the place card; Directions works from there. The older `#route=` link still works.
+- **Share buttons** on the place card, the route sheet and in navigation (current destination), and menu ☰ → *Share my location* (only when tapped). They use the phone's share menu, or copy the link. Links are in the `#` part of the address, which browsers never send, so nobody (not even GitHub Pages) sees a shared route.
+- **Following a shared route:** Start within 40 m of the line joins it at the nearest point ahead. Farther away, the app offers *Go to start* and *Join nearest point*, routes there and then continues on the shared line. Off-route re-routing during a shared route goes back to the shared line instead of making a new A→B route.
+- **Walk mode** (both directions on every street, no highways), used by walking links.
+- **For AI agents:** [`AI-ROUTES.md`](../AI-ROUTES.md) and the command line tool `tools/route-cli.js` (search, route, alternatives, compare, check, link, gpx), which loads the app's own router and link code in Node, so a route that checks out locally looks the same in the app. Schema: `web/route-link.schema.json`.
+- **Repository:** this work is in *Blackbeard*, a copy of the original repository. GitHub Pages must be switched on once by the owner (Settings → Pages → Source: GitHub Actions); until then the Pages workflow builds and tests everything and skips the deploy with a notice instead of failing.
+
+**Testing**
+- Unit tests of the link code: round trips with every compression path, size limits, deflate bombs, random and damaged links (always a friendly message, never a crash).
+- `route-cli` runs against every city's real graph in CI: all commands, the example links (Chicago lakefront by bike, Brooklyn Bridge walk, Ocean Avenue drive) must pass `check` and use the expected roads, and `check` must catch an off-road line, the wrong way on a one-way, a car on a bike path and a route outside the city.
+- Browser tests for every city on desktop and Android emulation (iPhone and the older browser for some cities): the shared line drawn exactly, the turn list, Start on the route, Start far away (*Go to start*, *Join nearest point*), off-route rejoin, via, place and search links, the share buttons (link contents checked), the old `#route=` link, broken links, and the privacy check that no link data goes over the network.
+
+**What's next**
+- Route collections ("playlists") and GPX import in the app.
+- QR codes for links; offline route packs.
+- Turn list for routes outside the covered cities (needs a graph there).
+- Walking graph with footpaths that have no bicycle tag (today walk mode uses the car/bike graph).
+
+## 7. Known limits
 
 - **Three cities** for search and directions (the map itself works everywhere). Directions only inside one city; long trips between cities need a routing server (optional, in `router/`).
 - **NJ Shore house numbers:** OpenStreetMap has few of them there, so many addresses find only the street.
@@ -141,7 +164,7 @@ New York fits easily under the 15 MB goal, so both boroughs are complete. NJ Sho
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 7. Later options
+## 8. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

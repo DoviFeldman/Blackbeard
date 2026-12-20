@@ -30,6 +30,9 @@ window.GPSMAPS_CONFIG = {
   onlineTiles: "https://tiles.openfreemap.org/planet",
   // Initial view before the first GPS fix (and before any saved view): Chicago
   center: [-87.6298, 41.8781],
+  // Address put in front of share links (#place=, #r=). Empty = the address of this page; inside
+  // the Android app the public site (route-link.js DEFAULT_BASE).
+  shareBaseUrl: "",
   zoom: 12,
   units: "auto"
 };

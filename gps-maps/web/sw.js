@@ -5,14 +5,14 @@
  * VERSION is replaced by the commit id when the Pages workflow builds the site, so every
  * deploy installs a new worker; the page then offers "A new version is available".
  */
-const VERSION = "dev-3";
+const VERSION = "dev-4";
 const SHELL = "gpsmaps-shell-" + VERSION;
 const TILES = "gpsmaps-tiles";     // OpenFreeMap tiles/styles/glyphs (cache-first)
 const PMTILES = "gpsmaps-pmtiles"; // whole region .pmtiles files (written by app.js)
 const DATA = "gpsmaps-data";       // road graphs + local search indexes of the cities you used
 
 const SHELL_FILES = [
-  "./", "index.html", "style.css", "app.js", "config.js", "boot.js", "router-worker.js", "search-worker.js", "manifest.webmanifest",
+  "./", "index.html", "style.css", "app.js", "config.js", "boot.js", "router-worker.js", "search-worker.js", "route-link.js", "manifest.webmanifest",
   "regions.json",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/pmtiles.js", "vendor/basemaps.js", "vendor/fflate.min.js",
   "vendor/legacy/maplibre-gl.js", "vendor/legacy/maplibre-gl.css",

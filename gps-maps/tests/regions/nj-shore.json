@@ -56,5 +56,17 @@
       ["Jersey Shore University Medical Center", 40.2079, -74.0420, 900], ["Asbury Park Boardwalk", 40.2210, -73.9990, 1300],
       ["monmouth univercity", 40.2795, -74.0053, 800]
     ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (example links, check). Points are [lat, lon].",
+    "e2e": { "via": [[40.2626, -74.0185], [40.2530, -73.9960], [40.2200, -74.0000]], "mode": "quiet", "far": [40.2950, -74.0450] },
+    "examples": [
+      { "title": "Ocean Avenue drive: Long Branch to Asbury Park",
+        "desc": "Along the ocean through Elberon, Deal, Allenhurst and Loch Arbour to Convention Hall.",
+        "mode": "fastest", "via": [[40.2985, -73.9830], [40.2700, -73.9860], [40.2458, -73.9915], [40.2310, -73.9975], [40.2235, -73.9995]],
+        "names": ["Long Branch", "Elberon", "Deal", "Loch Arbour", "Asbury Park"],
+        "expectRoad": "Ocean", "expectRoadMeters": 6000 }
+    ],
+    "offroad": [[40.2700, -73.9800], [40.2700, -73.9650]]
   }
 }

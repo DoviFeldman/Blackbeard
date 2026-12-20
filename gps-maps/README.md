@@ -258,6 +258,7 @@ Ways to speed it up without Google:
 * Local build: install the Android SDK (or Android Studio) and run `cd android && ./gradlew assembleDebug`.
   The web app in `web/` is packed into the APK assets automatically.
 * Web app without the server: see section 0.
+* Route links (exact routes, via points, places) and the command line tool for making them: see [`../AI-ROUTES.md`](../AI-ROUTES.md) and "Route links" in the main README.
 
 ## Layout
 
@@ -266,9 +267,15 @@ web/                 PWA (no build step). vendor/ = MapLibre GL 5 (+1.15 in lega
   regions.json       the cities: id, name, bbox, optional polygon, centre, OSM extract URLs
   router-worker.js   in-browser router (A* on data/<city>-graph.gmg, built by CI)
   search-worker.js   in-browser search (data/<city>-search.gms, built by CI)
+  route-link.js      route/place/via links: encode, decode, path helpers (also used by tools/route-cli.js)
+  route-link.schema.json  JSON schema of the #r= route payload
+tools/route-cli.js   command line: search, route, alternatives, compare, check, link, gpx (see ../AI-ROUTES.md)
 graph/               region_tool.py (download + cut), build_graph.py, build_search.py, test/
 tests/regions/       per-city test and benchmark fixtures
 tests/e2e.js         Playwright browser test
+tests/links-e2e.js   Playwright test of route/via/place links, sharing, joining a shared route
+tests/route-cli-test.js  route-cli against a real city graph, example links
+tests/unit/          unit tests (node tests/unit/route-link.test.js)
   assets/            bundled glyphs (Noto Sans, Latin/Greek/Cyrillic) + sprites for PMTiles style
 router/
   setup.sh           one-command install
