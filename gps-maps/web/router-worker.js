@@ -460,6 +460,7 @@
     var n = G.names[G.eName[e]];
     if (n) return n;
     var c = CLASSES[G.eCls[e]];
+    if (G.eFlags[e] & 32) return "the footpath";
     if (c === "cycleway" || c === "path") return "the bike path";
     if (c === "service") return "the service road";
     if (c === "motorway" || c === "trunk") return "the highway";

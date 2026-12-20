@@ -60,14 +60,16 @@ BIKE_OK = {"yes", "designated", "permissive", "use_sidepath", "dismount"}
 
 
 def walk_way(t, hw):
-    """A footway/path worth keeping for walking routes."""
+    """A footway/path worth keeping for walking routes: everything but sidewalks, crossings,
+    areas, indoor corridors and private paths (sidewalks run next to a street that is in the
+    graph already; connect_walk joins the paths to the streets)."""
     if t.get("foot") in NO or t.get("access") in NO and t.get("foot") not in ("yes", "designated", "permissive"):
         return False
     if t.get("footway") in ("sidewalk", "crossing", "traffic_island", "access_aisle") or t.get("indoor") == "yes":
         return False
     if t.get("area") == "yes" or hw == "corridor":
         return False
-    return hw == "pedestrian" or bool(t.get("name")) or t.get("bridge", "no") != "no"
+    return True
 
 
 def parse_speed(v):
@@ -106,9 +108,8 @@ class Collector(osmium.SimpleHandler):
         walk_only = False
         if base in ("footway", "pedestrian", "bridleway", "steps", "corridor"):
             if bicycle not in ("yes", "designated", "permissive"):
-                # Walk-only: keep the footways a walking route needs (named paths, pedestrian
-                # streets, foot bridges such as the Brooklyn Bridge promenade), not every
-                # sidewalk and crossing (the street next to them is in the graph already).
+                # Walk-only: park paths, pedestrian streets, foot bridges (the Brooklyn Bridge
+                # promenade), steps; not sidewalks and crossings (see walk_way).
                 if not walk_way(t, hw):
                     return
                 walk_only = True
@@ -261,6 +262,145 @@ def build(ways, signals):
     return vlat, vlon, vflags, ea, eb, elen, ename, eshape, slat, slon, ecls, eflags, espeed, name_list
 
 
+def connect_walk(g, dead_end_m=40.0, any_m=15.0):
+    """Walk-only paths often end at a sidewalk or a crossing (left out of the graph), a few
+    metres from the street, so parks and foot bridges would be islands. Join each vertex of
+    a piece that is not connected to the main network to the nearest point of a main-network
+    road (dead ends within dead_end_m, other vertices within any_m) with a short straight
+    walk-only connector, splitting that road where the connector meets it."""
+    vlat, vlon, vflags, ea, eb, elen, ename, eshape, slat, slon, ecls, eflags, espeed, names = g
+    n, ne = len(vlat), len(ea)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    deg = [0] * n
+    for a, b in zip(ea, eb):
+        deg[a] += 1
+        deg[b] += 1
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+    count = {}
+    for v in range(n):
+        r = find(v)
+        count[r] = count.get(r, 0) + 1
+    if not count:
+        return g, 0
+    main = max(count, key=count.get)
+
+    def pts(e):
+        p = [(vlat[ea[e]], vlon[ea[e]])]
+        p.extend(zip(slat[eshape[e]:eshape[e + 1]], slon[eshape[e]:eshape[e + 1]]))
+        p.append((vlat[eb[e]], vlon[eb[e]]))
+        return p
+
+    # grid of the segments of main-network roads that cars or bikes use
+    cell = 500  # 1e-6 deg: 0.0005 deg, about 55 m north-south, 40 m east-west
+    grid = {}
+    for e in range(ne):
+        if not (eflags[e] & 15) or find(ea[e]) != main:
+            continue
+        p = pts(e)
+        for i in range(len(p) - 1):
+            y0, y1 = sorted((p[i][0] // cell, p[i + 1][0] // cell))
+            x0, x1 = sorted((p[i][1] // cell, p[i + 1][1] // cell))
+            if (y1 - y0 + 1) * (x1 - x0 + 1) > 400:
+                continue
+            for cy in range(y0, y1 + 1):
+                for cx in range(x0, x1 + 1):
+                    grid.setdefault((cy, cx), []).append((e, i))
+
+    k = math.pi / 180e6
+    splits = {}          # edge -> [(seg, t, new vertex)]
+    conns = []           # (island vertex, main vertex, length)
+    for v in range(n):
+        if deg[v] == 0 or find(v) == main:
+            continue
+        lim = dead_end_m if deg[v] == 1 else any_m
+        la, lo = vlat[v], vlon[v]
+        cosl = math.cos(la * k)
+        cy, cx = la // cell, lo // cell
+        best = None
+        seen = set()
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for e, i in grid.get((cy + dy, cx + dx), ()):
+                    if (e, i) in seen:
+                        continue
+                    seen.add((e, i))
+                    p = pts(e)
+                    (y0, x0), (y1, x1) = p[i], p[i + 1]
+                    ax, ay = (x0 - lo) * cosl, y0 - la
+                    bx, by = (x1 - lo) * cosl, y1 - la
+                    dx2, dy2 = bx - ax, by - ay
+                    L2 = dx2 * dx2 + dy2 * dy2
+                    t = 0.0 if L2 == 0 else max(0.0, min(1.0, -(ax * dx2 + ay * dy2) / L2))
+                    px, py = ax + t * dx2, ay + t * dy2
+                    d = math.hypot(px, py) * k * 6371008.8
+                    if d < lim and (best is None or d < best[0]):
+                        best = (d, e, i, t, int(round(y0 + t * (y1 - y0))), int(round(x0 + t * (x1 - x0))))
+        if best is None:
+            continue
+        d, e, i, t, py, px = best
+        p = pts(e)
+        if seg_len(py, px, *p[0]) < 3 and i == 0:
+            conns.append((v, ea[e], d))
+        elif seg_len(py, px, *p[-1]) < 3 and i == len(p) - 2:
+            conns.append((v, eb[e], d))
+        else:
+            nv = len(vlat)
+            vlat.append(py)
+            vlon.append(px)
+            vflags.append(0)
+            splits.setdefault(e, []).append((i, t, nv))
+            conns.append((v, nv, d))
+    if not conns:
+        return g, 0
+
+    # rebuild the edge arrays with the split roads, then add the connectors
+    na, nb, nlen, nname, nshape = array("I"), array("I"), array("f"), array("I"), array("I")
+    ncls, nflags, nspeed = array("B"), array("B"), array("B")
+    nslat, nslon = array("i"), array("i")
+
+    def add(a, b, shape, length, e):
+        na.append(a)
+        nb.append(b)
+        nlen.append(max(length, 0.1))
+        nname.append(ename[e] if e is not None else 0)
+        nshape.append(len(nslat))
+        for la, lo in shape:
+            nslat.append(la)
+            nslon.append(lo)
+        ncls.append(ecls[e] if e is not None else CLS["path"])
+        nflags.append(eflags[e] if e is not None else 32)
+        nspeed.append(espeed[e] if e is not None else 0)
+
+    for e in range(ne):
+        if e not in splits:
+            add(ea[e], eb[e], list(zip(slat[eshape[e]:eshape[e + 1]], slon[eshape[e]:eshape[e + 1]])), elen[e], e)
+            continue
+        p = pts(e)
+        cuts = sorted(splits[e])
+        cur_v, cur_pts, last_i = ea[e], [p[0]], 0
+        for i, t, nv in cuts:
+            cur_pts.extend(p[last_i + 1:i + 1])
+            mid = (vlat[nv], vlon[nv])
+            piece = cur_pts + [mid]
+            add(cur_v, nv, piece[1:-1], sum(seg_len(*piece[j], *piece[j + 1]) for j in range(len(piece) - 1)), e)
+            cur_v, cur_pts, last_i = nv, [mid], i
+        cur_pts.extend(p[last_i + 1:])
+        add(cur_v, eb[e], cur_pts[1:-1], sum(seg_len(*cur_pts[j], *cur_pts[j + 1]) for j in range(len(cur_pts) - 1)), e)
+    for v, m, d in conns:
+        add(v, m, [], d, None)
+    nshape.append(len(nslat))
+    return (vlat, vlon, vflags, na, nb, nlen, nname, nshape, nslat, nslon, ncls, nflags, nspeed, names), len(conns)
+
+
 def largest_component(vlat, ea, eb):
     """Mark vertices in the largest connected component (undirected) to drop islands."""
     n = len(vlat)
@@ -343,7 +483,9 @@ def main():
     h = Collector(bbox, area)
     h.apply_file(args.input, locations=True, idx="flex_mem")
     print(f"read {len(h.ways)} way pieces, {len(h.signals)} signals in {time.time() - t0:.1f}s")
-    g = compact(build(h.ways, h.signals))
+    g, joined = connect_walk(build(h.ways, h.signals))
+    print(f"joined walk-only paths to the street network with {joined} short connectors")
+    g = compact(g)
     print(f"graph: {len(g[0])} vertices, {len(g[3])} edges, {len(g[8])} shape points, "
           f"{len(g[13])} names")
     write(args.output, g, bbox)

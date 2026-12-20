@@ -182,7 +182,16 @@ function pickDevice(names) {
   const state = () => evalq(() => window.gpsMaps.getState());
   const coordsNow = () => evalq(() => window.gpsMaps.routeCoords());
   async function shot(name) {
-    await page.waitForTimeout(STUB ? 300 : 1500);
+    // wait until the map has finished moving and drawing (as e2e.js does), then a little more
+    const r = await page.evaluate((limit) => new Promise((resolve) => {
+      const m = window.__map;
+      if (!m) return resolve("no map");
+      const t = setTimeout(() => resolve("timeout"), limit);
+      const done = () => { clearTimeout(t); setTimeout(() => resolve("idle"), 300); };
+      if (m.loaded() && !m.isMoving() && (!m.areTilesLoaded || m.areTilesLoaded())) done(); else m.once("idle", done);
+    }), STUB ? 8000 : 20000).catch((e) => "error " + e.message);
+    console.log("   settle " + name + ": " + r);
+    await page.waitForTimeout(STUB ? 300 : 1000);
     await page.screenshot({ path: path.join(OUT, name) });
   }
   async function openLink(hash) {
