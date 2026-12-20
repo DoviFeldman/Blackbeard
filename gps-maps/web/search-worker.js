@@ -90,6 +90,10 @@
   }
   function noThe(s) { return s.lastIndexOf("the ", 0) === 0 ? s.slice(4) : s; }
   var WP = 0.25; // tierOf() marker for a whole-word name prefix
+  // tierOf() marker: the whole typed text, place words included, is the name ("California State
+  // University, Long Beach" while "long beach" is a place word): far nearer than a place that only
+  // matches what is left without the place words (California State University Los Angeles)
+  var EXF = 0.125;
   function wordPrefix(s, q) { return s === q || s.lastIndexOf(q + " ", 0) === 0; }
   function undelta(a) { var out = new Array(a.length), v = 0; for (var i = 0; i < a.length; i++) { v += a[i]; out[i] = v; } return out; }
 
@@ -182,6 +186,7 @@
     return true;
   }
   function tierOf(qn, qt, nn, nb, toks, extra, fuzzy, qfull) {
+    if (qfull && qfull !== qn && (nn === qfull || (nb && nb === qfull))) return EXF;
     if (nn === qn || (nb && nb === qn) || (qfull && nn === qfull) || nn === noThe(qn)) return 0;
     if (fuzzy && (sameWords(qt, nn) || (nb && sameWords(qt, nb)))) return 0;
     // whole-word prefix ("Mariano's Fresh Market" for "Mariano's") competes with exact names; see WP below
@@ -289,7 +294,7 @@
         var t = tierOf(qn, qt, p.nn, p.nb, p.toks, p.extra, fuzzy, qfull);
         if (t < 0) continue;
         res.push({ name: p.name, sub: [p.cat, p.addr].filter(Boolean).join(", "), lon: p.lon, lat: p.lat, kind: "place",
-          tier: (t === WP ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) * catW(p) });
+          tier: (t === WP || t === EXF ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : t === EXF ? 0.1 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) * catW(p) });
       }
       if (!hn) for (i = 0; i < IDX.streets.length; i++) {
         st = IDX.streets[i];

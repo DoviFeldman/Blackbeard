@@ -192,8 +192,9 @@
 
   // Nearest point on an edge usable in this profile and connected to its main network
   // (so a start inside an isolated park path does not fail). Returns {e, along, lat, lon, dist}.
-  // comp: only edges of that component (the start's), else any big component
-  function snap(lat, lon, M, comp) {
+  // comp: only edges of that component (the start's), else any big component;
+  // keep(e): optional extra test an edge must pass
+  function snap(lat, lon, M, comp, keep) {
     var g = G, gr = g.grid;
     var ok = M.ok, main = M.main;
     var cx = Math.floor((lon - gr.minLon) / CELL_LON), cy = Math.floor((lat - gr.minLat) / CELL_LAT);
@@ -205,7 +206,7 @@
         var c = y * gr.nx + x;
         for (var k = gr.start[c]; k < gr.start[c + 1]; k++) {
           var e = gr.items[k];
-          if (seen[e] || !(ok[2 * e] | ok[2 * e + 1]) || !main[g.eA[e]] || (comp && main[g.eA[e]] !== comp)) continue;
+          if (seen[e] || !(ok[2 * e] | ok[2 * e + 1]) || !main[g.eA[e]] || (comp && main[g.eA[e]] !== comp) || (keep && !keep(e))) continue;
           seen[e] = 1;
           var p = projectOnEdge(g, e, lat, lon);
           // slight preference for real streets over service roads and paths (walking: over bike paths)
@@ -365,11 +366,27 @@
     var g = G;
     var fLat = Math.round(from[1] * 1e6), fLon = Math.round(from[0] * 1e6);
     var tLat = Math.round(to[1] * 1e6), tLon = Math.round(to[0] * 1e6);
-    var A = snap(fLat, fLon, M), B = A && snap(tLat, tLon, M, M.main[g.eA[A.e]]);
+    var A = snap(fLat, fLon, M), comp = A && M.main[g.eA[A.e]], B = A && snap(tLat, tLon, M, comp);
     if (!A || A.dist > 1500) throw new Error("Start is outside the routing area");
     if (!B || B.dist > 1500) throw new Error("Destination is outside the routing area");
 
     var nS = g.nE * 2;
+    var r = search(B);
+    if (r.bestState < 0) {
+      // The nearest road can be one nobody can drive into, though it touches the network: a
+      // one-way exit from a parking lot or garden whose inner aisles are not in the graph
+      // (components are counted without one-way rules). The failed search reached every road
+      // that can be reached, so the destination moves to the nearest of those.
+      var reached = r.dist;
+      var B2 = snap(tLat, tLon, M, comp, function (e) { return reached[2 * e] < Infinity || reached[2 * e + 1] < Infinity; });
+      if (B2 && B2.dist <= 1500 && B2.e !== B.e) { B = B2; r = search(B); }
+    }
+    if (r.bestState < 0) throw new Error("No route found between these points");
+    var res = buildPath(r.seq, A, B, M, r.bestDirect);
+    res.stats = { settled: r.settled, ms: Date.now() - t0, cost: r.best, mode: mode };
+    return res;
+
+    function search(B) {
     var dist = new Float64Array(nS).fill(Infinity);
     var pred = new Int32Array(nS).fill(-1);
     var done = new Uint8Array(nS);
@@ -417,7 +434,7 @@
         }
       }
     }
-    if (bestState < 0) throw new Error("No route found between these points");
+    if (bestState < 0) return { bestState: -1, dist: dist };
 
     // reconstruct directed edge sequence (start edge ... destination edge)
     var seq = [bestState];
@@ -430,9 +447,8 @@
       }
       seq.reverse();
     }
-    var res = buildPath(seq, A, B, M, bestDirect);
-    res.stats = { settled: settled, ms: Date.now() - t0, cost: best, mode: mode };
-    return res;
+    return { bestState: bestState, seq: seq, bestDirect: bestDirect, settled: settled, best: best };
+    }
   }
 
   // Points of directed state s between distances [d0, d1] measured from its tail.
