@@ -57,8 +57,11 @@ How routing works without a server:
 * For each city in `web/regions.json`, CI downloads the first OSM extract whose header box covers
   the city (BBBike city extracts, Geofabrik state extracts as fallback, refreshed weekly), cuts it
   to the city's bbox or polygon with `osmium extract`, and writes the roads as a gzip binary graph
-  (Chicago ~5.4 MB, NYC ~1.2 MB, NJ Shore ~0.6 MB). Drivable roads and bike-friendly ways
+  (Chicago ~7.0 MB, NYC ~2.1 MB, NJ Shore ~0.7 MB). Drivable roads and bike-friendly ways
   (cycleways, paths with `bicycle=yes`) are kept; alleys, driveways and parking aisles are not.
+  Footways, park paths, steps and foot bridges are kept as walk-only edges (flag bit 5) for the
+  Walk mode; sidewalks and crossings are not, and paths that only touched a sidewalk are joined
+  to the nearest street with short walk-only connectors.
 * The browser downloads the graph once (the service worker caches it), and an edge-based A*
   in a Web Worker computes routes in well under a second.
 * **Quiet & straight**: travel time multiplied by the road class (motorway ×6, trunk ×4.5,

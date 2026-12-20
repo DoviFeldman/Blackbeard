@@ -17,9 +17,9 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 | City | What is covered | Search file | Directions file | Downloaded in total |
 |---|---|---|---|---|
-| **Chicago** | Chicago with Evanston, Oak Park and Cicero | 3.9 MB | 5.4 MB | 9.3 MB |
-| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.15 MB | 0.6 MB | 0.75 MB |
-| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.4 MB | 1.2 MB | 3.6 MB |
+| **Chicago** | Chicago with Evanston, Oak Park and Cicero | 3.9 MB | 7.0 MB | 10.9 MB |
+| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.15 MB | 0.7 MB | 0.85 MB |
+| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.4 MB | 2.1 MB | 4.5 MB |
 
 - The app finds out which city you are in from your GPS position and downloads **only that city's files**: the search file the first time you tap the search box, the directions file the first time you ask for a route. Other cities are never downloaded.
 - To use another city (for example to plan a trip), open the menu ☰ → **City** and pick it. *Automatic* goes back to "the city I am in".
@@ -61,7 +61,7 @@ Examples (each is checked against the city's road data in every CI run):
 
 - Chicago lakefront by bike: https://dovifeldman.github.io/Blackbeard/#via=41.9128,-87.6262;41.8685,-87.6128;41.839,-87.6075&mode=bike&title=Chicago%20lakefront%20by%20bike&names=North%20Avenue%20Beach|Museum%20Campus|31st%20Street%20Beach
 - Brooklyn Bridge walk: https://dovifeldman.github.io/Blackbeard/#via=40.7128,-74.006;40.7058,-73.9967;40.6996,-73.99&mode=walk&title=Brooklyn%20Bridge%20walk&names=City%20Hall|Brooklyn%20Bridge|DUMBO
-- Ocean Avenue drive, Long Branch to Asbury Park: https://dovifeldman.github.io/Blackbeard/#via=40.2985,-73.983;40.27,-73.986;40.2458,-73.9915;40.231,-73.9975;40.2235,-73.9995&mode=fastest&title=Ocean%20Avenue%3A%20Long%20Branch%20to%20Asbury%20Park
+- Ocean Avenue drive, Long Branch to Asbury Park: https://dovifeldman.github.io/Blackbeard/#via=40.2985,-73.983;40.27,-73.986;40.231,-73.9975;40.2235,-73.9995&mode=fastest&title=Ocean%20Avenue%3A%20Long%20Branch%20to%20Asbury%20Park
 - A place: https://dovifeldman.github.io/Blackbeard/#place=40.7061,-73.9969&name=Brooklyn%20Bridge
 
 **Following a shared route:** press Start near the line (within 40 m) and navigation joins it at the nearest point ahead. Far from it, the app offers **Go to start** or **Join nearest point**, takes you there, then continues on the shared line. If you leave the route, it guides you back to the shared line instead of making a different route.
