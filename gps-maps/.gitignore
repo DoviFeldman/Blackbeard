@@ -18,3 +18,7 @@ smoke-artifacts/
 
 # road graph (built by CI: .github/workflows/gps-maps-graph.yml)
 web/data/
+
+# Python bytecode
+__pycache__/
+*.pyc

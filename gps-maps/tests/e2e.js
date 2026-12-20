@@ -577,10 +577,18 @@ function pickDevice(names) {
     const rr = await waitLog(/GPSMAPS nav reroute (ok|failed)/, 30000, mark).catch((e) => e.message);
     const offLog = logs.slice(mark).find((l) => /nav off route/.test(l)) || "";
     st = await state();
+    const oldCoords = coords;
     coords = await evalq(() => window.gpsMaps.routeCoords());
     const offEnd = [offPts[offPts.length - 1].lon, offPts[offPts.length - 1].lat];
-    check("off route > 35 m for a few seconds: automatic reroute", /reroute ok/.test(rr) && st.nav.reroutes >= 1 && distM(coords[0], offEnd) < 60,
-      offLog + " / " + rr + " / new start " + Math.round(distM(coords[0], offEnd)) + " m from you");
+    // The new route starts on the road nearest to where the reroute fired (75-95 m out). In a grid
+    // (Chicago, NYC) another street is within 60 m; beside a big block, canal or desert lot (Miami,
+    // Phoenix East) the nearest walkable road can be the line we just left, so the start lands
+    // back on it, about 100 m from the last fix. Both are right: the start must be no farther
+    // from you than the old line is.
+    const newStart = distM(coords[0], offEnd);
+    const oldLine = Math.min(...sample(oldCoords, 0, 1e9, 5).map((o) => distM(o.p, offEnd)));
+    check("off route > 35 m for a few seconds: automatic reroute", /reroute ok/.test(rr) && st.nav.reroutes >= 1 && (newStart < 60 || newStart <= oldLine + 15),
+      offLog + " / " + rr + " / new start " + Math.round(newStart) + " m from you (old line " + Math.round(oldLine) + " m)");
     await page.waitForTimeout(800);
     await shot("10-nav-rerouted.png", true);
 

@@ -12,7 +12,7 @@ a server, and the app routes, snaps and describes on the device.
 * Code: [`gps-maps/web/route-link.js`](gps-maps/web/route-link.js) (encode/decode, shared by the app and the CLI)
 * Schema of the route payload: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json)
 * Command line tool: [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (Node 18+, no packages to install)
-* Covered cities: `chicago`, `nyc`, `nj-shore` (boxes in [`gps-maps/web/regions.json`](gps-maps/web/regions.json)).
+* Covered cities and areas: `chicago`, `nyc`, `nj-shore`, `miami`, `fort-lauderdale`, `tucson`, `phoenix`, `phoenix-east`, `la-central`, `la-north`, `orange-county`, `san-francisco`, `portland`, `seattle` (boxes in [`gps-maps/web/regions.json`](gps-maps/web/regions.json)). Neighbouring areas of a metro overlap by a few km; a route must fit inside one area (the tool, like the app, picks the area that holds all points, the one they are deepest inside; give `--region` to choose).
   The app only routes inside a covered city; a route link outside one is still drawn, without turns.
 
 ---
@@ -38,7 +38,7 @@ zlib header (Node `zlib.deflateRawSync`, browser `CompressionStream("deflate-raw
 | `p` | string, required | the line, as a [Google encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) (latitude first), start to end in travel order |
 | `q` | 5 or 6 | polyline precision, default 5 (≈1 m) |
 | `m` | `quiet` \| `fastest` \| `bike` \| `walk` | mode, default `quiet` (car avoiding big roads); `fastest` is car |
-| `g` | string | region id (`chicago`, `nyc`, `nj-shore`); optional, found from the coordinates otherwise |
+| `g` | string | region id (`chicago`, `nyc`, `la-central`, ... see `regions.json`); optional, found from the coordinates otherwise |
 | `t` | string ≤120 | title shown on the route sheet |
 | `d` | string ≤600 | description |
 | `w` | `[[lat,lon,"name"], ...]` ≤25 | named stops; shown on the map and as "Pass <name>" in the turn list |

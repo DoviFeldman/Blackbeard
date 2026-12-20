@@ -80,7 +80,13 @@ jobs:
         working-directory: gps-maps/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          # Maven Central sometimes answers 429 (Too Many Requests) to shared runners: try again
+          # after a pause; what was already downloaded stays in the Gradle cache
+          for i in 1 2 3; do
+            ./gradlew --no-daemon --stacktrace assembleRelease && exit 0
+            [ $i -lt 3 ] && { echo "build failed (try $i of 3); waiting 60 s"; sleep 60; }
+          done
+          exit 1
 
       - name: Check signature and APK contents
         run: |

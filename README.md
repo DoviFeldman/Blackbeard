@@ -5,25 +5,39 @@ It has GPS location, search and turn-by-turn navigation, and it prefers quiet, s
 
 **Open it:** https://dovifeldman.github.io/Blackbeard/ (this repository, *Blackbeard*; the original stays at https://dovifeldman.github.io/No-Account-No-App-No-Tracking-Maps/)
 
-> **Owner, one-time step:** GitHub Pages is not switched on for this repository yet. Open **Settings → Pages → Build and deployment → Source: GitHub Actions**, then re-run the *GPS Maps Pages* workflow (Actions tab). Until then the workflow builds and tests everything and skips only the deploy and live-site checks (with a notice), and the site above shows a 404.
-
 **Download the source code (anonymous mirror):** https://anonymous.4open.science/r/No-Account-No-App-No-Tracking-Maps-1CF7/ (also in the app: menu ☰ → *Download the source code*)
 
 (On a phone: open the link, allow location, then menu ☰ → *Install app / Add to Home Screen* if you want an icon.)
 
+**Android app (APK), if you prefer an app to giving the browser your location:** https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk (also in the app on Android: menu ☰ → *Download Android app (APK)*). Same map, search and directions, all cities built in, location from the phone's GPS chip only (no Google Play Services). See [Android app](#android-app).
+
 ## Cities
 
-The map itself works everywhere. **Search and directions** work in these cities, and run entirely on your phone:
+The map itself works everywhere. **Search and directions** work in these cities, and run entirely on your phone. Big metros are split into a few **areas** of about 10 MB each, so a phone never downloads more than one area at a time:
 
-| City | What is covered | Search file | Directions file | Downloaded in total |
+| City / area | What is covered | Search file | Directions file | Downloaded in total |
 |---|---|---|---|---|
-| **Chicago** | Chicago with Evanston, Oak Park and Cicero | 3.9 MB | 7.0 MB | 10.9 MB |
-| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.15 MB | 0.7 MB | 0.85 MB |
-| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.4 MB | 2.1 MB | 4.5 MB |
+| **Chicago** | Chicago with Evanston, Oak Park and Cicero | 3.9 MB | 6.7 MB | 10.7 MB |
+| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.1 MB | 0.7 MB | 0.8 MB |
+| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.4 MB | 2.0 MB | 4.5 MB |
+| **Miami area:** Miami (Miami-Dade) | Miami Beach, South Beach, Downtown, Brickell, Wynwood, Little Havana, Coral Gables, Coconut Grove, Key Biscayne, Hialeah, Doral, North Miami, Aventura, Kendall | 2.7 MB | 5.0 MB | 7.7 MB |
+| **Miami area:** Fort Lauderdale + Boca Raton | Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar, Boca Raton, Delray Beach, Boynton Beach | 1.3 MB | 5.3 MB | 6.6 MB |
+| **Tucson** | Tucson with South Tucson, Marana, Oro Valley, Catalina Foothills, Tanque Verde, Davis-Monthan and the airport | 1.0 MB | 3.4 MB | 4.5 MB |
+| **Phoenix area:** Phoenix (Phoenix, Glendale, Peoria) | Downtown, Sky Harbor, Arcadia, North Phoenix, Ahwatukee, Glendale, Peoria, west Tempe | 3.9 MB | 5.6 MB | 9.5 MB |
+| **Phoenix area:** East Valley (Scottsdale–Mesa) | Scottsdale, Tempe, Mesa, Chandler, Gilbert, Sky Harbor Airport | 3.6 MB | 5.2 MB | 8.9 MB |
+| **Los Angeles area:** LA Central & South Bay | Downtown LA, Hollywood, West Hollywood, Beverly Hills, Koreatown, Silver Lake, Santa Monica, Venice, Westwood, Culver City, Inglewood, LAX, South LA, Torrance, the Beach Cities, Palos Verdes, San Pedro, Carson, Compton, Long Beach | 2.5 MB | 7.4 MB | 9.9 MB |
+| **Los Angeles area:** LA Valley & Pasadena | San Fernando Valley (Van Nuys, North Hollywood, Studio City, Encino, Sherman Oaks, Northridge), Burbank, Glendale, Universal City, Pasadena, Alhambra, East LA, San Gabriel Valley, Whittier | 2.0 MB | 7.6 MB | 9.6 MB |
+| **Los Angeles area:** Orange County (Anaheim–Irvine) | Anaheim (Disneyland), Santa Ana, Orange, Irvine, Huntington Beach, Costa Mesa, Newport Beach, Fullerton, Garden Grove, east Long Beach | 3.8 MB | 6.0 MB | 9.8 MB |
+| **San Francisco + Oakland** | San Francisco, north Daly City, Treasure Island, Oakland, Berkeley, Emeryville, Alameda, Piedmont | 2.1 MB | 2.8 MB | 4.9 MB |
+| **Portland** | Portland with Beaverton, east Hillsboro, Tigard, Lake Oswego, Milwaukie, Happy Valley, Gresham | 3.0 MB | 4.4 MB | 7.3 MB |
+| **Seattle + Bellevue** | Seattle, Shoreline, Lake Forest Park, north Burien, Tukwila, west Renton, Mercer Island, Bellevue, Kirkland, west Redmond | 2.8 MB | 4.9 MB | 7.7 MB |
 
-- The app finds out which city you are in from your GPS position and downloads **only that city's files**: the search file the first time you tap the search box, the directions file the first time you ask for a route. Other cities are never downloaded.
-- To use another city (for example to plan a trip), open the menu ☰ → **City** and pick it. *Automatic* goes back to "the city I am in".
-- Outside all cities the map still works, and the app says: *"Search and directions are available in: Chicago, NJ Shore (Oakhurst–Deal), New York (Manhattan + Brooklyn)."*
+(Sizes as built by GitHub Actions in December 2026; they change a little every week with the map data.)
+
+- The app finds out which city or area you are in from your GPS position and downloads **only that one's files**: the search file the first time you tap the search box, the directions file the first time you ask for a route. Other cities and areas are never downloaded.
+- To use another city (for example to plan a trip), open the menu ☰ → **City** and pick it. The list starts with the areas nearest to you ("You are here", "Next to you, 3 km away"). *Automatic* goes back to "the city I am in".
+- **Areas next to each other overlap by a few kilometres**, so trips across the line between two areas (Brickell to Fort Lauderdale beach, Hollywood to Burbank, Phoenix to Tempe) work: the app routes inside the area that holds both ends. A longer trip, from one area deep into the next (Santa Monica to Pasadena, Kendall to Boca Raton), gets a clear message instead: directions work inside one area at a time. Pick the other area in the menu to route there.
+- Outside all cities the map still works, and the app says: *"Search and directions are available in: Chicago, NJ Shore (Oakhurst–Deal), New York (Manhattan + Brooklyn), Miami area (2 areas), Tucson, Phoenix area (2 areas), Los Angeles area (3 areas), San Francisco + Oakland, Portland, Seattle + Bellevue."*
 - Want your city? See [Add your own city](#add-your-own-city). It takes a few minutes and costs nothing.
 
 ---
@@ -42,6 +56,15 @@ The map itself works everywhere. **Search and directions** work in these cities,
 - **Fast resume:** when you turn the screen back on, your last spot shows at once and a fresh GPS fix replaces it within a second or two.
 - **Battery-friendly:** GPS stops while the page is hidden, and nothing redraws while you stand still.
 - **Install it like an app (PWA):** menu ☰ → *Install app / Add to Home Screen*. Android: one tap. iPhone: it shows the Share → Add to Home Screen steps (Apple doesn't let websites show an install button). After the first visit it starts without internet; the city files you used work offline too.
+
+### Android app
+
+For people on Android who would rather install an app than give the browser access to their location: **[download the APK](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)** (menu ☰ → *Download Android app (APK)* shows it only on Android phones).
+
+- It is the same website inside a small app, with **every city built in** (works offline in the covered cities, about 105 MB), location straight from the phone's **GPS chip** (no Google Play Services), and a home-screen GPS widget.
+- Install: open the downloaded file and allow "Install unknown apps" for your browser once. **Updates:** download it again and open it; it installs over the old one and keeps your settings.
+- The link always gives the newest build: every change to the app on `main` rebuilds it, tests it on an Android emulator (including installing it over the previous version) and replaces the file in the release.
+- It is signed with a fixed key that is public on purpose ([`gps-maps/android/ci/gps-maps-ci.keystore`](gps-maps/android/ci/gps-maps-ci.keystore), like Android's own debug key), so every build can update the previous one. It proves nothing about who built it; the repository owner can switch to a private key with repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`). An app installed before December 2026 was signed with a different key: uninstall it once, then install the new one.
 
 ---
 
@@ -82,20 +105,32 @@ A map app does three different jobs. Each one works differently here, and each o
 - **What they see:** your IP address and which map squares you load, so roughly which area you are looking at. Nothing else: no searches, no routes, no GPS position.
 - This is fine for most people. If you want to remove even that, you can host the map tiles yourself (the optional server in `gps-maps/router/` does it with one command), and set the map source in Settings.
 
-### 2. Search: our own search file, Photon only as a backup
+### 2. Search: our own search file, 100% on your device
 
 - Most free map sites send every search to a search server. A common free one is **Photon**, run by Komoot (a hiking-app company, bought by Bending Spoons in 2025). We can't check what it logs, so we assume it logs everything with your IP address. We don't want your searches going there.
 - **So we built our own search.** Once a week, GitHub Actions downloads the OpenStreetMap data of each city and turns it into one compact search file per city (addresses, streets, intersections, stores, landmarks). Your browser downloads your city's file once and **searches it on your phone**. Nobody sees what you search for.
-- **Photon is only an optional backup** for *words* that are not in the file (for example a brand-new shop name). Even then it gets **only the typed words and the fixed box of the city** (the same for everyone). It **never gets your location and never gets addresses**, house numbers or ZIP codes. You can switch the backup off: menu ☰ → Privacy (or Settings) → *Online search fallback*. Off means Photon gets zero requests.
-- **Is our search as good? As good or better.** Every build runs the same real searches through our file and through Photon. Photon was even given the test location as a hint (the app never does that), and ours is as good or better in every city:
+- **No online search at all.** Earlier versions asked Photon as a backup for words missing from the file. Our own search turned out as good or better in every city (below), so the backup is **switched off**: the app sends **zero requests to Photon or any other search server**, and the setting is gone. (The code is still in [`app.js`](gps-maps/web/app.js), off, with instructions for turning it back on: `ONLINE_FALLBACK`.) A word that isn't in the city's data gives "No results in … data. Search runs only on your device."
+- **Is our search as good? As good or better.** Every build runs the same real searches through our file and through Photon (from GitHub's computers, not from your phone). Photon was even given the test location as a hint (the app never did that):
 
-  | City | Our search (on your phone) | Photon (online) | Typical speed: ours / Photon |
+  | City / area | Our search (on your phone) | Photon (online) | Typical speed: ours / Photon |
   |---|---|---|---|
-  | Chicago | **67 of 67 right (100%)** | 60 of 67 (90%) | 29 ms / 137 ms |
-  | NJ Shore | **26 of 27 right (96%)** | 26 of 27 (96%) | 4 ms / 159 ms |
-  | New York | **34 of 34 right (100%)** | 31 of 34 (91%) | 25 ms / 218 ms |
+  | Chicago | **67 of 67 right (100%)** | 60/67 (90%) | 28 ms / 151 ms |
+  | NJ Shore (Oakhurst–Deal) | **26 of 27 right (96%)** | 26/27 (96%) | 4 ms / 176 ms |
+  | New York (Manhattan + Brooklyn) | **34 of 34 right (100%)** | 31/34 (91%) | 28 ms / 128 ms |
+  | Miami (Miami-Dade) | 33 of 36 right (92%) | 35/36 (97%) | 11 ms / 112 ms |
+  | Fort Lauderdale + Boca Raton | **31 of 31 right (100%)** | 30/31 (97%) | 11 ms / 154 ms |
+  | Tucson | 24 of 26 right (92%) | 26/26 (100%) | 11 ms / 146 ms |
+  | Phoenix (Phoenix, Glendale, Peoria) | **26 of 28 right (93%)** | 26/28 (93%) | 18 ms / 196 ms |
+  | Phoenix East Valley (Scottsdale–Mesa) | **27 of 29 right (93%)** | 26/29 (90%) | 35 ms / 164 ms |
+  | LA Central & South Bay | **51 of 51 right (100%)** | 51/51 (100%) | 38 ms / 174 ms |
+  | LA Valley & Pasadena | **33 of 34 right (97%)** | 33/34 (97%) | 21 ms / 124 ms |
+  | Orange County (Anaheim–Irvine) | **28 of 29 right (97%)** | 28/29 (97%) | 21 ms / 135 ms |
+  | San Francisco + Oakland | 35 of 39 right (90%) | 36/39 (92%) | 24 ms / 114 ms |
+  | Portland | **34 of 34 right (100%)** | 34/34 (100%) | 24 ms / 134 ms |
+  | Seattle + Bellevue | **38 of 38 right (100%)** | 38/38 (100%) | 26 ms / 117 ms |
+  | **All 14** | **487/503 (97%)** | 480/503 (95%) | |
 
-  Counted: the right house number on the right street with the right direction (an answer on N Lake Shore Dr for "1400 S Lake Shore Dr" is wrong), the nearest branch of a chain, and the real spot of landmarks, intersections and misspelled names. Full tables: [`gps-maps/tests/search-benchmark.md`](gps-maps/tests/search-benchmark.md).
+  Counted: the right house number on the right street with the right direction (an answer on N Lake Shore Dr for "1400 S Lake Shore Dr" is wrong), the nearest branch of a chain, and the real spot of landmarks, intersections and misspelled names. "Photon didn't answer" means Photon's free server refused or timed out (it limits how fast GitHub's computers may ask); those queries are left out of the "same queries" column. Full tables: in each run of the *GPS Maps Pages* workflow (job *Search benchmark*).
 
 ### 3. Directions (routing): prepared by GitHub Actions, calculated on your phone
 
@@ -117,7 +152,7 @@ The short version: **your location, your routes and your addresses never leave y
 | First search / first route in a city | **GitHub Pages** | That your browser downloaded that city's search or road file (the same file for everyone). Not what you searched for, not where you are going. |
 | Search an address, street, ZIP code or intersection | **Nobody** | Nothing. Searched on your device only. If it isn't found, the site says "Address not found in … data" instead of going online. |
 | Search a store, place or landmark that's in the city file | **Nobody** | Nothing. |
-| Search a word the city file doesn't have | **Photon** (`photon.komoot.io`), and Nominatim (`nominatim.openstreetmap.org`) only if Photon fails and you press Enter. Only if "Online search fallback" is on. | The typed words, the fixed box of the city (the same for every user) and your IP address. **No location, not even rounded.** |
+| Search a word the city file doesn't have | **Nobody** | Nothing. The app says it isn't in the city's data. There is no online search. |
 | Get directions or navigate | **Nobody** | Nothing. Start, destination and route stay on your device. |
 | Open or share a route/place link | **Nobody** | Nothing. The link is in the `#` part of the address, which the browser never sends. Sharing only happens when you tap Share, through your phone's share menu. |
 | Your GPS position | **Nobody** | Never sent. The last position is kept only in your own browser, for the fast resume. Choosing the city from your position also happens on your device. |
@@ -125,10 +160,10 @@ The short version: **your location, your routes and your addresses never leave y
 **Also true:**
 - No accounts, no cookies used for tracking, no analytics, no ads, no Google anything (no Google Maps, Fonts, location service or Play Services).
 - Settings, the chosen city and your last position live only in your browser's storage. Clearing the site's data erases them.
-- The site has a **Privacy** screen (menu → Privacy) that lists exactly the above, with the online-search switch.
-- **Automated tests check these rules** on every change, for every city: every network request is recorded, and the tests fail if anything goes to Photon when opening the site, moving the map, routing or navigating; if an address, store or landmark search goes online; if a made-up word sends more than one request or any location; or if the app downloads another city's files.
+- The site has a **Privacy** screen (menu → Privacy) that lists exactly the above.
+- **Automated tests check these rules** on every change, for every city: every network request is recorded, and the tests fail if anything at all goes to Photon or Nominatim (opening the site, moving the map, any search, routing, navigating), if a search sends any location, or if the app downloads another city's files.
 
-**Remaining exposures, and how to remove them:** OpenFreeMap sees your IP and rough area (self-host the tiles); GitHub sees your IP when the site loads (once installed, the site mostly starts from your device); Photon sees the backup words (switch it off, or use a VPN).
+**Remaining exposures, and how to remove them:** OpenFreeMap sees your IP and rough area (self-host the tiles); GitHub sees your IP when the site loads and when it downloads a city's files (once installed, the site mostly starts from your device).
 
 ---
 
@@ -170,9 +205,10 @@ You need a free GitHub account. You don't need to install anything.
    | `center`, `zoom` | Where the map goes when someone picks the city in the menu (`[longitude, latitude]`; zoom 12 shows a whole city). |
    | `country` | Country code, for information. |
    | `placeWords` | City, state and town names people add at the end of an address ("…, Boston MA 02108"). Search ignores them there. |
-   | `extracts` | One or more download links; the first that works and covers the box is used. |
+   | `extracts` | One or more download links; the first that works and covers the box is used. Cities with the same first link share one download in the build. |
+| `group` | Optional. The metro name for split areas ("Los Angeles area"). |
 
-5. **How big may the area be?** A city is fine, a metro area is fine (Chicago with suburbs is about 9 MB to download), a whole state is too big for phones. The build warns above 15 MB per city and stops when the search file alone is over 12 MB.
+5. **How big may the area be?** Aim for about 10 MB per city (search + directions; Chicago with suburbs is 10.7 MB): a city or a metro area is fine, a whole state is too big for phones. The build warns above 15 MB per city and stops above 30 MB. For a big metro, add several overlapping areas (a few km of overlap) with the same `"group"` name, like the Los Angeles area in `regions.json`: the app picks the area you are in, lists the neighbours first in the City menu, and names the group once in messages.
 6. **Optional: test searches.** Add `gps-maps/tests/regions/boston.json` (copy [`nyc.json`](gps-maps/tests/regions/nyc.json) and change the places). It holds a few routes and searches that must work, the browser test's positions, and ~20 benchmark searches compared with Photon. Without it the build still works and does a basic route check.
 7. **Turn on the website:** in your fork, **Settings → Pages → Source: GitHub Actions**.
 8. **Run it:** **Actions → "GPS Maps Pages" → Run workflow** (the first time, press *I understand my workflows, go ahead and enable them*). It builds every city, tests the site, publishes it at `https://<you>.github.io/No-Account-No-App-No-Tracking-Maps/` and checks the live site. It also runs by itself every Monday with fresh map data.
@@ -186,8 +222,9 @@ You need a free GitHub account. You don't need to install anything.
 ## Limits
 
 - **Search and directions only inside the listed cities.** The map works everywhere.
+- **Directions inside one city or area at a time.** Neighbouring areas of a metro overlap by a few km, so short trips across the line work; a trip from deep inside one area to deep inside the next (for example Santa Monica to Pasadena) needs the other area chosen in the menu, or the optional server.
 - **Long trips between cities** need the optional server (`gps-maps/router/`).
-- **Address data comes from OpenStreetMap.** It is very complete in Chicago and New York, but thinner in some towns (around the NJ Shore many houses have no number in the data yet; search then shows the street and says the number is missing).
+- **Address data comes from OpenStreetMap.** It is very complete in Chicago, New York, Miami, Phoenix, Orange County, Portland, Seattle and San Francisco, but thinner elsewhere: parts of Los Angeles (the Valley, Hollywood), Tucson, Broward County and the NJ Shore have many houses without a number in the data yet; search then shows the street and says the number is missing.
 - **No tracking with the screen off.** No website can do this on Android or iPhone. It resumes the moment the screen comes back on, and the screen stays on while navigating.
 - **No live traffic** and no turn-restriction signs.
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's assisted location. After that it's fast.
@@ -198,8 +235,8 @@ You need a free GitHub account. You don't need to install anything.
 |---|---|
 | `gps-maps/web/` | The website (PWA): map, on-device search (`search-worker.js`), on-device router (`router-worker.js`), city list (`regions.json`), service worker, manifest. |
 | `gps-maps/graph/` | `build_graph.py` (road file) and `build_search.py` (search file), `region_tool.py` (downloads and cuts each city's OpenStreetMap data). They run in GitHub Actions. |
-| `gps-maps/tests/` | Browser tests (`e2e.js`, per city, with the network-request privacy checks), the Photon comparison (`search-benchmark.js`) and each city's test data (`regions/`). |
-| `gps-maps/android/` | Optional Android app: the same website with all cities built in (works offline), GPS chip only (no Google Play Services), and a home-screen GPS widget. |
+| `gps-maps/tests/` | Browser tests (`e2e.js`, per city, with the network-request privacy checks), the search comparison with Photon run in CI (`search-benchmark.js`) and each city's test data (`regions/`). |
+| `gps-maps/android/` | Optional Android app ([download](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)): the same website with all cities built in (works offline), GPS chip only (no Google Play Services), and a home-screen GPS widget. |
 | `gps-maps/router/` | Optional self-hosted server: GraphHopper with a quiet-roads profile, plus nginx for the site and offline maps. |
 | `gps-maps/README.md` | Technical details. |
 | `gps-maps/PROJECT-LOG.md` | The story: what we started with, what testing found, and what was changed. |
@@ -211,4 +248,4 @@ You need a free GitHub account. You don't need to install anything.
 - Map tiles: [OpenFreeMap](https://openfreemap.org).
 - Map engine: [MapLibre GL JS](https://maplibre.org).
 - OpenStreetMap downloads: [BBBike](https://extract.bbbike.org) and [Geofabrik](https://www.geofabrik.de).
-- Optional search backup: [Photon](https://photon.komoot.io) by Komoot.
+- Search comparison in CI: [Photon](https://photon.komoot.io) by Komoot (the app itself does not use it).

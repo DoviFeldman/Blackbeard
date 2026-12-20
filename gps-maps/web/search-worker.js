@@ -20,7 +20,7 @@
   // "NJ 35", "US 9", "CR 16": a route when followed by a number
   var ROUTE_PREFIX = { nj: 1, us: 1, ny: 1, il: 1, cr: 1, sr: 1, co: 1, state: 1 };
   // place words ignored at the end of a query ("..., Chicago IL 60606"); the index adds its region's
-  var DROP0 = { usa: 1, us: 1 }, DROP = DROP0;
+  var DROP0 = { usa: 1, us: 1 }, DROP = DROP0, DROP2 = {};
 
   function norm(s) {
     s = String(s || "").toLowerCase();
@@ -135,7 +135,9 @@
     IDX = { streets: streets, pois: pois, pcs: pcs, pc: d.pc, bbox: d.bbox, x: d.x || [], region: d.region || "" };
     DROP = {};
     Object.keys(DROP0).forEach(function (k) { DROP[k] = 1; });
-    (d.drop || ["chicago", "il", "illinois"]).forEach(function (w) { DROP[w] = 1; });
+    DROP2 = {};
+    // two-word place names ("miami beach") are dropped as a pair, never one word alone
+    (d.drop || ["chicago", "il", "illinois"]).forEach(function (w) { if (/ /.test(w)) DROP2[tokens(w).join(" ")] = 1; else DROP[w] = 1; });
     return { region: IDX.region, streets: streets.length, addresses: naddr, places: pois.length, intersections: IDX.x.length / 4,
       postcodes: Object.keys(pcs).length, ms: Date.now() - t0 };
   }
@@ -148,6 +150,11 @@
   // station) counts as farther than the place itself; "Union Station" is not affected
   var STOP = /^(station|subway entrance|tram stop)$/i;
   function stopW(p) { return STOP.test(p.cat) && !/station|terminal/.test(p.nn) ? 2.5 : 1; }
+  // big landmarks count as a bit nearer than a shop or motel with the same words ("Rose Bowl":
+  // the stadium before the Rose Bowl Motel), a bare building as a bit farther than the place
+  // of the same name ("Wynwood Walls": the attraction, not a building tagged with that name)
+  var MAJOR = /^(stadium|university|college|airport|park|museum|attraction|theme park|zoo|aquarium|national park|nature reserve|garden|beach|arena)$/i;
+  function catW(p) { return MAJOR.test(p.cat) ? 0.7 : (p.cat === "Building" ? 1.3 : 1); }
   var MINOR = /bike share|bicycle rental|bus stop|stop position|platform|ticket|parking|charging|entrance|artwork|bench|vending|atm|post box|taxi|toilet|drinking water|information/i;
   function short(name) {
     var w = String(name).split(/\s+/), last = w.length - 1;
@@ -195,8 +202,13 @@
   // "..., Chicago IL 60606" -> drop the city/state words at the end (but keep "Chicago Ave")
   function dropTail(t) {
     t = t.slice();
-    while (t.length > 1 && (DROP[t[t.length - 1]] || /^\d{5}$/.test(t[t.length - 1]) && DROP[t[t.length - 2]])) {
-      if (/^\d{5}$/.test(t[t.length - 1])) { var z = t.pop(); t.pop(); t.push(z); } else t.pop();
+    for (;;) {
+      var n = t.length, last = t[n - 1], zip = /^\d{5}$/.test(last || "");
+      if (n > 1 && DROP[last]) t.pop();
+      else if (zip && n > 1 && DROP[t[n - 2]]) t.splice(n - 2, 1);
+      else if (n > 2 && DROP2[t[n - 2] + " " + last]) t.splice(n - 2, 2);
+      else if (zip && n > 3 && DROP2[t[n - 3] + " " + t[n - 2]]) t.splice(n - 3, 2);
+      else break;
     }
     return t;
   }
@@ -277,7 +289,7 @@
         var t = tierOf(qn, qt, p.nn, p.nb, p.toks, p.extra, fuzzy, qfull);
         if (t < 0) continue;
         res.push({ name: p.name, sub: [p.cat, p.addr].filter(Boolean).join(", "), lon: p.lon, lat: p.lat, kind: "place",
-          tier: (t === WP ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) });
+          tier: (t === WP ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) * catW(p) });
       }
       if (!hn) for (i = 0; i < IDX.streets.length; i++) {
         st = IDX.streets[i];

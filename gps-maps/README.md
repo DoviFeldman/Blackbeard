@@ -8,11 +8,11 @@ built by GitHub Actions. The app downloads only the city you are in.
 
 | Part | What it is |
 |---|---|
-| `web/` | PWA built on MapLibre GL JS with OpenStreetMap vector tiles (OpenFreeMap online, or your own PMTiles extract). It has an on-device search box (a per-city index of addresses, streets, intersections and places built from OSM; Photon only as an optional fallback for words, never for addresses, with no location sent), a blue location dot with accuracy circle, A→B routing with a turn list ("Quiet & straight", "Fastest", "Bike") and "download area for offline". |
+| `web/` | PWA built on MapLibre GL JS with OpenStreetMap vector tiles (OpenFreeMap online, or your own PMTiles extract). It has an on-device search box (a per-city index of addresses, streets, intersections and places built from OSM; no online search: Photon is not used), a blue location dot with accuracy circle, A→B routing with a turn list ("Quiet & straight", "Fastest", "Bike") and "download area for offline". |
 | `graph/` | `build_graph.py` turns an OSM extract into a compact road graph (`web/data/<city>-graph.gmg`, built in CI); `build_search.py` builds the search file (`web/data/<city>-search.gms`); `region_tool.py` downloads and cuts the OSM extract of a city from `web/regions.json`. `web/router-worker.js` loads it and runs A* in a Web Worker. |
 | `router/` | Docker Compose stack: **GraphHopper** with a *quiet roads + few turns* car profile, and **nginx**, which serves the web app, the `/api` router and the `/tiles` map file. Setup is one command. |
 | `android/` | Native Kotlin app (minSdk 26, targetSdk 34). It uses **GPS_PROVIDER only**: no Play Services, no FusedLocation, no AndroidX, no dependencies. It shows the bundled web app in a WebView and feeds it native GPS fixes. It also has offline PMTiles maps, a Settings screen and a home-screen widget (lat/lon, accuracy, satellites). |
-| `../.github/workflows/gps-maps*.yml` | `gps-maps-graph.yml` builds the road graph and search file of every city (matrix), `gps-maps-pages.yml` deploys the web app to GitHub Pages and tests it in headless Chromium, `gps-maps.yml` builds the APK, runs an emulator smoke test on API 28 and attaches the APK to the `gps-maps-v0.1` release. |
+| `../.github/workflows/gps-maps*.yml` | `gps-maps-graph.yml` builds the road graph and search file of every city (matrix), `gps-maps-pages.yml` deploys the web app to GitHub Pages and tests it in headless Chromium, `gps-maps.yml` builds the APK, runs an emulator smoke test on API 28 and publishes it as `gps-maps.apk` in the `gps-maps-v0.1` release (latest). |
 
 The self-hosted GraphHopper server below is optional; use it for long trips between cities or areas not in `regions.json`.
 
@@ -35,11 +35,13 @@ opens a route between two `lat,lon` points (mode: `quiet`, `fastest` or `bike`).
   downloaded the first time you tap the search box and cached. Results are nearest first with the
   distance from you, so "Walgreens" or "Starbucks" shows the closest branches; typos, St/Ave/N/S
   abbreviations ("E 14th St", "350 5th Ave", "Route 35", "NJ-35") and "Clark and Division"
-  intersections work; N/S/E/W in an address must match ("1400 S Lake Shore Dr" never gives 1400 N). Only if a *word* query finds nothing
-  locally (or you tap "Search online") is Photon asked, with just the words and the fixed box of
-  the active city (no location); addresses and numbers are never sent. Menu › Privacy turns that fallback off.
+  intersections work; N/S/E/W in an address must match ("1400 S Lake Shore Dr" never gives 1400 N).
+  There is **no online search**: the Photon/Nominatim fallback of earlier versions is switched off
+  (`ONLINE_FALLBACK = false` in `web/app.js`; the code is kept, with how to re-enable it), because
+  local search was as good or better than Photon in every city. A word that is not in the data
+  gives "No results in <city> data".
   `tests/search-benchmark.js` compares local search with Photon per city (queries in
-  `tests/regions/<city>.json`, results in `tests/search-benchmark.md`).
+  `tests/regions/<city>.json`; the tables are in each Pages workflow run, job *Search benchmark*).
 * **Navigation** (after Start): the map follows you with the direction of travel up (compass
   button: north up), the banner shows the next turn and the distance to it, the bottom bar the
   time, distance and arrival time left. The part already travelled turns grey. More than ~35 m
@@ -174,16 +176,17 @@ The `quiet` profile is in [`router/graphhopper/custom_models/quiet.json`](router
 
 Edit the file, then run `./setup.sh --rebuild`.
 
-Search runs on the device from the local index. The optional online fallback uses the public
-Photon instance (`photon.komoot.io`, OSM data, no Google); you can point it at your own Photon or
-Nominatim in Settings, or switch it off.
+Search runs on the device from the local index; there is no online search (see section 0).
 
 ---
 
 ## 2. Phone (Samsung Galaxy S10, Android 9)
 
-1. On the phone, open **GitHub → this repo → Releases → GPS Maps v0.1** (tag `gps-maps-v0.1`) and download
-   `gps-maps-debug.apk`. Open it and allow "Install unknown apps" for your browser.
+1. On the phone, download **[gps-maps.apk](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)** (the web app shows the same link on Android:
+   menu ☰ → *Download Android app (APK)*). Open it and allow "Install unknown apps" for your browser.
+   To update, download and open it again: every build is signed with the same key
+   (`android/ci/gps-maps-ci.keystore`, public on purpose), so it installs over the old one.
+   An app installed from the old `gps-maps-debug.apk` must be uninstalled once (different key).
 2. Launch **GPS Maps** and allow location ("While using the app"). Map tiles (OpenFreeMap)
    and search need a data connection; **routing in the covered cities works offline** on the road
    graphs bundled in the APK.
@@ -243,17 +246,24 @@ Ways to speed it up without Google:
 
 * GitHub Actions ([`gps-maps.yml`](../.github/workflows/gps-maps.yml)) runs on pushes and PRs that touch `gps-maps/`:
   * Builds the road graph and search file of every city ([`gps-maps-graph.yml`](../.github/workflows/gps-maps-graph.yml)) and puts them in `web/data/`.
-  * `./gradlew assembleDebug` with JDK 17 and AGP 8.5.2 / Gradle 8.9 (wrapper included).
-    The web app in `web/` (single source) and the graph are packed into the APK assets,
-    so routing works offline in the app. The APK is uploaded as an artifact.
+  * `./gradlew assembleRelease` with JDK 17 and AGP 8.5.2 / Gradle 8.9 (wrapper included), signed
+    with the fixed CI key `android/ci/gps-maps-ci.keystore` (public, like a debug key: it makes
+    updates install over each other, it proves nothing about the builder; repository secrets
+    `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` switch to a private key).
+    versionCode is the run number. The web app in `web/` (single source) and every city's graph
+    and search file are packed into the APK assets (checked), so routing works offline in the app.
   * A smoke test runs on an **API 28 AOSP emulator** (KVM enabled, `reactivecircus/android-emulator-runner`):
     1. Installs the APK and launches `MainActivity`.
     2. Injects a fix in Chicago with `adb emu geo fix -87.625 41.875`.
     3. Asserts the native chip shows `41.87500, -87.62500`, and that the web app loaded the map,
        received the fix (blue dot) and loaded the road graph.
     4. Opens a route with `am start --es route "lat,lon;lat,lon;quiet"` and asserts it was found.
-    5. Uploads screenshots, UI dump and logcat as the `smoke-test-results` artifact.
-  * When the smoke test passes, the APK is attached to the `gps-maps-v0.1` GitHub Release.
+    5. Installs the previous published APK first and the new one over it (`adb install -r`), when
+       both have the same signing key: an update must work.
+    6. Uploads screenshots, UI dump and logcat as the `smoke-test-results` artifact.
+  * When the smoke test passes on `main`, the APK replaces `gps-maps.apk` in the `gps-maps-v0.1`
+    release, which is marked *latest*, so `releases/latest/download/gps-maps.apk` is always the
+    newest build (the workflow downloads it again to check).
 * [`gps-maps-pages.yml`](../.github/workflows/gps-maps-pages.yml) deploys `web/` + graph to GitHub
   Pages (from `main`) and runs `tests/e2e.js` per city on desktop Chromium and an emulated Galaxy S phone
   (Chromium), plus an emulated iPhone (WebKit) and the legacy engine for some cities, against a
@@ -293,5 +303,5 @@ docs/                screenshots
 
 * Map data © OpenStreetMap contributors (ODbL).
 * Tiles from OpenFreeMap and Protomaps.
-* Built with MapLibre GL JS (BSD-3), fflate (MIT), GraphHopper (Apache-2.0) and Photon (komoot).
+* Built with MapLibre GL JS (BSD-3), fflate (MIT) and GraphHopper (Apache-2.0); search is compared with Photon (komoot) in CI.
 * OSM extracts from BBBike / Geofabrik.

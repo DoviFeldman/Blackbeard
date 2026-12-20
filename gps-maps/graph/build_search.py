@@ -239,19 +239,21 @@ class Collector(osmium.SimpleHandler):
         t = a.tags
         if not (t.get("name") or t.get("addr:housenumber")):
             return
-        sx = sy = 0.0
-        k = 0
+        # the middle of the largest outer ring: a campus or airport mapped as several pieces is
+        # found at its main part, not at a small detached parcel that happens to come first
+        best = None
         try:
             for ring in a.outer_rings():
-                for nd in ring:
-                    sx += nd.lon
-                    sy += nd.lat
-                    k += 1
-                break
+                pts = [(nd.lon, nd.lat) for nd in ring]
+                if not pts:
+                    continue
+                ar = abs(sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts))))
+                if best is None or ar > best[0]:
+                    best = (ar, sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts))
         except Exception:
             return
-        if k:
-            self.handle(t, sx / k, sy / k)
+        if best:
+            self.handle(t, best[1], best[2])
 
 
 def delta(vals):

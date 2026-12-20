@@ -65,7 +65,7 @@
       "center": [-80.1918, 25.7617],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["fl", "florida", "miami", "hialeah", "doral", "usa"],
+      "placeWords": ["fl", "florida", "miami", "hialeah", "doral", "usa", "miami beach", "coral gables", "north miami", "key biscayne", "miami gardens"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/florida-latest.osm.pbf"
       ]
@@ -79,7 +79,7 @@
       "center": [-80.1373, 26.1224],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["fl", "florida", "boca", "usa"],
+      "placeWords": ["fl", "florida", "boca", "usa", "boca raton", "fort lauderdale", "ft lauderdale", "pompano beach", "deerfield beach", "delray beach", "hallandale beach", "pembroke pines", "coral springs"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/florida-latest.osm.pbf"
       ]
@@ -92,7 +92,7 @@
       "center": [-110.9747, 32.2226],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["az", "arizona", "tucson", "usa"],
+      "placeWords": ["az", "arizona", "tucson", "usa", "oro valley", "south tucson"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/arizona-latest.osm.pbf"
       ]
@@ -134,7 +134,7 @@
       "center": [-118.3, 34.06],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["la", "ca", "california", "los", "angeles", "usa"],
+      "placeWords": ["la", "ca", "california", "los", "angeles", "usa", "santa monica", "beverly hills", "west hollywood", "culver city", "long beach", "redondo beach", "manhattan beach", "hermosa beach"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
         "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
@@ -152,7 +152,7 @@
       "center": [-118.3, 34.17],
       "zoom": 11,
       "country": "US",
-      "placeWords": ["la", "ca", "california", "los", "angeles", "burbank", "glendale", "pasadena", "usa"],
+      "placeWords": ["la", "ca", "california", "los", "angeles", "burbank", "glendale", "pasadena", "usa", "north hollywood", "studio city", "van nuys", "sherman oaks", "west covina", "el monte"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
         "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
@@ -167,7 +167,7 @@
       "center": [-117.8678, 33.7175],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["ca", "california", "anaheim", "irvine", "usa"],
+      "placeWords": ["ca", "california", "anaheim", "irvine", "usa", "santa ana", "huntington beach", "costa mesa", "newport beach", "garden grove"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
         "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
@@ -181,7 +181,7 @@
       "center": [-122.4194, 37.7749],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["sf", "ca", "california", "san", "francisco", "oakland", "berkeley", "usa"],
+      "placeWords": ["sf", "ca", "california", "san", "francisco", "oakland", "berkeley", "usa", "daly city"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf",
         "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
@@ -195,7 +195,7 @@
       "center": [-122.6765, 45.5231],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["or", "oregon", "portland", "pdx", "usa"],
+      "placeWords": ["or", "oregon", "portland", "pdx", "usa", "lake oswego"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/oregon-latest.osm.pbf"
       ]
@@ -208,7 +208,7 @@
       "center": [-122.3321, 47.6062],
       "zoom": 12,
       "country": "US",
-      "placeWords": ["wa", "washington", "seattle", "bellevue", "usa"],
+      "placeWords": ["wa", "washington", "seattle", "bellevue", "usa", "mercer island"],
       "extracts": [
         "https://download.geofabrik.de/north-america/us/washington-latest.osm.pbf"
       ]

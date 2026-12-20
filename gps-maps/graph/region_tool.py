@@ -20,6 +20,7 @@ otherwise the whole file is kept and the builders clip it themselves (slower, sa
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -135,7 +136,9 @@ def groups():
         g["entries"].append(r)
     res = []
     for k, g in out.items():
-        h = hashlib.sha1(json.dumps(g["entries"], sort_keys=True).encode()).hexdigest()[:12]
+        # only what changes the cut extract (names, place words etc. do not need a new download)
+        cut_keys = [{k: e.get(k) for k in ("id", "bbox", "polygon", "extracts")} for e in g["entries"]]
+        h = hashlib.sha1(json.dumps(cut_keys, sort_keys=True).encode()).hexdigest()[:12]
         res.append({"group": k, "hash": h, "regions": " ".join(g["regions"])})
     return res
 
@@ -184,6 +187,21 @@ def fetch_group(key, out_dir):
             os.remove(os.path.join(out_dir, f))
 
 
+# openstreetmap.fr groups US states by census region (us-west, us-south, ...); not checked from
+# every runner, so a wrong guess just costs a quick 404 and the next source is tried
+US_REGION = {"california": "us-west", "oregon": "us-west", "washington": "us-west", "arizona": "us-west",
+             "florida": "us-south", "illinois": "us-midwest", "new-jersey": "us-northeast", "new-york": "us-northeast"}
+
+
+def mirror_urls(u):
+    rest = u.replace("https://download.geofabrik.de/", "")
+    out = ["https://download.openstreetmap.fr/extracts/" + rest]
+    m = re.match(r"north-america/us/([a-z-]+)-latest\.osm\.pbf$", rest)
+    if m and m.group(1) in US_REGION:
+        out.append("https://download.openstreetmap.fr/extracts/north-america/%s/%s-latest.osm.pbf" % (US_REGION[m.group(1)], m.group(1)))
+    return out
+
+
 def fetch(rid, out, reg=None, keep_whole=False):
     reg = reg or get_region(rid)
     rid = rid or reg["id"]
@@ -196,7 +214,7 @@ def fetch(rid, out, reg=None, keep_whole=False):
         urls.append(u)
     for u in reg["extracts"]:
         if u.startswith("https://download.geofabrik.de/"):
-            urls.append(u.replace("https://download.geofabrik.de/", "https://download.openstreetmap.fr/extracts/"))
+            urls += mirror_urls(u)
     for rnd in range(3):
         if rnd:
             print("no extract yet; waiting 120 s and trying all sources again")
