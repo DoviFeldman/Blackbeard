@@ -2,7 +2,7 @@
  * MapLibre GL JS + OpenStreetMap vector tiles (OpenFreeMap or self-hosted PMTiles),
  * on-device search and routing for the city you are in (regions.json: each city has a
  * search file and a road graph, downloaded only when first used; search-worker.js,
- * router-worker.js), Photon only as an optional fallback for unknown words, or a
+ * router-worker.js; the Photon fallback below is switched off: search is 100% on the device), or a
  * self-hosted GraphHopper; offline caching via service worker.
  * Written as plain ES2017 so it also runs in old Android WebViews (see boot.js).
  * Inside the Android app, location and offline PMTiles come from the native side
@@ -228,7 +228,17 @@
   // boxes overlap by a few km; in an overlap the area the point is deepest inside wins.
   function depthKm(r, lon, lat) {
     const b = r.bbox, k = Math.cos(lat * Math.PI / 180);
-    return Math.min((lon - b[0]) * k, (b[2] - lon) * k, lat - b[1], b[3] - lat) * 111.2;
+    let d = Math.min((lon - b[0]) * k, (b[2] - lon) * k, lat - b[1], b[3] - lat);
+    // with a polygon: also the distance to its nearest edge
+    const P = r.polygon;
+    if (P) for (let i = 0; i < P.length; i++) {
+      const A = P[i], B = P[(i + 1) % P.length];
+      const ax = (A[0] - lon) * k, ay = A[1] - lat, bx = (B[0] - lon) * k, by = B[1] - lat;
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+      d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+    return d * 111.2;
   }
   function regionAt(lon, lat) {
     let best = null, bd = -Infinity;
@@ -683,11 +693,13 @@
         nav: { active: nav.active, step: nav.step, stepCount: nav.steps.length, along: nav.along, total: nav.total,
           remaining: nav.remaining, remainingTime: nav.remainingTime, offRoute: nav.offRoute, rerouting: nav.rerouting,
           reroutes: nav.reroutes, arrived: nav.arrived, followZoom: nav.followZoom,
+          stepPos: nav.stepPos ? Array.from(nav.stepPos, Math.round) : [],
           shared: nav.shared ? { joinIdx: nav.shared.joinIdx, joinAlong: nav.shared.joinAlong, progress: nav.shared.progress, total: nav.shared.base.total } : null },
         shared: currentPath && currentPath.shared ? { kind: currentPath.shared.kind, mode: currentPath.shared.mode, title: currentPath.shared.title,
           points: currentPath.shared.coords.length, steps: (currentPath.instructions || []).length, fallback: !!currentPath.fallback } : null
       };
     },
+    inRegion: function (id, lon, lat) { const r = Regions.list.filter((x) => x.id === id)[0]; return !!r && inRegion(r, lon, lat); },
     routeCoords: function () { return nav.active ? nav.coords : (currentPath ? currentPath.points.coordinates : null); },
     reload: function () { location.reload(); }
   };
@@ -857,13 +869,20 @@
     return { load, search, reset, status: () => status };
   })();
 
-  // ----- online fallback (Photon, Nominatim) -----
-  // Only for word queries the local data does not know, never for addresses or numbers,
+  // ----- online fallback (Photon, Nominatim): DISABLED -----
+  // Search is 100% on the device: the CI benchmark (tests/search-benchmark.js, every city) finds
+  // our own search file as good as or better than Photon everywhere, so the app sends Photon
+  // nothing at all. The code below is kept only as an optional backup and is never reached
+  // while ONLINE_FALLBACK is false.
+  // To re-enable it: set ONLINE_FALLBACK = true here, and uncomment the "Online search" switches
+  // in index.html (Settings: Search URL, Search type, Online search fallback; Privacy: Online
+  // search fallback) and restore the privacy text there and in README.md. It then works as
+  // before: only for word queries the local data does not know, never for addresses or numbers,
   // never when switched off, and with NO location: only the typed words and the fixed box of
-  // the active city from regions.json (the same for every user). Results are ranked by
-  // distance here in the browser.
+  // the active city from regions.json (the same for every user); results ranked here.
+  const ONLINE_FALLBACK = false;
   const ONLINE_KEY = "gpsmaps.onlineSearch";
-  function onlineAllowed() { return localStorage.getItem(ONLINE_KEY) !== "0"; }
+  function onlineAllowed() { return ONLINE_FALLBACK && localStorage.getItem(ONLINE_KEY) !== "0"; }
   function setOnlineAllowed(on) { localStorage.setItem(ONLINE_KEY, on ? "1" : "0"); }
   function looksLikeAddress(q) { return /^\s*\d+[a-z]?\b/i.test(q) || !/[a-z]{2,}/i.test(q); }
   function wordQuery(q) { return /[a-z]{3,}/i.test(q) && !looksLikeAddress(q); }
@@ -1049,7 +1068,7 @@
         return;
       }
       if (addressLike) { render([], "Address not found in " + where + " data"); return; }
-      if (!onlineAllowed()) { render([], (err ? "Search data not available" : "No results in " + where + " data") + ". Online search is off (menu \u203a Privacy)."); return; }
+      if (!onlineAllowed()) { render([], (err ? "Search data not available" : "No results in " + where + " data") + (ONLINE_FALLBACK ? ". Online search is off (menu \u203a Privacy)." : ". Search runs only on your device.")); return; }
       if (!wordQuery(q)) { render([], "No results in " + where + " data"); return; }
       if (!explicit && (CFG.searchType || "photon") === "nominatim") { render([], "Not in the " + where + " data. Press Enter to search online."); return; }
       if (!explicit) {
@@ -1981,7 +2000,7 @@
     $("miRegion").textContent = "City: " + (Regions.active ? Regions.active.name : "none here") + (Regions.pinned ? "" : " (automatic)");
     $("drawerStatus").innerHTML = "City: " + esc(Regions.active ? Regions.active.name : "outside the covered cities") +
       "<br>Map: " + esc(mapMode) + "<br>Routing: " + esc(router) + "<br>Search: " + esc(LocalSearch.status()) +
-      (onlineAllowed() ? " + online fallback" : ", online off") + "<br>Location: " + esc(loc);
+      (onlineAllowed() ? " + online fallback" : (ONLINE_FALLBACK ? ", online off" : " (on this device only)")) + "<br>Location: " + esc(loc);
   }
 
   // ---------- City picker ----------
@@ -2035,22 +2054,22 @@
     if (Native && Native.openSettings) { Native.openSettings(); return; }
     $("setRouter").value = CFG.routerUrl || "";
     $("setProfile").value = CFG.profile || "";
-    $("setSearch").value = CFG.searchUrl || "";
-    $("setSearchType").value = CFG.searchType || "photon";
+    if ($("setSearch")) $("setSearch").value = CFG.searchUrl || "";           // online fallback fields:
+    if ($("setSearchType")) $("setSearchType").value = CFG.searchType || "photon"; // commented out in index.html
     $("setMapSource").value = CFG.mapSource || "auto";
     $("setPmtiles").value = CFG.pmtilesUrl || "";
     $("setUnits").value = CFG.units || "auto";
-    $("setOnline").checked = onlineAllowed();
+    if ($("setOnline")) $("setOnline").checked = onlineAllowed();
     $("settingsDlg").classList.remove("hidden");
   }
   function saveSettings() {
     const s = {
       routerUrl: $("setRouter").value.trim(), profile: $("setProfile").value.trim(),
-      searchUrl: $("setSearch").value.trim(), searchType: $("setSearchType").value,
+      searchUrl: $("setSearch") ? $("setSearch").value.trim() : (CFG.searchUrl || ""), searchType: $("setSearchType") ? $("setSearchType").value : (CFG.searchType || "photon"),
       mapSource: $("setMapSource").value, pmtilesUrl: $("setPmtiles").value.trim(), units: $("setUnits").value
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-    setOnlineAllowed($("setOnline").checked);
+    if ($("setOnline")) setOnlineAllowed($("setOnline").checked);
     location.reload();
   }
 
@@ -2099,9 +2118,10 @@
       console.log("GPSMAPS apk download " + $("miApk").href);
       toast("Downloading the Android app (APK). Open it when done; Android asks once to allow installing apps from your browser.", 8000);
     });
-    $("miPrivacy").onclick = () => { closeDrawer(); $("privOnline").checked = onlineAllowed(); $("privacyDlg").classList.remove("hidden"); };
-    $("privClose").onclick = () => { setOnlineAllowed($("privOnline").checked); $("privacyDlg").classList.add("hidden"); };
-    $("privOnline").onchange = () => setOnlineAllowed($("privOnline").checked);
+    // (privOnline: the online search switch, commented out in index.html while ONLINE_FALLBACK is false)
+    $("miPrivacy").onclick = () => { closeDrawer(); if ($("privOnline")) $("privOnline").checked = onlineAllowed(); $("privacyDlg").classList.remove("hidden"); };
+    $("privClose").onclick = () => { if ($("privOnline")) setOnlineAllowed($("privOnline").checked); $("privacyDlg").classList.add("hidden"); };
+    if ($("privOnline")) $("privOnline").onchange = () => setOnlineAllowed($("privOnline").checked);
     $("installClose").onclick = () => $("installDlg").classList.add("hidden");
     $("layersBtn").onclick = downloadOffline;
     $("menuBtn").onclick = openDrawer;
@@ -2112,7 +2132,7 @@
     $("regionClose").onclick = () => $("regionDlg").classList.add("hidden");
     $("miAbout").onclick = () => {
       closeDrawer();
-      toast("Map data © OpenStreetMap contributors. Tiles: OpenFreeMap / Protomaps. Routing and search: on your device (OpenStreetMap data); online search fallback: Photon / Nominatim. No Google services. See menu › Privacy.", 8000);
+      toast("Map data © OpenStreetMap contributors. Tiles: OpenFreeMap / Protomaps. Routing and search: on your device only (OpenStreetMap data). No Google services. See menu › Privacy.", 8000);
     };
     $("setCancel").onclick = () => $("settingsDlg").classList.add("hidden");
     $("setSave").onclick = saveSettings;

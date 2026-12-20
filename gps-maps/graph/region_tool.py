@@ -189,12 +189,19 @@ def fetch(rid, out, reg=None, keep_whole=False):
     rid = rid or reg["id"]
     w, s, e, n = reg["bbox"]
     src = tmp = None
-    # Two rounds: download hosts are sometimes unreachable from CI runners for a few minutes.
-    for rnd in range(2):
+    # Each Geofabrik file is also tried on the openstreetmap.fr mirror (same path), and there are
+    # three rounds: download hosts are sometimes unreachable from CI runners for a few minutes.
+    urls = []
+    for u in reg["extracts"]:
+        urls.append(u)
+    for u in reg["extracts"]:
+        if u.startswith("https://download.geofabrik.de/"):
+            urls.append(u.replace("https://download.geofabrik.de/", "https://download.openstreetmap.fr/extracts/"))
+    for rnd in range(3):
         if rnd:
-            print("no extract yet; waiting 90 s and trying all sources again")
-            time.sleep(90)
-        for url in reg["extracts"]:
+            print("no extract yet; waiting 120 s and trying all sources again")
+            time.sleep(120)
+        for url in urls:
             # osmium and pyosmium detect the format from the file name (Overpass answers OSM XML)
             xml = "overpass" in url or url.endswith(".osm")
             tmp = out + (".download.osm" if xml else ".download.osm.pbf")

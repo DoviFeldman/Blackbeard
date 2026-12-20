@@ -17,12 +17,12 @@
   "e2e": {
     "here": [34.1016, -118.3387],
     "fresh": [34.1016, -118.3360],
-    "place": ["Griffith Observatory", "griffith observatory"],
+    "place": ["Los Angeles County Museum of Art", "^los angeles county museum of art$"],
     "chain": ["Starbucks", "starbucks"],
-    "addresses": [["Sunset Blvd", "Sunset Boulevard"], ["6925 Hollywood Blvd", "^6925 Hollywood Blvd"]],
+    "addresses": [["Sunset Blvd", "^Sunset (Blvd|Boulevard)"], ["6925 Hollywood Blvd", "^6925 Hollywood Blvd"]],
     "landmarks": [["Santa Monica Pier", 34.0094, -118.4973, 600], ["Los Angeles International Airport", 33.9416, -118.4085, 2500]],
     "farRoute": "34.1016,-118.3387;34.0094,-118.4973;quiet",
-    "switchTo": "la-valley"
+    "switchTo": "la-north"
   },
   "benchmark": {
     "positions": {

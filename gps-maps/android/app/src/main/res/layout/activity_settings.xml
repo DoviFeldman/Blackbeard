@@ -28,17 +28,21 @@
             android:text="Test server" />
         <TextView android:id="@+id/serverStatus" style="@style/SettingsLabel" />
 
-        <TextView style="@style/SettingsLabel" android:text="Search URL (Photon or Nominatim compatible)" />
+        <!-- Online search (Photon/Nominatim) is switched off: search runs only on the device.
+             These two fields stay in the layout but hidden (visibility="gone"). To bring them back,
+             remove the visibility lines here and set ONLINE_FALLBACK = true in web/app.js. -->
+        <TextView style="@style/SettingsLabel" android:visibility="gone" android:text="Search URL (Photon or Nominatim compatible)" />
         <EditText
             android:id="@+id/searchUrl"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="https://photon.komoot.io/api"
             android:inputType="textUri"
             android:singleLine="true" />
 
-        <TextView style="@style/SettingsLabel" android:text="Search type" />
-        <Spinner android:id="@+id/searchType" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView style="@style/SettingsLabel" android:visibility="gone" android:text="Search type" />
+        <Spinner android:id="@+id/searchType" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" />
 
         <TextView style="@style/SettingsLabel" android:text="Map source" />
         <Spinner android:id="@+id/mapSource" android:layout_width="match_parent" android:layout_height="wrap_content" />

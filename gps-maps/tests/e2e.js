@@ -34,6 +34,8 @@ let AREA = null, REGIONS = [], RNAME = REGION; // from regions.json (loaded from
 fs.mkdirSync(OUT, { recursive: true });
 
 const errors = [];
+
+let fontMisses = 0;
 const logs = [];
 const results = { base: BASE, device: DEVICE, region: REGION, stub: STUB, checks: [] };
 function check(name, ok, detail) {
@@ -181,6 +183,13 @@ function bearing(a, b) {
 function offset(p, brg, m) {
   return [p[0] + m * Math.sin(brg * D2R) / (111320 * Math.cos(p[1] * D2R)), p[1] + m * Math.cos(brg * D2R) / 110574];
 }
+// step sideways off the line to the side that really leaves it (where the line turns, one side
+// runs along its next part)
+function awaySide(coords, w) {
+  const off = (p) => Math.min(...sample(coords, 0, 1e9, 10).map((o) => distM(o.p, p)));
+  const l = (w.heading + 270) % 360, r = (w.heading + 90) % 360;
+  return off(offset(w.p, r, 100)) >= off(offset(w.p, l, 100)) ? r : l;
+}
 // points every `step` metres along a line from s0 to s1, with heading
 function sample(coords, s0, s1, step) {
   const out = [];
@@ -240,6 +249,9 @@ function pickDevice(names) {
     if (m.type() === "error") errors.push("console: " + t);
   });
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+  // The tile host has no glyphs for some label characters (emoji in a shop name): its font
+  // range answers 404. MapLibre draws the label without them; not an app error.
+  page.on("response", (r) => { if (r.status() === 404 && /\/fonts\/[^?]+\.pbf/.test(r.url())) fontMisses++; });
   page.on("requestfailed", (r) => {
     const f = r.failure() && r.failure().errorText;
     if (f && !/ERR_ABORTED|cancel|abort/i.test(f)) errors.push("requestfailed: " + r.url() + " " + f);
@@ -390,7 +402,7 @@ function pickDevice(names) {
     check("place search: best match first, then nearest first, distance shown",
       placeRe.test(sr.items[0] && sr.items[0].name) && sortedByTierThenDist(sr.items) && sr.items.every((i) => /\d/.test(i.distLabel || "")),
       sr.items.slice(0, 5).map((i) => "t" + i.tier + " " + i.dist + "m").join(", "));
-    check("'Search online' row offered for word queries", sr.all.some((i) => /r-online/.test(i.cls)), "");
+    check("no 'Search online' row (search is on the device only)", !sr.all.some((i) => /r-online/.test(i.cls)), "");
     await shot("03-search-place.png", true);
 
     // ---------- search: a chain, typed character by character ----------
@@ -400,7 +412,8 @@ function pickDevice(names) {
     check("chain search: several branches, all in " + RNAME, sr.items.length >= 2 && sr.items.every(inArea) && sr.items.filter((i) => chainRe.test(i.name)).length >= 2,
       sr.items.length + " results: " + sr.items.slice(0, 5).map((i) => i.name + " " + i.distLabel).join(" | "));
     const dists = sr.items.filter((i) => i.tier === "0").map((i) => +i.dist);
-    check("chain search: closest first", dists.length >= 2 && dists.every((d, i) => !i || d >= dists[i - 1]) && dists[0] < 5000,
+    // the nearest branch first (further down, a longer name such as "Circle K Car Wash" counts as farther)
+    check("chain search: closest first", dists.length >= 2 && dists[0] === Math.min(...dists) && dists[0] < 5000,
       dists.slice(0, 8).join(", ") + " m");
     await shot("04-search-chain.png", true);
 
@@ -426,22 +439,13 @@ function pickDevice(names) {
     check("unknown address: 'Address not found in " + RNAME + " data', nothing sent online", sr.note.indexOf("Address not found in " + RNAME + " data") >= 0 && searchRequests.length === 0,
       sr.note + "; total online requests so far: " + searchRequests.length);
 
-    // ---------- a word the local data does not know: exactly one online request, coarse position ----------
+    // ---------- a word the local data does not know: nothing is sent anywhere (Photon is off) ----------
     const junk = "Qwzxkvbnm";
-    sr = await searchFor(junk, 0, new RegExp('GPSMAPS search online "' + junk + '"'));
+    sr = await searchFor(junk, 0, new RegExp('GPSMAPS search local "' + junk + '"'));
     await page.waitForTimeout(1500);
-    const onl = searchRequests.slice();
-    const ou = onl[0] ? new URL(onl[0]) : null;
-    const dec = (v) => (String(v).split(".")[1] || "").length;
-    const params = ou ? Array.from(ou.searchParams.keys()) : [];
-    // the position must not appear anywhere in the request (to 2 decimals, ~1 km)
-    const posRe = new RegExp(Math.abs(HERE.latitude).toFixed(2).replace(".", "\\.") + "|" + Math.abs(HERE.longitude).toFixed(2).replace(".", "\\."));
-    check("unknown word: exactly one online request, only the words + fixed " + RNAME + " box, no location",
-      onl.length === 1 && ou && ou.searchParams.get("q") === junk && ou.searchParams.get("bbox") === AREA.join(",") &&
-      !params.some((k) => /^(lat|lon|lng|location_bias_scale|zoom|viewbox_center)$/i.test(k)) &&
-      !posRe.test(onl[0].replace(ou.searchParams.get("bbox"), "")),
-      onl.map((u) => u.replace(/^.*\?/, "?")).join(" "));
-    void dec;
+    check("unknown word: 'No results in " + RNAME + " data', zero online requests (no Photon, no Nominatim)",
+      sr.note.indexOf("No results in " + RNAME + " data") >= 0 && searchRequests.length === 0 && !sr.all.some((i) => /r-online/.test(i.cls)),
+      sr.note + "; online requests: " + searchRequests.map((u) => u.replace(/\?.*$/, "")).join(" "));
     const onlineCount = searchRequests.length;
 
     // back to the place and route to it
@@ -540,8 +544,10 @@ function pickDevice(names) {
     check("walking: walking zoom level", Math.abs(c1.z - 17.5) < 0.3, c1.z.toFixed(2));
     check("walking: remaining distance drops", remainings.length >= 2 && remainings[remainings.length - 1] < remainings[0] - 200 &&
       remainings.every((r, i) => !i || r <= remainings[i - 1] + 5), remainings.join(" > ") + " m");
-    check("walking: current step advances past manoeuvres", stepsSeen[stepsSeen.length - 1] > stepsSeen[0] || st.nav.stepCount <= 2,
-      "steps " + stepsSeen.join(",") + " of " + st.nav.stepCount);
+    // a manoeuvre inside the walked stretch must advance the step (a long first street has none)
+    const walkedTurns = (st.nav.stepPos || []).filter((p) => p > 40 && p < st.nav.along - 40).length;
+    check("walking: current step advances past manoeuvres", stepsSeen[stepsSeen.length - 1] > stepsSeen[0] || st.nav.stepCount <= 2 || !walkedTurns,
+      "steps " + stepsSeen.join(",") + " of " + st.nav.stepCount + "; manoeuvres in the walked " + Math.round(st.nav.along) + " m: " + walkedTurns);
     const done = await evalq(() => { const d = window.__map.getSource("route-done").serialize().data; return d && d.geometry ? d.geometry.coordinates.length : 0; });
     check("travelled part of the route drawn grey", done >= 2, done + " points");
     const hl = await evalq(() => { const li = document.querySelector("#navSteps li.current"); return li ? +li.getAttribute("data-step") : -1; });
@@ -564,7 +570,7 @@ function pickDevice(names) {
 
     // off the route: walk 100 m sideways
     const lastW = walk[walk.length - 1];
-    const side = (lastW.heading + 90) % 360;
+    const side = awaySide(coords, lastW);
     const offPts = [15, 35, 55, 75, 95, 100, 100].map((m) => { const p = offset(lastW.p, side, m); return { lat: p[1], lon: p[0], acc: 6, speed: 1.4, heading: side, ts: (ts += 2500) }; });
     mark = logs.length;
     await evalq((c) => window.__geo.pushSeq(c, 60), offPts);
@@ -636,17 +642,16 @@ function pickDevice(names) {
     await page.click("#miPrivacy");
     await page.waitForSelector("#privacyDlg:not(.hidden)");
     const privTxt = await page.textContent("#privacyDlg");
-    const privOn = await evalq(() => document.getElementById("privOnline").checked);
+    const privSwitch = await evalq(() => !!document.getElementById("privOnline") || !!document.getElementById("setOnline"));
     await page.waitForTimeout(300);
     await shot("13a-privacy.png", true);
-    await page.click("#privOnline");
     await page.click("#privClose");
-    check("Privacy section explains what is sent where; online fallback on by default", privOn && /No location is sent/.test(privTxt) && /OpenFreeMap/.test(privTxt) && /never/i.test(privTxt), privTxt.replace(/\s+/g, " ").slice(0, 100));
+    check("Privacy section: searches are never sent anywhere, no online search switch", !privSwitch && /never sent anywhere/.test(privTxt) && /no Photon/.test(privTxt) && /OpenFreeMap/.test(privTxt), privTxt.replace(/\s+/g, " ").slice(0, 160));
     sr = await searchFor("Zzqxwvutk", 0, /GPSMAPS search local "Zzqxwvutk"/);
     await page.waitForTimeout(1500);
     sr = await searchFor(FX.chain[0]);
     await page.waitForTimeout(500);
-    check("online fallback off: zero online requests, local search still works", searchRequests.length === onlineCount && sr.items.length > 0 && !sr.all.some((i) => /r-online/.test(i.cls)),
+    check("words not in the data and chains: zero online requests, local search works", searchRequests.length === onlineCount && sr.items.length > 0 && !sr.all.some((i) => /r-online/.test(i.cls)),
       (searchRequests.length - onlineCount) + " extra requests; " + sr.items.length + " local results");
     await evalq(() => localStorage.setItem("gpsmaps.onlineSearch", "1"));
 
@@ -692,8 +697,10 @@ function pickDevice(names) {
       st = await state();
       const cen = await evalq(() => window.__map.getCenter());
       const ob = other.bbox;
+      // the map moves there, unless you are inside that area already (neighbouring areas overlap)
+      const youIn = await evalq((id) => { const s = window.gpsMaps.getState(); return !!(s.myLoc && window.gpsMaps.inRegion && window.gpsMaps.inRegion(id, s.myLoc.lon, s.myLoc.lat)); }, other.id);
       check("picking " + other.id + " switches the city and moves the map there", st.region === other.id && st.regionPinned === other.id &&
-        cen.lng >= ob[0] && cen.lng <= ob[2] && cen.lat >= ob[1] && cen.lat <= ob[3], JSON.stringify({ region: st.region, center: cen }));
+        ((cen.lng >= ob[0] && cen.lng <= ob[2] && cen.lat >= ob[1] && cen.lat <= ob[3]) || youIn), JSON.stringify({ region: st.region, center: cen, youIn }));
       sr = await searchFor(otherFx.chain[0]);
       const inOther = (it) => it.lon >= ob[0] && it.lon <= ob[2] && it.lat >= ob[1] && it.lat <= ob[3];
       const newFiles = dataRequests.slice(before);
@@ -812,7 +819,9 @@ function pickDevice(names) {
     await ctx3.close();
   }
 
-  const realErrors = errors.filter((e) => !/favicon/.test(e));
+  let fontLeft = fontMisses;
+  const realErrors = errors.filter((e) => !/favicon/.test(e) && !(fontLeft > 0 && /Failed to load resource.* 404/.test(e) && fontLeft--));
+  check("whole test: zero requests to Photon or Nominatim", searchRequests.length === 0, searchRequests.slice(0, 3).join(" "));
   check("no console errors", realErrors.length === 0, realErrors.slice(0, 5).join(" || "));
   results.errors = realErrors;
   results.logs = logs;

@@ -43,7 +43,9 @@ async function photon(q, o) {
   const url = "https://photon.komoot.io/api/?limit=15&lang=en&bbox=" + AREA.join(",") +
     "&lat=" + o.lat + "&lon=" + o.lon + "&q=" + encodeURIComponent(q);
   const t0 = Date.now();
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // Photon (a free public server) sometimes rate-limits or times out: retry with growing pauses;
+  // a query it still does not answer is "n/a" and left out of the fair comparison below
+  for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const r = await fetch(url, { headers: { "User-Agent": "gps-maps-search-benchmark (CI)" } });
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -57,8 +59,8 @@ async function photon(q, o) {
       items.forEach((it) => { it.dist = dist(o, it); });
       return { items, ms: Date.now() - t0 };
     } catch (e) {
-      await sleep(1500);
-      if (attempt === 2) return { items: null, ms: Date.now() - t0, error: String(e.message || e) };
+      if (attempt === 4) { console.log("photon: no answer for \"" + q + "\": " + (e.message || e)); return { items: null, ms: Date.now() - t0, error: String(e.message || e) }; }
+      await sleep(2000 * (attempt + 1) * (attempt + 1));
     }
   }
 }
@@ -94,7 +96,9 @@ function addrOk(it, word, hn, dir) {
   const st = S.load(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   const rows = [];
   const tally = { addr: { n: 0, l: 0, p: 0, agree: 0, both: 0 }, chain: { n: 0, l: 0, p: 0, near: 0, cmp: 0 },
-    place: { n: 0, l: 0, p: 0 }, lms: [], pms: [] };
+    place: { n: 0, l: 0, p: 0 }, lms: [], pms: [], fair: { n: 0, l: 0, p: 0 }, na: 0 };
+  // queries Photon answered: both sides counted on the same queries
+  const fair = (P, lok, pok) => { if (process.env.NO_PHOTON === "1") return; if (!P.items) { tally.na++; return; } tally.fair.n++; if (lok) tally.fair.l++; if (pok) tally.fair.p++; };
   const fmt = (m) => (m == null || !isFinite(m) ? "-" : Math.round(m) + " m");
 
   const aFrom = POS[BM.addressFrom], pFrom = POS[BM.placeFrom];
@@ -103,7 +107,7 @@ function addrOk(it, word, hn, dir) {
     const lt = L.items[0], pt = P.items && P.items.find((x) => x.hn);
     const lok = addrOk(lt, word, hn, dir), pok = addrOk(pt, word, hn, dir);
     const agree = lt && pt ? dist(lt, pt) : null;
-    tally.addr.n++; if (lok) tally.addr.l++; if (pok) tally.addr.p++;
+    tally.addr.n++; if (lok) tally.addr.l++; if (pok) tally.addr.p++; fair(P, lok, pok);
     if (lok && pok) { tally.addr.both++; if (agree < 150) tally.addr.agree++; }
     tally.lms.push(L.ms); if (P.items) tally.pms.push(P.ms);
     rows.push(["address", q, aFrom.label, lok ? "yes" : "NO", lt ? lt.name : "-", P.items ? (pok ? "yes" : "NO") : "n/a",
@@ -117,7 +121,7 @@ function addrOk(it, word, hn, dir) {
     const lok = !!L.items[0] && (re.test(L.items[0].name) || re.test(L.items[0].sub || ""));
     const pok = !!(P.items && P.items[0] && re.test(P.items[0].name));
     const ld = lm.length ? lm[0].dist : null, pd = pm && pm.length ? Math.min(...pm.map((x) => x.dist)) : null;
-    tally.chain.n++; if (lok) tally.chain.l++; if (pok) tally.chain.p++;
+    tally.chain.n++; if (lok) tally.chain.l++; if (pok) tally.chain.p++; fair(P, lok, pok);
     if (lok && pd != null) { tally.chain.cmp++; if (ld <= pd + 100) tally.chain.near++; }
     tally.lms.push(L.ms); if (P.items) tally.pms.push(P.ms);
     rows.push(["chain", q, POS[pos].label, lok ? "yes (" + lm.length + ")" : "NO", "nearest " + fmt(ld),
@@ -131,7 +135,7 @@ function addrOk(it, word, hn, dir) {
     const lt = L.items[0], pt = P.items && P.items[0];
     const le = lt ? dist(lt, truth) : null, pe = pt ? dist(pt, truth) : null;
     const lok = le != null && le <= tol, pok = pe != null && pe <= tol;
-    tally.place.n++; if (lok) tally.place.l++; if (pok) tally.place.p++;
+    tally.place.n++; if (lok) tally.place.l++; if (pok) tally.place.p++; fair(P, lok, pok);
     tally.lms.push(L.ms); if (P.items) tally.pms.push(P.ms);
     rows.push(["place", q, pFrom.label, lok ? "yes" : "NO", lt ? lt.name + " (" + fmt(le) + " off)" : "-",
       P.items ? (pok ? "yes" : "NO") : "n/a", pt ? pt.name + " (" + fmt(pe) + " off)" : "-",
@@ -154,6 +158,8 @@ function addrOk(it, word, hn, dir) {
       noP ? "n/a" : pct(t.place.p, t.place.n), ""],
     ["Total", pct(t.addr.l + t.chain.l + t.place.l, t.addr.n + t.chain.n + t.place.n),
       noP ? "n/a" : pct(t.addr.p + t.chain.p + t.place.p, t.addr.n + t.chain.n + t.place.n), ""],
+    ["Only the queries Photon answered", pct(t.fair.l, t.fair.n), noP ? "n/a" : pct(t.fair.p, t.fair.n),
+      t.na ? t.na + " queries Photon did not answer (rate limit or error)" : "Photon answered every query"],
     ["Median latency", med(t.lms).toFixed(1) + " ms (on device, no network)", noP ? "n/a" : med(t.pms) + " ms (network round trip)", ""],
   ];
 

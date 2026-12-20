@@ -15,8 +15,8 @@
     ]
   },
   "e2e": {
-    "here": [25.7617, -80.1918],
-    "fresh": [25.7633, -80.1900],
+    "here": [25.7743, -80.1962],
+    "fresh": [25.7752, -80.1948],
     "place": ["Bayfront Park", "^bayfront park$"],
     "chain": ["Publix", "publix"],
     "addresses": [["Biscayne Blvd", "^Biscayne Boulevard"], ["Collins Ave", "^Collins Avenue"]],

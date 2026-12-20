@@ -144,6 +144,10 @@
   // (direction only as the first word, street type only as the last: "West North Avenue" -> "W North Ave")
   var TYPES = { st: 1, ave: 1, dr: 1, blvd: 1, rd: 1, pl: 1, ct: 1, pkwy: 1, ln: 1, ter: 1, rt: 1, expy: 1, sq: 1, way: 1, plz: 1, tpke: 1 };
   // same-name helpers (a bike-share dock or ticket office called "Millennium Park") rank after the real place
+  // a transit stop named after the place it serves ("Miami International Airport" Metrorail
+  // station) counts as farther than the place itself; "Union Station" is not affected
+  var STOP = /^(station|subway entrance|tram stop)$/i;
+  function stopW(p) { return STOP.test(p.cat) && !/station|terminal/.test(p.nn) ? 2.5 : 1; }
   var MINOR = /bike share|bicycle rental|bus stop|stop position|platform|ticket|parking|charging|entrance|artwork|bench|vending|atm|post box|taxi|toilet|drinking water|information/i;
   function short(name) {
     var w = String(name).split(/\s+/), last = w.length - 1;
@@ -273,7 +277,7 @@
         var t = tierOf(qn, qt, p.nn, p.nb, p.toks, p.extra, fuzzy, qfull);
         if (t < 0) continue;
         res.push({ name: p.name, sub: [p.cat, p.addr].filter(Boolean).join(", "), lon: p.lon, lat: p.lat, kind: "place",
-          tier: (t === WP ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : 1) * (MINOR.test(p.cat) ? 3 : 1) });
+          tier: (t === WP ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) });
       }
       if (!hn) for (i = 0; i < IDX.streets.length; i++) {
         st = IDX.streets[i];

@@ -92,7 +92,31 @@ function inRegion(r, lon, lat) {
   if (!(lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3])) return false;
   return !r.polygon || pointInPolygon(lon, lat, r.polygon);
 }
-function regionAt(lon, lat) { return REGIONS.find((r) => inRegion(r, lon, lat)) || null; }
+// Same rules as the app (web/app.js): big metros are split into areas that overlap by a few km;
+// a point belongs to the area it is deepest inside, a trip to an area that holds all its points.
+function depthKm(r, lon, lat) {
+  const b = r.bbox, k = Math.cos(lat * Math.PI / 180);
+  let d = Math.min((lon - b[0]) * k, (b[2] - lon) * k, lat - b[1], b[3] - lat);
+  // with a polygon: also the distance to its nearest edge
+  const P = r.polygon;
+  if (P) for (let i = 0; i < P.length; i++) {
+    const A = P[i], B = P[(i + 1) % P.length];
+    const ax = (A[0] - lon) * k, ay = A[1] - lat, bx = (B[0] - lon) * k, by = B[1] - lat;
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return d * 111.2;
+}
+function regionAt(lon, lat) {
+  let best = null, bd = -Infinity;
+  REGIONS.forEach((r) => {
+    if (!inRegion(r, lon, lat)) return;
+    const d = depthKm(r, lon, lat);
+    if (d > bd) { bd = d; best = r; }
+  });
+  return best;
+}
 function regionById(id) { return REGIONS.find((r) => r.id === id) || null; }
 
 let ARGS = {};
@@ -161,7 +185,10 @@ function pointsFromArgs(regionHint) {
 }
 function regionForPoints(pts) {
   if (ARGS.region) { const r = regionById(ARGS.region); if (!r) throw new UsageError("unknown region " + ARGS.region); return r; }
-  const r = regionAt(pts[0].lon, pts[0].lat) || regionAt(pts[pts.length - 1].lon, pts[pts.length - 1].lat);
+  const all = REGIONS.filter((x) => pts.every((p) => inRegion(x, p.lon, p.lat)));
+  const score = (x) => Math.min.apply(null, pts.map((p) => depthKm(x, p.lon, p.lat)));
+  all.sort((x, y) => score(y) - score(x));
+  const r = all[0] || regionAt(pts[0].lon, pts[0].lat) || regionAt(pts[pts.length - 1].lon, pts[pts.length - 1].lat);
   if (!r) throw new UsageError("the points are not in a covered city (" + REGIONS.map((x) => x.id).join(", ") + ")");
   return r;
 }

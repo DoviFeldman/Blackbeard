@@ -122,10 +122,14 @@
       <h3>Settings</h3>
       <label>GraphHopper router URL (empty = built-in routing on your device)<input id="setRouter" placeholder="(built-in)"></label>
       <label>GraphHopper profile<input id="setProfile" placeholder="quiet"></label>
+      <!-- Online search fallback (Photon / Nominatim) is switched off: search is 100% on the device.
+           To re-enable it, set ONLINE_FALLBACK = true in app.js and uncomment these fields
+           (and the "Online search fallback" switches below and in the Privacy dialog).
       <label>Search URL<input id="setSearch" placeholder="https://photon.komoot.io/api"></label>
       <label>Search type
         <select id="setSearchType"><option value="photon">Photon</option><option value="nominatim">Nominatim</option></select>
       </label>
+      -->
       <label>Map source
         <select id="setMapSource">
           <option value="auto">Auto (offline file &gt; server PMTiles &gt; OpenFreeMap)</option>
@@ -134,7 +138,7 @@
         </select>
       </label>
       <label>Server PMTiles URL<input id="setPmtiles" placeholder="tiles/region.pmtiles"></label>
-      <label class="check"><input id="setOnline" type="checkbox"> Online search fallback (Photon) for words not in the city data</label>
+      <!-- <label class="check"><input id="setOnline" type="checkbox"> Online search fallback (Photon) for words not in the city data</label> -->
       <label>Units
         <select id="setUnits"><option value="auto">Auto</option><option value="metric">km</option><option value="imperial">miles</option></select>
       </label>
@@ -185,12 +189,14 @@
       <p><b>Search</b> runs on your device: addresses, streets, ZIP codes and places are looked up in the
         data of your city from OpenStreetMap that this app downloads once (<code>data/&lt;city&gt;-search.gms</code>,
         only for the city you use).</p>
+      <p><b>Searches are never sent anywhere</b>: no search server, no Photon, no Nominatim. What you type and
+        where you are stay on your device, also when a word is not in the city's data.</p>
+      <!-- Optional online fallback (off; see ONLINE_FALLBACK in app.js). When re-enabled, restore this text:
       <p>Only when a <b>word</b> you typed is not in that data, and the switch below is on, the typed words are
         sent to Photon (photon.komoot.io), or to Nominatim (nominatim.openstreetmap.org) if Photon fails and you
-        press Enter. <b>No location is sent</b>, only the words and the fixed map box of the city, which is the same
-        for everyone; the results are sorted by distance on your device. Addresses, house numbers and ZIP codes are
-        <b>never</b> sent online.</p>
+        press Enter. No location is sent, only the words and the fixed map box of the city.</p>
       <label class="check"><input id="privOnline" type="checkbox"> Online search fallback</label>
+      -->
       <p><b>Routing and navigation</b> are computed on your device; nothing is sent.</p>
       <p><b>Share links</b> (places, routes) are made on your device when you tap Share. The place or route is
         in the part of the link after <code>#</code>, which browsers never send to any server; the app sends the
