@@ -38,8 +38,11 @@ function dist(a, b) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// time budget for Photon (minutes): after it, the remaining queries are local only ("n/a")
+const PHOTON_UNTIL = Date.now() + 60000 * +(process.env.PHOTON_BUDGET_MIN || 20);
 async function photon(q, o) {
   if (process.env.NO_PHOTON === "1") return { items: null, ms: 0 };
+  if (Date.now() > PHOTON_UNTIL) return { items: null, ms: 0, error: "time budget used up" };
   const url = "https://photon.komoot.io/api/?limit=15&lang=en&bbox=" + AREA.join(",") +
     "&lat=" + o.lat + "&lon=" + o.lon + "&q=" + encodeURIComponent(q);
   const t0 = Date.now();

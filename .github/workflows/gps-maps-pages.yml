@@ -194,11 +194,13 @@ jobs:
     name: Search benchmark ${{ matrix.region }} (local vs Photon)
     needs: site
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     # informational: a Photon outage must not block the deploy
     continue-on-error: true
     strategy:
       fail-fast: false
+      # Photon is a free public server: a few cities at a time, or it rate-limits the runners
+      max-parallel: 3
       matrix:
         region: ${{ fromJSON(needs.site.outputs.cities) }}
     steps:
