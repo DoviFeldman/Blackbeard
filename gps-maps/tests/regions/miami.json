@@ -17,7 +17,7 @@
   "e2e": {
     "here": [25.7743, -80.1962],
     "fresh": [25.7752, -80.1948],
-    "place": ["Bayfront Park", "^bayfront park$"],
+    "place": ["Wynwood Walls", "^wynwood walls$"],
     "chain": ["Publix", "publix"],
     "addresses": [["Biscayne Blvd", "^Biscayne Boulevard"], ["Collins Ave", "^Collins Avenue"]],
     "landmarks": [["Vizcaya Museum and Gardens", 25.7444, -80.2106, 700], ["Miami International Airport", 25.7959, -80.2870, 2500]],
