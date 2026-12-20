@@ -125,6 +125,8 @@ jobs:
         with:
           path: _site
 
+  # Every city/area on desktop and Android emulation; iPhone (WebKit) and the old engine
+  # (MapLibre 1.15) only for a few, to keep the run short.
   e2e:
     name: Browser test ${{ matrix.region }} ${{ matrix.device }}
     needs: site
@@ -140,6 +142,8 @@ jobs:
           - { region: nj-shore, device: legacy }
           - { region: chicago, device: iphone }
           - { region: nyc, device: legacy }
+          - { region: la-central, device: iphone }
+          - { region: miami, device: legacy }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -312,10 +316,15 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      # the live site: every city/area on Android emulation, desktop and the others for a few
       matrix:
         region: ${{ fromJSON(needs.site.outputs.cities) }}
-        device: [desktop, android]
+        device: [android]
         include:
+          - { region: chicago, device: desktop }
+          - { region: nyc, device: desktop }
+          - { region: nj-shore, device: desktop }
+          - { region: la-central, device: desktop }
           - { region: nj-shore, device: iphone }
           - { region: nj-shore, device: legacy }
     steps:
@@ -345,3 +354,27 @@ jobs:
           name: test-live-${{ matrix.region }}-${{ matrix.device }}
           path: gps-maps/tests/out-live/
           if-no-files-found: warn
+
+  live-apk:
+    name: Verify live APK download link
+    needs: [deploy, live-files]
+    if: needs.deploy.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: The menu's "Download Android app (APK)" link downloads this repository's APK
+        env:
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          apk=$(curl -fsS "$URL" | grep -o 'id="miApk" href="[^"]*"' | sed 's/.*href="//; s/"$//')
+          echo "menu link: $apk"
+          case "$apk" in "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/gps-maps.apk") ;; *) echo "::error::the APK link does not point to this repository's latest release"; exit 1;; esac
+          # the Android workflow publishes the APK; on its very first run it may still be building
+          for i in $(seq 1 50); do
+            code=$(curl -sL -o app.apk -w '%{http_code}' "$apk") && [ "$code" = 200 ] && break
+            echo "APK not there yet (HTTP $code), waiting"; sleep 30
+          done
+          [ "$code" = 200 ] || { echo "::error::$apk: HTTP $code"; exit 1; }
+          unzip -l app.apk | grep -q "assets/index.html" || { echo "::error::the download is not the GPS Maps APK"; exit 1; }
+          echo "APK OK: $(stat -c %s app.apk) bytes, $(unzip -l app.apk | grep -c 'assets/data/.*\.gm[gs]$') city data files"
+          echo "### Android app: $apk ($(( $(stat -c %s app.apk) / 1048576 )) MB)" >> "$GITHUB_STEP_SUMMARY"

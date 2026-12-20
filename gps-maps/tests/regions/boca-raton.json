@@ -1,0 +1,56 @@
+{
+  "about": "Test data for the boca-raton region (Boca Raton and Delray Beach): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Mizner Park -> Delray Beach", [-80.0860, 26.3530], [-80.0730, 26.4610]],
+    ["FAU -> Boynton Beach", [-80.1010, 26.3750], [-80.0670, 26.5250]],
+    ["West Boca -> Deerfield Beach", [-80.2000, 26.3600], [-80.1000, 26.3180]]
+  ],
+  "search": {
+    "from": [-80.0860, 26.3530],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 2 }],
+      ["Publix", "Publix", { "addr": false }]
+    ]
+  },
+  "e2e": {
+    "here": [26.3530, -80.0860],
+    "fresh": [26.3545, -80.0845],
+    "place": ["Gumbo Limbo Nature Center", "gumbo limbo"],
+    "chain": ["Publix", "publix"],
+    "addresses": [["Palmetto Park Rd", "Palmetto Park Road"], ["Glades Rd", "Glades Road"]],
+    "landmarks": [["Florida Atlantic University", 26.3750, -80.1010, 1300], ["Town Center at Boca Raton", 26.3640, -80.1330, 700]],
+    "farRoute": "26.3530,-80.0860;26.4610,-80.0730;quiet",
+    "switchTo": "fort-lauderdale"
+  },
+  "benchmark": {
+    "positions": {
+      "mizner": [26.3530, -80.0860, "Mizner Park"],
+      "delray": [26.4610, -80.0730, "Delray Beach"],
+      "westboca": [26.3600, -80.2000, "West Boca"]
+    },
+    "addressFrom": "mizner",
+    "placeFrom": "mizner",
+    "addresses": [
+      ["1801 N Ocean Blvd", "ocean", 1801], ["6000 Glades Rd", "glades", 6000], ["777 Glades Rd", "glades", 777],
+      ["327 Plaza Real", "plaza", 327], ["501 E Camino Real", "camino", 501]
+    ],
+    "chains": [
+      ["Publix", "mizner", "publix"], ["Publix", "westboca", "publix"], ["Starbucks", "mizner", "starbucks"],
+      ["CVS", "delray", "cvs"], ["Walgreens", "westboca", "walgreens"], ["Target", "mizner", "target"],
+      ["Whole Foods", "mizner", "whole foods"], ["Trader Joe's", "mizner", "trader joe"], ["McDonald's", "delray", "mcdonald"],
+      ["Dunkin", "westboca", "dunkin"]
+    ],
+    "places": [
+      ["Gumbo Limbo Nature Center", 26.3667, -80.0705, 400], ["Mizner Park", 26.3530, -80.0860, 400],
+      ["Florida Atlantic University", 26.3750, -80.1010, 1300], ["Town Center at Boca Raton", 26.3640, -80.1330, 700],
+      ["Spanish River Park", 26.3860, -80.0690, 700], ["Morikami Museum and Japanese Gardens", 26.4270, -80.1470, 700],
+      ["Boca Raton Airport", 26.3785, -80.1077, 1300], ["Red Reef Park", 26.3610, -80.0700, 600],
+      ["gumbo limbo", 26.3667, -80.0705, 400]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[26.3530, -80.0860], [26.3500, -80.0800], [26.3500, -80.0730]], "mode": "quiet", "far": [26.3700, -80.1100] },
+    "offroad": [[26.3500, -80.0600], [26.3500, -80.0450]]
+  }
+}

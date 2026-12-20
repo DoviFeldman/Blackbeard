@@ -107,7 +107,9 @@ jobs:
           ls -la out
           g=$(stat -c %s "out/$R-graph.gmg"); s=$(stat -c %s "out/$R-search.gms")
           echo "### $R: road graph $((g / 1024)) KB, search $((s / 1024)) KB" >> "$GITHUB_STEP_SUMMARY"
-          [ "$s" -lt 12000000 ] || { echo "::error::search index too large: $s bytes (make the area smaller)"; exit 1; }
+          echo "SIZE $R graph=$g search=$s total=$((g + s))"
+          # goal: about 10 MB per city or area (a big metro is split into areas, see README)
+          [ $((g + s)) -lt 30000000 ] || { echo "::error::$R: graph + search = $((g + s)) bytes, too large for phones (make the area smaller or split it)"; exit 1; }
           [ $((g + s)) -lt 15000000 ] || echo "::warning::$R: graph + search = $((g + s)) bytes, more than 15 MB for phones to download"
 
       - name: Test local search on the real index

@@ -1,0 +1,55 @@
+{
+  "about": "Test data for the tucson region (Tucson): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Downtown -> Tucson Mall", [-110.9700, 32.2217], [-110.9740, 32.2870]],
+    ["University -> Reid Park", [-110.9501, 32.2319], [-110.9210, 32.2100]],
+    ["Airport -> Catalina Foothills", [-110.9410, 32.1180], [-110.9300, 32.3150]]
+  ],
+  "search": {
+    "from": [-110.9700, 32.2217],
+    "checks": [
+      ["Walgreens", "Walgreens", { "minN": 2 }],
+      ["Circle K", "Circle K"]
+    ]
+  },
+  "e2e": {
+    "here": [32.2217, -110.9700],
+    "fresh": [32.2230, -110.9680],
+    "place": ["University of Arizona", "university of arizona"],
+    "chain": ["Walgreens", "walgreens"],
+    "addresses": [["Speedway Blvd", "Speedway Boulevard"], ["Congress St", "Congress Street"]],
+    "landmarks": [["Tucson International Airport", 32.1161, -110.9410, 2500], ["Reid Park Zoo", 32.2100, -110.9210, 600]],
+    "farRoute": "32.2217,-110.9700;32.2870,-110.9740;quiet",
+    "switchTo": "phoenix"
+  },
+  "benchmark": {
+    "positions": {
+      "downtown": [32.2217, -110.9700, "Downtown"],
+      "uofa": [32.2319, -110.9501, "University"],
+      "east": [32.2200, -110.8400, "East Tucson"]
+    },
+    "addressFrom": "downtown",
+    "placeFrom": "downtown",
+    "addresses": [
+      ["260 S Church Ave", "church", 260], ["6000 E Valencia Rd", "valencia", 6000], ["4500 N Oracle Rd", "oracle", 4500],
+      ["311 E Congress St", "congress", 311], ["3400 E Zoo Ct", "zoo", 3400], ["1950 W San Xavier Rd", "san xavier", 1950]
+    ],
+    "chains": [
+      ["Walgreens", "downtown", "walgreens"], ["Walgreens", "east", "walgreens"], ["Safeway", "uofa", "safeway"],
+      ["Fry's", "east", "fry"], ["Circle K", "downtown", "circle k"], ["Starbucks", "uofa", "starbucks"],
+      ["McDonald's", "east", "mcdonald"], ["CVS", "uofa", "cvs"], ["Target", "east", "target"],
+      ["Walmart", "east", "walmart"]
+    ],
+    "places": [
+      ["University of Arizona", 32.2319, -110.9501, 1200], ["Reid Park Zoo", 32.2100, -110.9210, 600],
+      ["Tucson International Airport", 32.1161, -110.9410, 2500], ["Pima Air & Space Museum", 32.1390, -110.8680, 900],
+      ["Tucson Mall", 32.2880, -110.9750, 700], ["Hotel Congress", 32.2223, -110.9670, 250],
+      ["Davis-Monthan Air Force Base", 32.1665, -110.8830, 4000], ["Arizona Stadium", 32.2290, -110.9490, 500],
+      ["Mission San Xavier del Bac", 32.1070, -111.0080, 600], ["univ of arizona", 32.2319, -110.9501, 1200]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[32.2217, -110.9700], [32.2250, -110.9600], [32.2320, -110.9510]], "mode": "quiet", "far": [32.2450, -110.9900] }
+  }
+}

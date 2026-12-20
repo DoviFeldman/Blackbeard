@@ -39,7 +39,7 @@ for (const [label, from, dest] of pairs) {
         `${r.points.coordinates.length} pts, ${r.instructions.length} instr (${turns} turns), ` +
         `settled ${r.stats.settled} in ${r.stats.ms} ms`);
       r.instructions.forEach((i) => console.log(`   ${i.text}  [${Math.round(i.distance)} m]`));
-      const straight = Math.hypot((to[0] - from[0]) * 83000, (to[1] - from[1]) * 111000);
+      const straight = Math.hypot((to[0] - from[0]) * 111000 * Math.cos((to[1] + from[1]) / 2 * Math.PI / 180), (to[1] - from[1]) * 111000);
       if (!(r.distance > straight * 0.9 && r.distance < straight * 3)) { console.error("  distance not plausible vs straight line", straight); fail++; }
       const sum = r.instructions.reduce((a, i) => a + i.distance, 0);
       if (Math.abs(sum - r.distance) > 1) { console.error("  instruction distances do not add up", sum, r.distance); fail++; }

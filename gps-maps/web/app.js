@@ -224,11 +224,52 @@
     if (!(lon >= b[0] - m && lon <= b[2] + m && lat >= b[1] - m && lat <= b[3] + m)) return false;
     return m > 0 || !r.polygon || pointInPolygon(lon, lat, r.polygon);
   }
-  function regionAt(lon, lat) {
-    for (let i = 0; i < Regions.list.length; i++) if (inRegion(Regions.list[i], lon, lat)) return Regions.list[i];
-    return null;
+  // How far (km) a point is inside a region's box. Big metros are split into areas whose
+  // boxes overlap by a few km; in an overlap the area the point is deepest inside wins.
+  function depthKm(r, lon, lat) {
+    const b = r.bbox, k = Math.cos(lat * Math.PI / 180);
+    return Math.min((lon - b[0]) * k, (b[2] - lon) * k, lat - b[1], b[3] - lat) * 111.2;
   }
-  function regionNames() { return Regions.list.map((r) => r.name).join(", "); }
+  function regionAt(lon, lat) {
+    let best = null, bd = -Infinity;
+    Regions.list.forEach((r) => {
+      if (!inRegion(r, lon, lat)) return;
+      const d = depthKm(r, lon, lat);
+      if (d > bd) { bd = d; best = r; }
+    });
+    return best;
+  }
+  // The area for a trip (lon/lat pairs): one that holds both ends (the active one if it does,
+  // else the one both ends are deepest inside). {reg, split: [A, B]} when the ends are in two
+  // areas that do not overlap there: directions work inside one area's road graph at a time.
+  function regionForTrip(a, b) {
+    const both = Regions.list.filter((r) => inRegion(r, a[0], a[1]) && inRegion(r, b[0], b[1]));
+    if (both.length) {
+      if (Regions.active && both.indexOf(Regions.active) >= 0) return { reg: Regions.active };
+      const score = (r) => Math.min(depthKm(r, a[0], a[1]), depthKm(r, b[0], b[1]));
+      both.sort((x, y) => score(y) - score(x));
+      return { reg: both[0] };
+    }
+    const ra = regionAt(a[0], a[1]), rb = regionAt(b[0], b[1]);
+    return { reg: ra || rb, split: ra && rb ? [ra, rb] : null };
+  }
+  function splitTripText(sp) {
+    return "This trip starts in " + sp[0].name + " and ends in " + sp[1].name + ". Directions work inside one area at a time " +
+      "(neighbouring areas overlap by a few km, so trips across the edge work). Pick a destination in " + sp[0].name +
+      ", or choose " + sp[1].name + " in menu \u2630 \u203a City and route from a point there.";
+  }
+  // "Chicago, ..., Los Angeles area (5 areas), ...": a split metro is named once
+  function regionNames() {
+    const out = [], groups = {};
+    Regions.list.forEach((r) => {
+      if (!r.group) { out.push(r.name); return; }
+      if (groups[r.group]) { groups[r.group].n++; return; }
+      groups[r.group] = { n: 1, i: out.length };
+      out.push(r.group);
+    });
+    Object.keys(groups).forEach((g) => { if (groups[g].n > 1) out[groups[g].i] = g + " (" + groups[g].n + " areas)"; });
+    return out.join(", ");
+  }
   function availableText() { return "Search and directions are available in: " + regionNames() + "."; }
   function regionName() { return Regions.active ? Regions.active.name : "this area"; }
   // automatic: the region of your position (also the last known one); before any position,
@@ -1170,9 +1211,10 @@
     }
     async function route(from, to, mode) {
       await regionsReady();
-      // the city of the start (or of the destination), else the active one
-      const reg = regionAt(from[0], from[1]) || regionAt(to[0], to[1]);
+      // the city (area) that holds both ends: the active one if it does
+      const trip = regionForTrip(from, to), reg = trip.reg;
       if (!reg) throw new Error("Not in a covered city. " + availableText());
+      if (trip.split) throw new Error(splitTripText(trip.split));
       await load(reg);
       try {
         if (worker) {
@@ -1188,7 +1230,7 @@
     // turn list, times and analysis for a given line (the route of a route link)
     async function describe(coords, mode, reg, opts) {
       await regionsReady();
-      reg = reg || regionAt(coords[0][0], coords[0][1]) || regionAt(coords[coords.length - 1][0], coords[coords.length - 1][1]);
+      reg = reg || regionForTrip(coords[0], coords[coords.length - 1]).reg;
       if (!reg) throw new Error("Not in a covered city. " + availableText());
       await load(reg);
       if (worker) {
@@ -1728,7 +1770,7 @@
     const sh = path.shared;
     if (sh && sh.url) return Promise.resolve(sh.url);
     const c = path.points.coordinates;
-    const reg = regionAt(c[0][0], c[0][1]);
+    const reg = regionForTrip(c[0], c[c.length - 1]).reg;
     const from = routeFrom && !routeFrom.mine ? routeFrom.name : "Start";
     return RouteLink.buildRouteUrl(shareBase(), {
       mode: routeMode, region: reg ? reg.id : null, coords: c,
@@ -1787,7 +1829,7 @@
   async function openSharedRoute(sh) {
     await regionsReady();
     const c = sh.coords;
-    const reg = (sh.region && regionById(sh.region)) || regionAt(c[0][0], c[0][1]) || regionAt(c[c.length - 1][0], c[c.length - 1][1]);
+    const reg = (sh.region && regionById(sh.region)) || regionForTrip(c[0], c[c.length - 1]).reg;
     shared = sh;
     showLinkPanel(sh);
     const my = ++routeSeq;
@@ -1960,11 +2002,21 @@
       const here = myLoc ? regionAt(myLoc.lon, myLoc.lat) : null;
       const box = $("regionList");
       box.innerHTML = "";
+      // nearest first (from your position, else the map): the areas next to you come right
+      // after yours, so a neighbouring area of a split metro is one tap away
+      const c = map ? map.getCenter() : { lng: CFG.center[0], lat: CFG.center[1] };
+      const ref = myLoc ? [myLoc.lon, myLoc.lat] : [c.lng, c.lat];
+      const away = (r) => {
+        const b = r.bbox, k = Math.cos(ref[1] * Math.PI / 180);
+        return Math.hypot(Math.max(b[0] - ref[0], 0, ref[0] - b[2]) * k, Math.max(b[1] - ref[1], 0, ref[1] - b[3])) * 111.2;
+      };
+      const list = Regions.list.map((r) => ({ r, km: away(r) })).sort((x, y) => x.km - y.km);
       const opts = [{ id: "", name: "Automatic", sub: "From your location" + (myLoc ? ": " + (here ? here.name : "outside the covered cities") : "") }]
-        .concat(Regions.list.map((r) => {
-          const sz = Regions.sizes[r.id] || {};
+        .concat(list.map((o) => {
+          const r = o.r, sz = Regions.sizes[r.id] || {};
           const size = sz.searchBytes || sz.graphBytes ? "Search " + mb(sz.searchBytes) + ", directions " + mb(sz.graphBytes) : "";
-          return { id: r.id, name: r.name, sub: [r.description || "", size, here === r ? "You are here" : ""].filter(Boolean).join(" \u00b7 ") };
+          const near = here === r ? "You are here" : (!myLoc ? "" : (o.km < 0.01 ? "Also covers your position" : (o.km < 60 ? "Next to you, " + fmtDist(o.km * 1000) + " away" : "")));
+          return { id: r.id, name: r.name, sub: [near, r.group || "", r.description || "", size].filter(Boolean).join(" \u00b7 ") };
         }));
       opts.forEach((o) => {
         const b = document.createElement("button");
@@ -2042,6 +2094,11 @@
       sharePlace("location", myLoc.lat, myLoc.lon, "Shared location");
     };
     $("miInstall").onclick = installApp;
+    $("miApk").addEventListener("click", () => {
+      closeDrawer();
+      console.log("GPSMAPS apk download " + $("miApk").href);
+      toast("Downloading the Android app (APK). Open it when done; Android asks once to allow installing apps from your browser.", 8000);
+    });
     $("miPrivacy").onclick = () => { closeDrawer(); $("privOnline").checked = onlineAllowed(); $("privacyDlg").classList.remove("hidden"); };
     $("privClose").onclick = () => { setOnlineAllowed($("privOnline").checked); $("privacyDlg").classList.add("hidden"); };
     $("privOnline").onchange = () => setOnlineAllowed($("privOnline").checked);
@@ -2068,6 +2125,9 @@
     return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   }
   function updateInstallItem() { $("miInstall").classList.toggle("hidden", !!Native || isStandalone()); }
+  // "Download Android app (APK)": Android browsers only, never inside the app itself
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  function updateApkItem() { $("miApk").classList.toggle("hidden", !!Native || !isAndroid); }
   function installApp() {
     closeDrawer();
     const bip = window.__gpsmapsInstallPrompt; // beforeinstallprompt, captured early by boot.js
@@ -2121,6 +2181,7 @@
 
   wire();
   updateInstallItem();
+  updateApkItem();
   registerSW();
   regionsReady();
   init().then(startGeolocation).catch((e) => { console.error(e); toast("Map failed to start: " + e.message, 8000); });

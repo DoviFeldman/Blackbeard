@@ -622,6 +622,17 @@ function pickDevice(names) {
     const srcLink = await evalq(() => { const a = document.getElementById("miSource"); return a ? { href: a.href, target: a.target, vis: a.offsetHeight > 0 } : null; });
     check("menu has the source-code download link", !!srcLink && srcLink.vis && srcLink.target === "_blank" &&
       srcLink.href === "https://anonymous.4open.science/r/No-Account-No-App-No-Tracking-Maps-1CF7/", JSON.stringify(srcLink));
+    // Android: "Download Android app (APK)" right under the install item, linking to this repository's
+    // latest release APK (the live-site job downloads that URL); hidden on other systems
+    const apk = await evalq(() => {
+      const a = document.getElementById("miApk");
+      return a ? { href: a.href, vis: a.offsetHeight > 0, text: a.textContent, android: /Android/i.test(navigator.userAgent),
+        afterInstall: !!(a.previousElementSibling && a.previousElementSibling.id === "miInstall") } : null;
+    });
+    check("APK download item " + (apk && apk.android ? "shown on Android" : "hidden (not Android)") + ", links to the latest release APK",
+      !!apk && apk.vis === apk.android && apk.afterInstall && /Download Android app \(APK\)/.test(apk.text) &&
+      /^https:\/\/github\.com\/DoviFeldman\/(Blackbeard|No-Account-No-App-No-Tracking-Maps)\/releases\/latest\/download\/gps-maps\.apk$/.test(apk.href), JSON.stringify(apk));
+    if (apk && apk.android) await shot("13b-menu-apk.png", true);
     await page.click("#miPrivacy");
     await page.waitForSelector("#privacyDlg:not(.hidden)");
     const privTxt = await page.textContent("#privacyDlg");
@@ -787,7 +798,7 @@ function pickDevice(names) {
       const st3 = await p3.evaluate(() => window.gpsMaps.getState());
       await p3.screenshot({ path: path.join(OUT, "17-outside-message.png") });
       check("outside all cities: no city, message lists where search and directions work",
-        st3.region === null && /Search and directions are available in:/.test(toastTxt) && REGIONS.every((r) => toastTxt.indexOf(r.name) >= 0), toastTxt);
+        st3.region === null && /Search and directions are available in:/.test(toastTxt) && REGIONS.every((r) => toastTxt.indexOf(r.group || r.name) >= 0), toastTxt);
       await p3.click("#searchInput");
       await p3.fill("#searchInput", "Starbucks");
       await p3.waitForSelector("#searchResults li.r-region", { timeout: 10000 });

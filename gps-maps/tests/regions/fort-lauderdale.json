@@ -1,0 +1,56 @@
+{
+  "about": "Test data for the fort-lauderdale region (Broward): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Las Olas -> Pompano Beach", [-80.1440, 26.1190], [-80.1000, 26.2350]],
+    ["Hollywood -> Plantation", [-80.1495, 26.0112], [-80.2330, 26.1276]],
+    ["Coral Springs -> Fort Lauderdale Beach", [-80.2706, 26.2712], [-80.1040, 26.1200]]
+  ],
+  "search": {
+    "from": [-80.1440, 26.1190],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 2 }],
+      ["Publix", "Publix", { "addr": false }]
+    ]
+  },
+  "e2e": {
+    "here": [26.1190, -80.1440],
+    "fresh": [26.1205, -80.1420],
+    "place": ["Hugh Taylor Birch State Park", "hugh taylor birch"],
+    "chain": ["Publix", "publix"],
+    "addresses": [["Las Olas Blvd", "Las Olas Boulevard"], ["Sunrise Blvd", "Sunrise Boulevard"]],
+    "landmarks": [["Fort Lauderdale-Hollywood International Airport", 26.0726, -80.1527, 2500], ["Bonnet House", 26.1366, -80.1050, 500]],
+    "farRoute": "26.1190,-80.1440;26.0120,-80.1190;quiet",
+    "switchTo": "miami"
+  },
+  "benchmark": {
+    "positions": {
+      "downtown": [26.1190, -80.1440, "Las Olas"],
+      "hollywood": [26.0112, -80.1495, "Hollywood"],
+      "pompano": [26.2379, -80.1248, "Pompano Beach"]
+    },
+    "addressFrom": "downtown",
+    "placeFrom": "downtown",
+    "addresses": [
+      ["401 E Las Olas Blvd", "las olas", 401], ["900 N Birch Rd", "birch", 900], ["3109 E Sunrise Blvd", "sunrise", 3109],
+      ["1 W Broward Blvd", "broward", 1], ["401 SW 2nd St", "2nd", 401], ["201 SW 5th Ave", "5th", 201]
+    ],
+    "chains": [
+      ["Publix", "downtown", "publix"], ["Publix", "pompano", "publix"], ["Starbucks", "downtown", "starbucks"],
+      ["CVS", "hollywood", "cvs"], ["Walgreens", "downtown", "walgreens"], ["McDonald's", "pompano", "mcdonald"],
+      ["Wawa", "hollywood", "wawa"], ["Dunkin", "downtown", "dunkin"], ["Target", "pompano", "target"],
+      ["Whole Foods", "downtown", "whole foods"]
+    ],
+    "places": [
+      ["Hugh Taylor Birch State Park", 26.1450, -80.1050, 800], ["Bonnet House", 26.1366, -80.1050, 500],
+      ["Fort Lauderdale-Hollywood International Airport", 26.0726, -80.1527, 2500], ["Museum of Discovery and Science", 26.1210, -80.1480, 300],
+      ["Broward Center for the Performing Arts", 26.1196, -80.1505, 300], ["Port Everglades", 26.0920, -80.1210, 2500],
+      ["Nova Southeastern University", 26.0790, -80.2420, 1200], ["Hollywood Beach", 26.0170, -80.1170, 2000],
+      ["hugh taylor birch park", 26.1450, -80.1050, 800]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[26.1190, -80.1440], [26.1200, -80.1300], [26.1220, -80.1150]], "mode": "quiet", "far": [26.1400, -80.1600] },
+    "offroad": [[26.1000, -80.0950], [26.1000, -80.0750]]
+  }
+}

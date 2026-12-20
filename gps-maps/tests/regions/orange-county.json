@@ -1,0 +1,58 @@
+{
+  "about": "Test data for the orange-county region (Orange County): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Anaheim -> Huntington Beach", [-117.9145, 33.8353], [-118.0000, 33.6600]],
+    ["Irvine -> Santa Ana", [-117.8265, 33.6846], [-117.8670, 33.7490]],
+    ["Fullerton -> Costa Mesa", [-117.9243, 33.8704], [-117.8820, 33.6900]]
+  ],
+  "search": {
+    "from": [-117.9145, 33.8353],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 2 }],
+      ["Ralphs", "Ralphs"]
+    ]
+  },
+  "e2e": {
+    "here": [33.8353, -117.9145],
+    "fresh": [33.8365, -117.9125],
+    "place": ["Disneyland Park", "disneyland"],
+    "chain": ["Starbucks", "starbucks"],
+    "addresses": [["Harbor Blvd", "Harbor Boulevard"], ["Katella Ave", "Katella Avenue"]],
+    "landmarks": [["Angel Stadium", 33.8003, -117.8827, 600], ["John Wayne Airport", 33.6762, -117.8675, 2000]],
+    "farRoute": "33.8353,-117.9145;33.6600,-118.0000;quiet",
+    "switchTo": "la-south"
+  },
+  "benchmark": {
+    "positions": {
+      "anaheim": [33.8353, -117.9145, "Anaheim"],
+      "irvine": [33.6846, -117.8265, "Irvine"],
+      "hb": [33.6600, -117.9990, "Huntington Beach"],
+      "santaana": [33.7490, -117.8670, "Santa Ana"]
+    },
+    "addressFrom": "anaheim",
+    "placeFrom": "anaheim",
+    "addresses": [
+      ["1313 Disneyland Dr", "disneyland", 1313], ["2000 E Gene Autry Way", "gene autry", 2000], ["3333 Bristol St", "bristol", 3333],
+      ["18601 Airport Way", "airport", 18601], ["2695 E Katella Ave", "katella", 2695], ["800 W Katella Ave", "katella", 800]
+    ],
+    "chains": [
+      ["Starbucks", "anaheim", "starbucks"], ["Starbucks", "irvine", "starbucks"], ["Ralphs", "hb", "ralphs"],
+      ["Trader Joe's", "irvine", "trader joe"], ["Vons", "hb", "vons"], ["Albertsons", "santaana", "albertsons"],
+      ["CVS", "anaheim", "cvs"], ["Target", "santaana", "target"], ["In-N-Out", "irvine", "in-n-out"],
+      ["McDonald's", "anaheim", "mcdonald"], ["Costco", "irvine", "costco"]
+    ],
+    "places": [
+      ["Disneyland Park", 33.8121, -117.9190, 800], ["Angel Stadium", 33.8003, -117.8827, 600],
+      ["Honda Center", 33.8078, -117.8765, 400], ["South Coast Plaza", 33.6908, -117.8890, 700],
+      ["John Wayne Airport", 33.6762, -117.8675, 2000], ["Huntington Beach Pier", 33.6556, -117.9997, 500],
+      ["Knott's Berry Farm", 33.8443, -117.9986, 800], ["University of California, Irvine", 33.6405, -117.8443, 1500],
+      ["Irvine Spectrum Center", 33.6503, -117.7430, 700], ["Bowers Museum", 33.7631, -117.8700, 300],
+      ["Fashion Island", 33.6160, -117.8750, 700], ["disneyland", 33.8121, -117.9190, 800]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[33.8353, -117.9145], [33.8250, -117.9145], [33.8170, -117.9145]], "mode": "quiet", "far": [33.8500, -117.9400] },
+    "offroad": [[33.6400, -118.0100], [33.6200, -118.0300]]
+  }
+}

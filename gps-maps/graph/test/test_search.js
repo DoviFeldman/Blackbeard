@@ -32,6 +32,16 @@ for (const [q, re, o] of fx.checks) {
   const opts = o ? Object.assign({}, o, o.sub ? { sub: new RegExp(o.sub) } : {}) : undefined;
   t(q, new RegExp(re), opts);
 }
+// Informational (never fails): what the index answers for the browser test's and the
+// benchmark's queries, to write and check tests/regions/REGION.json
+const all = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "tests", "regions", region + ".json"), "utf8"));
+const probes = [].concat((all.e2e && [all.e2e.place[0], all.e2e.chain[0]]) || [], ((all.e2e && all.e2e.addresses) || []).map((x) => x[0]),
+  ((all.e2e && all.e2e.landmarks) || []).map((x) => x[0]), ((all.benchmark && all.benchmark.places) || []).map((x) => x[0]),
+  ((all.benchmark && all.benchmark.addresses) || []).map((x) => x[0]), all.probe || []);
+for (const q of Array.from(new Set(probes))) {
+  const r = S.search(q, here);
+  console.log("PROBE " + JSON.stringify(q) + ": " + r.items.slice(0, 4).map((x) => x.name + " [" + x.sub + "] " + (x.lat != null ? x.lat.toFixed(5) + "," + x.lon.toFixed(5) : "") + " " + Math.round(x.dist) + "m").join(" | "));
+}
 const none = S.search("99999 Nowhere Blvd", here);
 console.log((none.items.length === 0 && none.addressLike ? "PASS" : "FAIL") + " unknown address -> no results, addressLike: " + JSON.stringify(none).slice(0, 120));
 if (!(none.items.length === 0 && none.addressLike)) fail++;

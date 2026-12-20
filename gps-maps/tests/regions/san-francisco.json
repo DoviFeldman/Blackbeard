@@ -1,0 +1,62 @@
+{
+  "about": "Test data for the san-francisco region (San Francisco, Oakland and Berkeley): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Union Square -> Golden Gate Park", [-122.4075, 37.7880], [-122.4670, 37.7700]],
+    ["Mission -> Fisherman's Wharf", [-122.4194, 37.7599], [-122.4177, 37.8080]],
+    ["Downtown Oakland -> Berkeley", [-122.2711, 37.8044], [-122.2585, 37.8700]]
+  ],
+  "search": {
+    "from": [-122.4075, 37.7880],
+    "checks": [
+      ["Walgreens", "Walgreens", { "minN": 2 }],
+      ["Safeway", "Safeway"]
+    ]
+  },
+  "e2e": {
+    "here": [37.7880, -122.4075],
+    "fresh": [37.7893, -122.4058],
+    "place": ["Coit Tower", "coit tower"],
+    "chain": ["Walgreens", "walgreens"],
+    "addresses": [["Market St", "Market Street"], ["Valencia St", "Valencia Street"]],
+    "landmarks": [["Golden Gate Park", 37.7694, -122.4862, 2500], ["Ferry Building", 37.7955, -122.3937, 300]],
+    "farRoute": "37.7880,-122.4075;37.7700,-122.4670;quiet",
+    "switchTo": "portland"
+  },
+  "benchmark": {
+    "positions": {
+      "unionsq": [37.7880, -122.4075, "Union Square"],
+      "mission": [37.7599, -122.4194, "Mission"],
+      "richmond": [37.7800, -122.4800, "Richmond District"],
+      "oakland": [37.8044, -122.2711, "Downtown Oakland"]
+    },
+    "addressFrom": "unionsq",
+    "placeFrom": "unionsq",
+    "addresses": [
+      ["151 3rd St", "3rd", 151], ["24 Willie Mays Plaza", "willie mays", 24], ["1 Telegraph Hill Blvd", "telegraph", 1],
+      ["50 Hagiwara Tea Garden Dr", "hagiwara", 50], ["3601 Lyon St", "lyon", 3601], ["600 Montgomery St", "montgomery", 600],
+      ["1 Dr Carlton B Goodlett Pl", "goodlett", 1], ["2130 Fulton St", "fulton", 2130], ["1 Market St", "market", 1],
+      ["800 Market St", "market", 800], ["1 Frank H Ogawa Plaza", "ogawa", 1], ["151 third street san francisco", "3rd", 151]
+    ],
+    "chains": [
+      ["Walgreens", "unionsq", "walgreens"], ["Walgreens", "richmond", "walgreens"], ["Safeway", "mission", "safeway"],
+      ["Safeway", "oakland", "safeway"], ["Starbucks", "unionsq", "starbucks"], ["CVS", "unionsq", "cvs"],
+      ["Trader Joe's", "mission", "trader joe"], ["Whole Foods", "richmond", "whole foods"], ["Peet's Coffee", "oakland", "peet"],
+      ["McDonald's", "mission", "mcdonald"], ["Target", "unionsq", "target"], ["Philz Coffee", "mission", "philz"]
+    ],
+    "places": [
+      ["Coit Tower", 37.8024, -122.4058, 300], ["Ferry Building", 37.7955, -122.3937, 300],
+      ["Golden Gate Park", 37.7694, -122.4862, 2500], ["Oracle Park", 37.7786, -122.3893, 400],
+      ["Palace of Fine Arts", 37.8029, -122.4484, 400], ["Pier 39", 37.8087, -122.4098, 400],
+      ["Twin Peaks", 37.7544, -122.4477, 900], ["Mission Dolores Park", 37.7596, -122.4269, 400],
+      ["Salesforce Tower", 37.7897, -122.3972, 300], ["Chase Center", 37.7680, -122.3877, 400],
+      ["University of California, Berkeley", 37.8719, -122.2585, 1300], ["Lake Merritt", 37.8030, -122.2580, 1300],
+      ["San Francisco City Hall", 37.7793, -122.4193, 300], ["Fishermans Wharf", 37.8080, -122.4177, 900],
+      ["coit towr", 37.8024, -122.4058, 300]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[37.7880, -122.4075], [37.7940, -122.4075], [37.7990, -122.4075]], "mode": "quiet", "far": [37.7800, -122.4300] },
+    "offroad": [[37.8150, -122.4300], [37.8150, -122.4500]]
+  }
+}

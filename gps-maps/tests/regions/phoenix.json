@@ -1,0 +1,58 @@
+{
+  "about": "Test data for the phoenix region (Phoenix, Glendale and Peoria): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Downtown -> Camelback & Central", [-112.0740, 33.4484], [-112.0739, 33.5091]],
+    ["Glendale -> Downtown", [-112.1860, 33.5387], [-112.0740, 33.4484]],
+    ["Peoria -> North Phoenix", [-112.2380, 33.5806], [-112.0740, 33.6400]]
+  ],
+  "search": {
+    "from": [-112.0740, 33.4484],
+    "checks": [
+      ["Circle K", "Circle K", { "minN": 2 }],
+      ["Walgreens", "Walgreens"]
+    ]
+  },
+  "e2e": {
+    "here": [33.4484, -112.0740],
+    "fresh": [33.4500, -112.0720],
+    "place": ["Phoenix Art Museum", "phoenix art museum"],
+    "chain": ["Circle K", "circle k"],
+    "addresses": [["Central Ave", "Central Avenue"], ["Camelback Rd", "Camelback Road"]],
+    "landmarks": [["Phoenix Sky Harbor International Airport", 33.4352, -112.0101, 2500], ["Chase Field", 33.4455, -112.0667, 500]],
+    "farRoute": "33.4484,-112.0740;33.5091,-112.0739;quiet",
+    "switchTo": "phoenix-east"
+  },
+  "benchmark": {
+    "positions": {
+      "downtown": [33.4484, -112.0740, "Downtown"],
+      "glendale": [33.5387, -112.1860, "Glendale"],
+      "ahwatukee": [33.3400, -111.9800, "Ahwatukee"],
+      "north": [33.6400, -112.0740, "North Phoenix"]
+    },
+    "addressFrom": "downtown",
+    "placeFrom": "downtown",
+    "addresses": [
+      ["1625 N Central Ave", "central", 1625], ["201 E Jefferson St", "jefferson", 201], ["401 E Jefferson St", "jefferson", 401],
+      ["2301 N Central Ave", "central", 2301], ["455 N 3rd St", "3rd", 455], ["200 W Washington St", "washington", 200],
+      ["1700 W Washington St", "washington", 1700]
+    ],
+    "chains": [
+      ["Circle K", "downtown", "circle k"], ["Circle K", "glendale", "circle k"], ["Walgreens", "north", "walgreens"],
+      ["Walgreens", "downtown", "walgreens"], ["CVS", "north", "cvs"], ["Fry's", "glendale", "fry"],
+      ["Safeway", "north", "safeway"], ["Starbucks", "downtown", "starbucks"], ["McDonald's", "ahwatukee", "mcdonald"],
+      ["Target", "north", "target"], ["QuikTrip", "glendale", "quiktrip"]
+    ],
+    "places": [
+      ["Phoenix Art Museum", 33.4672, -112.0730, 300], ["Heard Museum", 33.4725, -112.0723, 300],
+      ["Chase Field", 33.4455, -112.0667, 500], ["Footprint Center", 33.4457, -112.0712, 300],
+      ["Phoenix Sky Harbor International Airport", 33.4352, -112.0101, 2500], ["State Farm Stadium", 33.5276, -112.2626, 600],
+      ["Arizona State Capitol", 33.4481, -112.0970, 400], ["Encanto Park", 33.4740, -112.0890, 600],
+      ["Camelback Mountain", 33.5151, -111.9619, 1500], ["Piestewa Peak", 33.5465, -112.0219, 1500],
+      ["phoenix art musuem", 33.4672, -112.0730, 300]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[33.4484, -112.0740], [33.4560, -112.0740], [33.4672, -112.0730]], "mode": "quiet", "far": [33.4600, -112.1000] }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "about": "Test data for the miami region (Miami-Dade): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Brickell -> South Beach", [-80.1937, 25.7617], [-80.1310, 25.7810]],
+    ["Coral Gables -> Wynwood", [-80.2684, 25.7215], [-80.1990, 25.8010]],
+    ["Little Havana -> Aventura", [-80.2190, 25.7660], [-80.1430, 25.9560]]
+  ],
+  "search": {
+    "from": [-80.1918, 25.7617],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 2 }],
+      ["Publix", "Publix", { "addr": false }]
+    ]
+  },
+  "e2e": {
+    "here": [25.7617, -80.1918],
+    "fresh": [25.7633, -80.1900],
+    "place": ["Bayfront Park", "^bayfront park$"],
+    "chain": ["Publix", "publix"],
+    "addresses": [["Biscayne Blvd", "^Biscayne Boulevard"], ["Collins Ave", "^Collins Avenue"]],
+    "landmarks": [["Vizcaya Museum and Gardens", 25.7444, -80.2106, 700], ["Miami International Airport", 25.7959, -80.2870, 2500]],
+    "farRoute": "25.7617,-80.1918;25.7810,-80.1310;quiet",
+    "switchTo": "fort-lauderdale"
+  },
+  "benchmark": {
+    "positions": {
+      "brickell": [25.7617, -80.1918, "Brickell"],
+      "sobe": [25.7810, -80.1340, "South Beach"],
+      "gables": [25.7215, -80.2684, "Coral Gables"],
+      "wynwood": [25.8010, -80.1990, "Wynwood"]
+    },
+    "addressFrom": "brickell",
+    "placeFrom": "brickell",
+    "addresses": [
+      ["1111 Lincoln Rd", "lincoln", 1111], ["1601 Collins Ave", "collins", 1601], ["3251 S Miami Ave", "miami", 3251],
+      ["601 Biscayne Blvd", "biscayne", 601], ["1300 Biscayne Blvd", "biscayne", 1300], ["1001 Ocean Dr", "ocean", 1001],
+      ["701 Lincoln Rd", "lincoln", 701], ["1901 Convention Center Dr", "convention", 1901], ["50 Biscayne Blvd", "biscayne", 50],
+      ["1111 lincoln road miami beach", "lincoln", 1111]
+    ],
+    "chains": [
+      ["Publix", "brickell", "publix"], ["Publix", "gables", "publix"], ["Starbucks", "brickell", "starbucks"],
+      ["Starbucks", "sobe", "starbucks"], ["CVS", "brickell", "cvs"], ["Walgreens", "wynwood", "walgreens"],
+      ["McDonald's", "gables", "mcdonald"], ["Whole Foods", "brickell", "whole foods"], ["Target", "wynwood", "target"],
+      ["Burger King", "gables", "burger king"], ["Dunkin", "brickell", "dunkin"], ["publx", "sobe", "publix"]
+    ],
+    "places": [
+      ["Bayfront Park", 25.7753, -80.1860, 500], ["Vizcaya Museum and Gardens", 25.7444, -80.2106, 600],
+      ["Wynwood Walls", 25.8010, -80.1994, 300], ["Freedom Tower", 25.7797, -80.1897, 300],
+      ["Perez Art Museum Miami", 25.7858, -80.1862, 300], ["Lummus Park", 25.7810, -80.1300, 800],
+      ["Fairchild Tropical Botanic Garden", 25.6766, -80.2733, 800], ["Venetian Pool", 25.7465, -80.2753, 300],
+      ["Miami International Airport", 25.7959, -80.2870, 2500], ["Kaseya Center", 25.7814, -80.1870, 300],
+      ["Little Havana", 25.7656, -80.2190, 1500], ["vizcaya museum", 25.7444, -80.2106, 600],
+      ["bayfront prak", 25.7753, -80.1860, 500], ["Collins Ave & 5th St", 25.7737, -80.1326, 250]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[25.7617, -80.1918], [25.7700, -80.1890], [25.7753, -80.1870]], "mode": "quiet", "far": [25.7900, -80.2100] },
+    "offroad": [[25.7700, -80.1700], [25.7700, -80.1500]]
+  }
+}

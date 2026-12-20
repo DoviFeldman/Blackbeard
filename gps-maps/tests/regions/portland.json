@@ -1,0 +1,60 @@
+{
+  "about": "Test data for the portland region (Portland): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Downtown -> Hawthorne", [-122.6793, 45.5189], [-122.6300, 45.5120]],
+    ["Pearl District -> Alberta Arts", [-122.6840, 45.5280], [-122.6450, 45.5590]],
+    ["Beaverton -> Sellwood", [-122.8037, 45.4871], [-122.6530, 45.4650]]
+  ],
+  "search": {
+    "from": [-122.6793, 45.5189],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 2 }],
+      ["Safeway", "Safeway"]
+    ]
+  },
+  "e2e": {
+    "here": [45.5189, -122.6793],
+    "fresh": [45.5200, -122.6775],
+    "place": ["Portland Japanese Garden", "japanese garden"],
+    "chain": ["Starbucks", "starbucks"],
+    "addresses": [["Burnside St", "Burnside Street"], ["Hawthorne Blvd", "Hawthorne Boulevard"]],
+    "landmarks": [["Powell's City of Books", 45.5231, -122.6812, 300], ["Portland International Airport", 45.5898, -122.5951, 2500]],
+    "farRoute": "45.5189,-122.6793;45.5120,-122.6300;quiet",
+    "switchTo": "seattle"
+  },
+  "benchmark": {
+    "positions": {
+      "downtown": [45.5189, -122.6793, "Downtown"],
+      "se": [45.5120, -122.6300, "Hawthorne"],
+      "ne": [45.5590, -122.6450, "Alberta"],
+      "beaverton": [45.4871, -122.8037, "Beaverton"]
+    },
+    "addressFrom": "downtown",
+    "placeFrom": "downtown",
+    "addresses": [
+      ["1005 W Burnside St", "burnside", 1005], ["611 SW Kingston Ave", "kingston", 611], ["1945 SE Water Ave", "water", 1945],
+      ["1219 SW Park Ave", "park", 1219], ["1221 SW 4th Ave", "4th", 1221], ["7000 NE Airport Way", "airport", 7000],
+      ["4001 SW Canyon Rd", "canyon", 4001], ["701 SW 6th Ave", "6th", 701], ["3203 SE Woodstock Blvd", "woodstock", 3203],
+      ["1005 west burnside street portland", "burnside", 1005]
+    ],
+    "chains": [
+      ["Starbucks", "downtown", "starbucks"], ["Starbucks", "se", "starbucks"], ["Safeway", "ne", "safeway"],
+      ["Fred Meyer", "se", "fred meyer"], ["New Seasons Market", "ne", "new seasons"], ["Trader Joe's", "downtown", "trader joe"],
+      ["Whole Foods", "downtown", "whole foods"], ["Walgreens", "beaverton", "walgreens"], ["Plaid Pantry", "se", "plaid pantry"],
+      ["McDonald's", "beaverton", "mcdonald"], ["Target", "downtown", "target"]
+    ],
+    "places": [
+      ["Powell's City of Books", 45.5231, -122.6812, 300], ["Portland Japanese Garden", 45.5191, -122.7066, 400],
+      ["International Rose Test Garden", 45.5190, -122.7050, 400], ["Oregon Museum of Science and Industry", 45.5084, -122.6655, 400],
+      ["Oregon Zoo", 45.5100, -122.7160, 600], ["Pioneer Courthouse Square", 45.5189, -122.6793, 200],
+      ["Moda Center", 45.5316, -122.6668, 400], ["Providence Park", 45.5215, -122.6917, 400],
+      ["Portland International Airport", 45.5898, -122.5951, 2500], ["Tom McCall Waterfront Park", 45.5170, -122.6720, 1000],
+      ["Mount Tabor Park", 45.5120, -122.5940, 800], ["Reed College", 45.4811, -122.6304, 800],
+      ["Lan Su Chinese Garden", 45.5255, -122.6735, 300], ["powells books", 45.5231, -122.6812, 300]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[45.5189, -122.6793], [45.5230, -122.6793], [45.5270, -122.6793]], "mode": "quiet", "far": [45.5300, -122.7000] }
+  }
+}

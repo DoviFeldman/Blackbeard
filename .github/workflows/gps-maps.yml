@@ -1,7 +1,9 @@
 # GPS Maps Android app: build the APK (bundling gps-maps/web + every city's road graph and
-# search file, so search and routing work offline in the app),
-# run an emulator smoke test on API 28 and, when it passes, attach the APK to the
-# gps-maps-v0.1 release.
+# search file, so search and routing work offline in the app), signed with one fixed key so
+# each new APK installs as an update, run an emulator smoke test on API 28 (including an
+# update over the APK published before) and, when it passes on main, publish it as
+# gps-maps.apk in the latest release: the stable download link used by the web app's menu is
+#   https://github.com/<owner>/<repo>/releases/latest/download/gps-maps.apk
 name: GPS Maps Android
 
 on:
@@ -30,7 +32,7 @@ jobs:
     uses: ./.github/workflows/gps-maps-graph.yml
 
   build:
-    name: Build debug APK
+    name: Build APK
     needs: graph
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -57,15 +59,35 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Optional private signing key from repository secrets; without them the public CI key
+      # in gps-maps/android/ci/ is used (see app/build.gradle.kts).
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            { echo "GPSMAPS_KEYSTORE=$RUNNER_TEMP/release.keystore"; echo "GPSMAPS_KEYSTORE_PASSWORD=$KS_PASS"
+              echo "GPSMAPS_KEY_PASSWORD=$KS_PASS"; echo "GPSMAPS_KEY_ALIAS=${KEY_ALIAS:-gpsmaps}"; } >> "$GITHUB_ENV"
+            echo "signing with the private key from the repository secrets"
+          else
+            echo "signing with the public CI key gps-maps/android/ci/gps-maps-ci.keystore"
+          fi
+
       - name: Build
         working-directory: gps-maps/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          ./gradlew --no-daemon --stacktrace assembleRelease
 
-      - name: Check APK contents
+      - name: Check signature and APK contents
         run: |
-          APK=gps-maps/android/app/build/outputs/apk/debug/app-debug.apk
+          APK=gps-maps/android/app/build/outputs/apk/release/app-release.apk
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$SIGNER" verify --print-certs "$APK" | tee apk-cert.txt
+          grep -q "certificate SHA-256 digest" apk-cert.txt
           unzip -l "$APK" > apk-files.txt
           files="index.html app.js boot.js router-worker.js vendor/fflate.min.js vendor/legacy/maplibre-gl.js search-worker.js regions.json data/manifest.json"
           for r in $(python3 gps-maps/graph/region_tool.py ids | tr -d '[]",'); do files="$files data/$r-graph.gmg data/$r-search.gms"; done
@@ -73,12 +95,24 @@ jobs:
             grep -q " assets/$f\$" apk-files.txt || { echo "missing assets/$f in APK"; exit 1; }
           done
           grep -E "assets/data/" apk-files.txt
-          cp "$APK" gps-maps-debug.apk
+          cp "$APK" gps-maps.apk
+          ls -la gps-maps.apk
+          echo "### APK: $(( $(stat -c %s gps-maps.apk) / 1048576 )) MB, $(grep -c 'assets/data/.*\.gm[gs]$' apk-files.txt) city data files" >> "$GITHUB_STEP_SUMMARY"
+          # the APK published before: the smoke test installs it first and updates it with this one
+          # (only when it has the same signature; the first APK with the fixed key cannot update an older one)
+          prev="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/gps-maps.apk"
+          if curl -sfL -o prev.apk "$prev" && "$SIGNER" verify --print-certs prev.apk > prev-cert.txt 2>/dev/null; then
+            if [ "$(grep 'SHA-256' prev-cert.txt)" = "$(grep 'SHA-256' apk-cert.txt)" ]; then mv prev.apk gps-maps-previous.apk; echo "previous APK has the same signature: the smoke test checks the update"
+            else echo "::notice::the published APK has another signature (older build): no update test this time"; fi
+          else echo "no APK published yet: no update test"; fi
+          rm -f prev.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gps-maps-debug-apk
-          path: gps-maps-debug.apk
+          name: gps-maps-apk
+          path: |
+            gps-maps.apk
+            gps-maps-previous.apk
           if-no-files-found: error
 
   smoke-test:
@@ -91,7 +125,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: gps-maps-debug-apk
+          name: gps-maps-apk
 
       # Hardware acceleration for the emulator, as documented by android-emulator-runner.
       - name: Enable KVM
@@ -109,7 +143,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: APK=gps-maps-debug.apk OUT=smoke-artifacts bash gps-maps/android/ci/smoke-test.sh
+          script: APK=gps-maps.apk PREV_APK=gps-maps-previous.apk OUT=smoke-artifacts bash gps-maps/android/ci/smoke-test.sh
 
       - name: Screenshots to log
         if: always()
@@ -124,24 +158,47 @@ jobs:
           if-no-files-found: warn
 
   release:
-    name: Attach APK to release gps-maps-v0.1
+    name: Publish gps-maps.apk (latest release)
     needs: [build, smoke-test]
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
-          name: gps-maps-debug-apk
+          name: gps-maps-apk
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: gps-maps-v0.1
-          target_commitish: ${{ github.sha }}
-          name: GPS Maps v0.1
-          body: |
-            GPS Maps debug APK (Chicago, NJ Shore, New York; no Google services). Built from ${{ github.sha }}
-            (run ${{ github.run_number }}); passed the API 28 emulator smoke test.
-            Install on the phone: download `gps-maps-debug.apk`, open it, allow "install unknown apps".
-            Search and routing work offline on the bundled city data (Chicago, NJ Shore, Manhattan + Brooklyn); map tiles need a connection.
-          files: gps-maps-debug.apk
-          make_latest: "false"
+      # Always the same release (tag gps-maps-v0.1, marked latest) and the same file name, so
+      # https://github.com/<repo>/releases/latest/download/gps-maps.apk always gets the newest APK.
+      - name: Upload the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: gps-maps-v0.1
+        run: |
+          cities=$(python3 -c "import json; print(', '.join(r['name'] for r in json.load(open('gps-maps/web/regions.json'))['regions']))")
+          size=$(( $(stat -c %s gps-maps.apk) / 1048576 ))
+          cat > notes.md <<EOF
+          **GPS Maps for Android** (no Google services, no account, no tracking). Built from ${GITHUB_SHA::12} (run ${GITHUB_RUN_NUMBER}); passed the Android 9 emulator smoke test.
+
+          **Install:** on the phone, download [\`gps-maps.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/gps-maps.apk) (${size} MB), open it and allow "Install unknown apps" for your browser once. New versions install over the old one (same signature). If an older GPS Maps app refuses to update, uninstall it once first.
+
+          The app is the same as the website, with every city's search and directions files built in (they work offline); map tiles need a connection. Location comes from the phone's GPS chip only.
+
+          Search and directions on the device in: ${cities}.
+          EOF
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "GPS Maps for Android" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          fi
+          gh release upload "$TAG" gps-maps.apk --clobber
+          gh release delete-asset "$TAG" gps-maps-debug.apk -y 2>/dev/null || true
+          gh release edit "$TAG" --title "GPS Maps for Android" --notes-file notes.md --latest
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) bytes, updated \(.updatedAt)"'
+
+      - name: The stable link downloads exactly this APK
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/gps-maps.apk"
+          for i in 1 2 3 4 5 6; do curl -sfL -o check.apk "$url" && cmp -s check.apk gps-maps.apk && break; echo "not yet ($i)"; sleep 20; done
+          cmp gps-maps.apk check.apk
+          echo "OK: $url ($(stat -c %s check.apk) bytes)" | tee -a "$GITHUB_STEP_SUMMARY"

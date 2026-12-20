@@ -1,0 +1,62 @@
+{
+  "about": "Test data for the seattle region (Seattle and Bellevue): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    ["Downtown -> Ballard", [-122.3370, 47.6114], [-122.3850, 47.6680]],
+    ["Capitol Hill -> Columbia City", [-122.3200, 47.6230], [-122.2860, 47.5600]],
+    ["Bellevue -> Kirkland", [-122.2006, 47.6101], [-122.2087, 47.6769]]
+  ],
+  "search": {
+    "from": [-122.3370, 47.6114],
+    "checks": [
+      ["Starbucks", "Starbucks", { "minN": 3 }],
+      ["Safeway", "Safeway"]
+    ]
+  },
+  "e2e": {
+    "here": [47.6114, -122.3370],
+    "fresh": [47.6125, -122.3355],
+    "place": ["Space Needle", "space needle"],
+    "chain": ["Starbucks", "starbucks"],
+    "addresses": [["Pike St", "Pike Street"], ["400 Broad St", "^400 Broad St"]],
+    "landmarks": [["Pike Place Market", 47.6097, -122.3422, 300], ["University of Washington", 47.6553, -122.3035, 1500]],
+    "farRoute": "47.6114,-122.3370;47.6680,-122.3850;quiet",
+    "switchTo": "portland"
+  },
+  "benchmark": {
+    "positions": {
+      "downtown": [47.6114, -122.3370, "Downtown"],
+      "ballard": [47.6680, -122.3850, "Ballard"],
+      "capitol": [47.6230, -122.3200, "Capitol Hill"],
+      "bellevue": [47.6101, -122.2006, "Bellevue"]
+    },
+    "addressFrom": "downtown",
+    "placeFrom": "downtown",
+    "addresses": [
+      ["400 Broad St", "broad", 400], ["85 Pike St", "pike", 85], ["1300 1st Ave", "1st", 1300],
+      ["1000 4th Ave", "4th", 1000], ["325 5th Ave N", "5th", 325], ["800 Occidental Ave S", "occidental", 800],
+      ["1250 1st Ave S", "1st", 1250], ["2101 N Northlake Way", "northlake", 2101], ["5500 Phinney Ave N", "phinney", 5500],
+      ["575 Bellevue Square", "bellevue", 575], ["400 broad street seattle wa", "broad", 400]
+    ],
+    "chains": [
+      ["Starbucks", "downtown", "starbucks"], ["Starbucks", "ballard", "starbucks"], ["QFC", "capitol", "qfc"],
+      ["Safeway", "ballard", "safeway"], ["Fred Meyer", "ballard", "fred meyer"], ["PCC Community Markets", "ballard", "pcc"],
+      ["Trader Joe's", "capitol", "trader joe"], ["Whole Foods", "downtown", "whole foods"], ["Walgreens", "downtown", "walgreens"],
+      ["Bartell Drugs", "capitol", "bartell"], ["McDonald's", "bellevue", "mcdonald"], ["Target", "downtown", "target"]
+    ],
+    "places": [
+      ["Space Needle", 47.6205, -122.3493, 300], ["Pike Place Market", 47.6097, -122.3422, 300],
+      ["Museum of Pop Culture", 47.6215, -122.3481, 300], ["Chihuly Garden and Glass", 47.6206, -122.3505, 300],
+      ["Seattle Central Library", 47.6067, -122.3325, 200], ["Lumen Field", 47.5952, -122.3316, 400],
+      ["T-Mobile Park", 47.5914, -122.3325, 400], ["Gas Works Park", 47.6456, -122.3344, 400],
+      ["Woodland Park Zoo", 47.6685, -122.3504, 700], ["University of Washington", 47.6553, -122.3035, 1500],
+      ["Kerry Park", 47.6295, -122.3599, 300], ["Discovery Park", 47.6573, -122.4055, 1800],
+      ["Bellevue Square", 47.6157, -122.2036, 400], ["Seattle Art Museum", 47.6073, -122.3381, 200],
+      ["Climate Pledge Arena", 47.6221, -122.3540, 300], ["space neeedle", 47.6205, -122.3493, 300]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": { "via": [[47.6114, -122.3370], [47.6150, -122.3410], [47.6190, -122.3460]], "mode": "quiet", "far": [47.6300, -122.3200] },
+    "offroad": [[47.6000, -122.3600], [47.6000, -122.3800]]
+  }
+}

@@ -6,9 +6,11 @@
 #   -> open a route through the "route" intent extra -> assert the Chicago road graph was
 #   loaded (only now: city data is loaded on first use) and the built-in router found it
 #   -> screenshot. Screenshots, UI dump and logcat go to $OUT.
+#   With PREV_APK (the APK published before, same signature) that one is installed first and
+#   this APK installed over it: updates must work without uninstalling.
 set -uo pipefail
 
-APK="${APK:-gps-maps/android/app/build/outputs/apk/debug/app-debug.apk}"
+APK="${APK:-gps-maps/android/app/build/outputs/apk/release/app-release.apk}"
 PKG="app.gpsmaps"
 OUT="${OUT:-smoke-artifacts}"
 # Chicago Loop. Values exactly representable in NMEA minutes, so the emulator reports them unchanged.
@@ -36,8 +38,22 @@ echo "== enabling GPS provider"
 adb shell settings put secure location_providers_allowed +gps || true
 adb shell settings get secure location_providers_allowed || true
 
-echo "== installing $APK (granting runtime permissions)"
-adb install -r -g "$APK" || { echo "install failed"; exit 1; }
+update=skipped
+if [ -n "${PREV_APK:-}" ] && [ -s "$PREV_APK" ]; then
+  # the APK published before, then this one over it: the update must install cleanly
+  echo "== installing the previously published APK $PREV_APK, then updating it"
+  adb install -g "$PREV_APK" || { echo "install of the previous APK failed"; exit 1; }
+  old=$(adb shell dumpsys package "$PKG" | grep -m1 -o "versionCode=[0-9]*")
+  if adb install -r -g "$APK"; then
+    new=$(adb shell dumpsys package "$PKG" | grep -m1 -o "versionCode=[0-9]*")
+    echo "== update OK: $old -> $new"; update=ok
+  else
+    echo "update over the previous APK FAILED"; exit 1
+  fi
+else
+  echo "== installing $APK (granting runtime permissions)"
+  adb install -r -g "$APK" || { echo "install failed"; exit 1; }
+fi
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
 
 adb logcat -c
@@ -101,7 +117,7 @@ echo "== web console"
 grep -E "GpsMapsWeb" "$OUT/logcat.txt" | tail -40 || true
 grep -E "GpsMaps |chip:|AndroidRuntime" "$OUT/logcat.txt" | tail -10 || true
 
-echo "chip=$chip map=$map render=$render dot=$dot city=$city graph=$graph route=$route"
+echo "chip=$chip map=$map render=$render dot=$dot city=$city graph=$graph route=$route update=$update"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "App crashed:"; grep -A 20 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -40
   exit 1

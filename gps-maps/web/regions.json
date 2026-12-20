@@ -55,6 +55,204 @@
         "https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf",
         "https://download.geofabrik.de/north-america/us/new-york-latest.osm.pbf"
       ]
+    },
+    {
+      "id": "miami",
+      "name": "Miami (Miami-Dade)",
+      "group": "Miami area",
+      "description": "Miami Beach, South Beach, Downtown, Brickell, Wynwood, Little Havana, Coral Gables, Coconut Grove, Key Biscayne, Hialeah, Doral, North Miami, Aventura, Kendall",
+      "bbox": [-80.44, 25.62, -80.11, 25.98],
+      "center": [-80.1918, 25.7617],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["fl", "florida", "miami", "hialeah", "doral", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/florida-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "fort-lauderdale",
+      "name": "Fort Lauderdale (Broward)",
+      "group": "Miami area",
+      "description": "Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar",
+      "bbox": [-80.33, 25.95, -80.07, 26.33],
+      "center": [-80.1373, 26.1224],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["fl", "florida", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/florida-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "boca-raton",
+      "name": "Boca Raton\u2013Delray Beach",
+      "group": "Miami area",
+      "description": "Boca Raton, Highland Beach, Delray Beach, Boynton Beach (south Palm Beach County)",
+      "bbox": [-80.25, 26.30, -80.05, 26.56],
+      "center": [-80.0831, 26.3683],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["fl", "florida", "boca", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/florida-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "tucson",
+      "name": "Tucson",
+      "description": "Tucson with South Tucson, Catalina Foothills, Oro Valley (south) and Davis-Monthan",
+      "bbox": [-111.08, 32.10, -110.74, 32.36],
+      "center": [-110.9747, 32.2226],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["az", "arizona", "tucson", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/arizona-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix (Phoenix, Glendale, Peoria)",
+      "group": "Phoenix area",
+      "description": "Phoenix (Downtown, Sky Harbor, Arcadia, North Phoenix, Ahwatukee), Glendale, Peoria, Tempe (west)",
+      "bbox": [-112.33, 33.30, -111.90, 33.72],
+      "center": [-112.074, 33.4484],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["az", "arizona", "phoenix", "glendale", "peoria", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/arizona-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "phoenix-east",
+      "name": "Phoenix East Valley (Scottsdale\u2013Mesa)",
+      "group": "Phoenix area",
+      "description": "Scottsdale, Tempe, Mesa, Chandler, Gilbert, Sky Harbor Airport",
+      "bbox": [-112.03, 33.22, -111.58, 33.70],
+      "center": [-111.94, 33.4255],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["az", "arizona", "scottsdale", "tempe", "mesa", "chandler", "gilbert", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/arizona-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "la-central",
+      "name": "LA Central (Downtown, Hollywood, Westside)",
+      "group": "Los Angeles area",
+      "description": "Downtown LA, Hollywood, West Hollywood, Beverly Hills, Koreatown, Silver Lake, Echo Park, Santa Monica, Venice, Westwood, Culver City, Inglewood, LAX",
+      "bbox": [-118.53, 33.93, -118.17, 34.14],
+      "center": [-118.3, 34.06],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["la", "ca", "california", "los", "angeles", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "la-valley",
+      "name": "LA San Fernando Valley",
+      "group": "Los Angeles area",
+      "description": "San Fernando Valley (Van Nuys, North Hollywood, Encino, Sherman Oaks, Northridge), Burbank, Glendale, Universal City",
+      "bbox": [-118.67, 34.11, -118.18, 34.33],
+      "center": [-118.45, 34.19],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["la", "ca", "california", "los", "angeles", "burbank", "glendale", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "la-east",
+      "name": "LA East (Pasadena, San Gabriel Valley)",
+      "group": "Los Angeles area",
+      "description": "Pasadena, Alhambra, Monterey Park, East LA, El Monte, West Covina, Arcadia, Whittier, Montebello",
+      "bbox": [-118.20, 33.95, -117.72, 34.22],
+      "center": [-118.1445, 34.1478],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["la", "ca", "california", "pasadena", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "la-south",
+      "name": "LA South Bay & Long Beach",
+      "group": "Los Angeles area",
+      "description": "Long Beach, Torrance, Redondo, Hermosa and Manhattan Beach, Palos Verdes, San Pedro, Carson, Compton, Gardena",
+      "bbox": [-118.43, 33.70, -118.08, 33.96],
+      "center": [-118.1937, 33.7701],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["la", "ca", "california", "torrance", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "orange-county",
+      "name": "Orange County (Anaheim\u2013Irvine)",
+      "group": "Los Angeles area",
+      "description": "Anaheim (Disneyland), Santa Ana, Orange, Irvine, Huntington Beach, Costa Mesa, Newport Beach, Fullerton, Garden Grove",
+      "bbox": [-118.12, 33.55, -117.67, 33.90],
+      "center": [-117.8678, 33.7175],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["ca", "california", "anaheim", "irvine", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/california/socal-latest.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "san-francisco",
+      "name": "San Francisco + Oakland",
+      "description": "San Francisco, Daly City (north), Treasure Island, Oakland, Berkeley, Emeryville, Alameda, Piedmont",
+      "bbox": [-122.52, 37.69, -122.18, 37.89],
+      "center": [-122.4194, 37.7749],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["sf", "ca", "california", "san", "francisco", "oakland", "berkeley", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf",
+        "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "portland",
+      "name": "Portland",
+      "description": "Portland with Beaverton, Tigard (north), Milwaukie, Lake Oswego (north), Gresham (west)",
+      "bbox": [-122.84, 45.42, -122.47, 45.61],
+      "center": [-122.6765, 45.5231],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["or", "oregon", "portland", "pdx", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/oregon-latest.osm.pbf"
+      ]
+    },
+    {
+      "id": "seattle",
+      "name": "Seattle + Bellevue",
+      "description": "Seattle, Shoreline (south), Burien (north), Mercer Island, Bellevue, Kirkland, Redmond (west)",
+      "bbox": [-122.44, 47.49, -122.10, 47.74],
+      "center": [-122.3321, 47.6062],
+      "zoom": 12,
+      "country": "US",
+      "placeWords": ["wa", "washington", "seattle", "bellevue", "usa"],
+      "extracts": [
+        "https://download.geofabrik.de/north-america/us/washington-latest.osm.pbf"
+      ]
     }
   ]
 }
