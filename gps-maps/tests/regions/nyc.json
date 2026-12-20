@@ -71,7 +71,7 @@
         "desc": "From City Hall Park over the Brooklyn Bridge to Cadman Plaza in Brooklyn.",
         "mode": "walk", "via": [[40.7128, -74.0060], [40.7058, -73.9967], [40.6996, -73.9900]],
         "names": ["City Hall Park", "Brooklyn Bridge", "Cadman Plaza"],
-        "expectRoad": "Brooklyn Bridge", "expectRoadMeters": 600 }
+        "expectRoad": "Brooklyn Bridge Promenade", "expectRoadMeters": 800 }
     ],
     "offroad": [[40.6960, -74.0180], [40.6960, -74.0280]]
   }

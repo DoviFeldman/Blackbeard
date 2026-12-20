@@ -49,7 +49,7 @@
     walk: {
       vehicle: "walk",
       speed: 5,
-      factor: [99, 99, 1.3, 1.15, 1.05, 1.0, 1.0, 1.0, 1.1, 1.0, 0.9, 1.1],
+      factor: [99, 99, 1.3, 1.15, 1.05, 1.0, 1.0, 1.0, 1.1, 1.25, 0.9, 1.1],   // bike paths: only if better
       banned: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // motorway, trunk (and their ramps)
       fastRoadFactor: 1.2,
       turn: { slight: 0, right: 2, left: 3, sharp: 4, uturn: 10 },
@@ -207,8 +207,9 @@
           if (seen[e] || !(ok[2 * e] | ok[2 * e + 1]) || !main[g.eA[e]]) continue;
           seen[e] = 1;
           var p = projectOnEdge(g, e, lat, lon);
-          // slight preference for real streets over service roads and paths
-          p.score = p.dist + (g.eCls[e] === 8 ? 12 : 0) + (g.eCls[e] >= 10 ? 6 : 0);
+          // slight preference for real streets over service roads and paths (walking: over bike paths)
+          var cl = g.eCls[e];
+          p.score = p.dist + (cl === 8 ? 12 : 0) + (M.P.vehicle === "walk" ? (cl === 9 ? 6 : 0) : (cl >= 10 ? 6 : 0));
           if (!best || p.score < best.score) best = p;
         }
       }

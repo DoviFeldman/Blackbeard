@@ -100,6 +100,7 @@ const json = (r) => { try { return JSON.parse(r.out); } catch (e) { return null;
       const onIt = (j.info.roads || []).filter((x) => new RegExp(ex.expectRoad, "i").test(x[0])).reduce((a, x) => a + x[1], 0);
       check("example \"" + ex.title + "\": mostly on " + ex.expectRoad, onIt >= (ex.expectRoadMeters || 1000), onIt + " m on it; roads " + JSON.stringify(j.info.roads));
     }
+    if (ok) check("example \"" + ex.title + "\": no U-turns", !(j.warnings || []).some((w) => /U-turn/.test(w)), JSON.stringify(j.warnings));
     if (ok && ex.minQuietPct) check("example \"" + ex.title + "\": at least " + ex.minQuietPct + "% quiet", j.info.quietPct >= ex.minQuietPct, j.info.quietPct + "%");
     r = cli(["link"].concat(common, ["--form", "via"]));
     const vurl = r.out.trim();
