@@ -1172,8 +1172,6 @@
     placeMarker.setLngLat([lon, lat]).addTo(map);
   }
 
-  const ICON_LINK = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10z"/></svg>';
-  const ICON_COPY = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>';
   const ICON_SHARE = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></svg>';
 
   function showPlace(p) {
@@ -1185,26 +1183,17 @@
       "<h2>" + esc(p.name) + "</h2>" +
       '<div class="sub">' + esc(p.sub || (p.lat.toFixed(5) + ", " + p.lon.toFixed(5))) +
       (myLoc && myLoc.source !== "cache" ? " · " + fmtDist(distM(myLoc.lon, myLoc.lat, p.lon, p.lat)) + " away" : "") + "</div>" +
-      // the coordinates button copies a link to this place (#place=lat,lon&name=...); the small
-      // button next to it copies the plain coordinates
+      // the coordinates button copies a link to this place (#place=lat,lon&name=...)
       '<div class="actions"><button class="btn primary" id="sheetDir">Directions</button>' +
-      '<span class="btn-split"><button class="btn" id="sheetCopy" title="Copy a link to this place" aria-label="Copy a link to this place">' + ICON_LINK +
-      p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button>" +
-      '<button class="btn" id="sheetCopyCoords" title="Copy coordinates" aria-label="Copy coordinates">' + ICON_COPY + "</button></span>" +
-      '<button class="btn" id="sheetShare">Share</button></div>'
+      '<button class="btn" id="sheetCopy" title="Copy a link to this place" aria-label="Copy a link to this place">' +
+      p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button></div>"
     );
     const nm = p.name === "Dropped pin" ? "" : p.name;
     $("sheetDir").onclick = () => openDirections(p);
-    $("sheetShare").onclick = () => sharePlace("place", p.lat, p.lon, nm);
     $("sheetCopy").onclick = () => {
       const url = RouteLink.buildPlaceUrl(shareBase(), { lat: p.lat, lon: p.lon, name: nm });
       console.log("GPSMAPS copy place link " + url);
-      copyText(url, "Link to this place copied \u00b7 " + p.lat.toFixed(5) + ", " + p.lon.toFixed(5));
-    };
-    $("sheetCopyCoords").onclick = () => {
-      const txt = p.lat.toFixed(6) + ", " + p.lon.toFixed(6);
-      console.log("GPSMAPS copy coordinates " + txt);
-      copyText(txt, "Coordinates copied: " + txt);
+      copyText(url, "Link to this place copied");
     };
   }
 
@@ -1675,9 +1664,9 @@
       '<div><span class="route-time">' + fmtTime(path.time) + '</span><span class="route-dist">(' + fmtDist(path.distance) + ")</span></div>" +
       '<div class="sub">' + label + (sh ? " &middot; shared route" : "") + " &middot; to " + esc(routeTo.name) +
       (nStops ? " via " + nStops + (nStops > 1 ? " stops" : " stop") : "") + "</div>" +
-      // Start, Hide steps and Share route on one row (Share route copies the route's link)
+      // Start, Hide steps and a share icon on one row (the icon copies the route's link)
       '<div class="actions route-actions"><button class="btn primary" id="startNav">Start</button><button class="btn" id="showSteps">Hide steps</button>' +
-      '<button class="btn" id="routeShare" title="Copy a link to this route" aria-label="Share route: copy its link">' + ICON_SHARE + "Share route</button></div>" +
+      '<button class="btn icon-only" id="routeShare" title="Copy a link to this route" aria-label="Share route: copy its link">' + ICON_SHARE + "</button></div>" +
       '<ul class="steps" id="stepList">' + steps + "</ul>"
     );
     const bb = path.bbox; // [minLon, minLat, maxLon, maxLat]

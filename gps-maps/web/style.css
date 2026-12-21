@@ -74,16 +74,11 @@ svg { width: 24px; height: 24px; fill: currentColor; }
 .steps li.via .ic { color: var(--blue); }
 /* place card: the coordinates button (copies a link to the place) with a small copy-coordinates button */
 .btn .bi { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; fill: currentColor; }
-.btn-split { display: inline-flex; margin-right: 8px; }
-.sheet .actions .btn-split .btn { margin-right: 0; }
-.btn-split #sheetCopy { border-radius: 18px 0 0 18px; padding: 8px 10px 8px 12px; white-space: nowrap; font-size: 13px; }
-.btn-split #sheetCopy .bi { width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; }
-.btn-split #sheetCopyCoords { border-radius: 0 18px 18px 0; border-left: 0; padding: 8px 9px; }
-.btn-split #sheetCopyCoords .bi { margin-right: 0; }
 /* route sheet: Start, Hide steps and Share route on one row, also on a small phone */
 .route-actions { flex-wrap: nowrap !important; }
 .route-actions .btn { white-space: nowrap; padding: 8px 14px; flex: none; }
-.route-actions #routeShare { padding-left: 12px; }
+.route-actions #routeShare { padding: 8px 11px; }
+.route-actions #routeShare .bi { margin-right: 0; }
 .loadpill { position: absolute; left: 50%; transform: translateX(-50%); top: calc(150px + var(--safe-top)); z-index: 8; border-radius: 18px;
   padding: 8px 14px; font-size: 13px; color: var(--text); display: flex; align-items: center; white-space: nowrap; max-width: 92vw; }
 .loadpill .spin { width: 14px; height: 14px; border: 2px solid #c6dafc; border-top-color: var(--blue); border-radius: 50%; margin-right: 8px; flex: none;

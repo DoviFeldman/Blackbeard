@@ -249,27 +249,22 @@ function readGraph(id) {
     await placeLi.click();
     await page.waitForSelector("#sheetCopy", { timeout: 10000 });
     const btn = await evalq(() => {
-      const a = document.getElementById("sheetCopy"), c = document.getElementById("sheetCopyCoords"), d = document.getElementById("sheetDir");
-      const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(), rd = d.getBoundingClientRect();
-      return { text: a.textContent.trim(), title: a.title, icon: !!a.querySelector("svg"), coordsTitle: c.title, nextToDir: ra.left > rd.right - 1 && Math.abs(ra.top - rd.top) < 6,
-        coordsRight: rc.left >= ra.right - 1 && Math.abs(rc.top - ra.top) < 6, inScreen: rc.right <= window.innerWidth + 1 };
+      const a = document.getElementById("sheetCopy"), d = document.getElementById("sheetDir");
+      const ra = a.getBoundingClientRect(), rd = d.getBoundingClientRect();
+      return { text: a.textContent.trim(), title: a.title, icon: !!a.querySelector("svg"), nextToDir: ra.left > rd.right - 1 && Math.abs(ra.top - rd.top) < 6,
+        inScreen: ra.right <= window.innerWidth + 1, noShare: !document.getElementById("sheetShare"), noCoordsBtn: !document.getElementById("sheetCopyCoords") };
     });
-    check("place card: coordinates button (link icon) next to Directions, small copy button beside it", btn.icon && /-?\d+\.\d{5}, -?\d+\.\d{5}/.test(btn.text) &&
-      /link/i.test(btn.title) && /coordinates/i.test(btn.coordsTitle) && btn.nextToDir && btn.coordsRight && btn.inScreen, JSON.stringify(btn));
+    check("place card: Directions and a plain lat, lon button only (no Share, no extra copy button)", !btn.icon && /^-?\d+\.\d{5}, -?\d+\.\d{5}$/.test(btn.text) &&
+      /link/i.test(btn.title) && btn.nextToDir && btn.inScreen && btn.noShare && btn.noCoordsBtn, JSON.stringify(btn));
     await page.click("#sheetCopy");
     await page.waitForTimeout(300);
     const placeUrl = await lastClip();
     const pl = RL.parseLink(placeUrl);
     const tt = await toastText();
-    check("coordinates button copies a #place= link to this place (name included), toast shows the coordinates too",
+    check("coordinates button copies a #place= link to this place (name included)",
       pl && pl.kind === "place" && Math.abs(pl.lat - placeLL[0]) < 2e-6 && Math.abs(pl.lon - placeLL[1]) < 2e-6 && pl.name === placeName &&
-      placeUrl.indexOf(new URL(BASE).origin) === 0 && /Link to this place copied/.test(tt) && /-?\d+\.\d+, -?\d+\.\d+/.test(tt), placeUrl + " | " + tt);
+      placeUrl.indexOf(new URL(BASE).origin) === 0 && /Link to this place copied/.test(tt), placeUrl + " | " + tt);
     await shot("F01-place-card-copy.png");
-    await page.click("#sheetCopyCoords");
-    await page.waitForTimeout(300);
-    const coordsText = await lastClip();
-    check("small copy button copies the plain coordinates \"lat, lon\"", /^-?\d+\.\d{6}, -?\d+\.\d{6}$/.test(coordsText) &&
-      Math.abs(+coordsText.split(",")[0] - placeLL[0]) < 2e-6 && Math.abs(+coordsText.split(",")[1] - placeLL[1]) < 2e-6 && /Coordinates copied/.test(await toastText()), coordsText);
     // the copied link opens the site with that place selected
     const p2 = await context.newPage();
     watch(p2);
@@ -396,10 +391,10 @@ function readGraph(id) {
       const b = (id) => document.getElementById(id).getBoundingClientRect();
       const s = b("startNav"), h = b("showSteps"), r = b("routeShare");
       return { start: [s.left, s.top, s.right], hide: [h.left, h.top, h.right], share: [r.left, r.top, r.right, r.bottom - r.top], vw: window.innerWidth,
-        label: document.getElementById("routeShare").textContent.trim(), hideText: document.getElementById("showSteps").textContent.trim() };
+        label: document.getElementById("routeShare").textContent.trim(), icon: !!document.getElementById("routeShare").querySelector("svg"), hideText: document.getElementById("showSteps").textContent.trim() };
     });
-    check("route sheet: Share route is right of Start and Hide steps, same row, labelled, inside the screen",
-      lay.label === "Share route" && lay.hideText === "Hide steps" && lay.hide[0] >= lay.start[2] - 1 && lay.share[0] >= lay.hide[2] - 1 &&
+    check("route sheet: share icon (no words) right of Start and Hide steps, same row, inside the screen",
+      lay.label === "" && lay.icon && lay.hideText === "Hide steps" && lay.hide[0] >= lay.start[2] - 1 && lay.share[0] >= lay.hide[2] - 1 &&
       Math.abs(lay.start[1] - lay.share[1]) < 4 && Math.abs(lay.hide[1] - lay.share[1]) < 4 && lay.share[2] <= lay.vw + 1 && lay.share[3] < 60, JSON.stringify(lay));
     await shot("F03-route-sheet-buttons.png");
     await page.click("#routeShare");

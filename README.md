@@ -78,7 +78,7 @@ A link can carry a **whole route**, not just a destination. Open it and the app 
 |---|---|
 | `#r=1.<data>` | an exact route line (compressed polyline + mode, title, stops) |
 | `#via=lat,lon;lat,lon;...&mode=bike&title=...` | the app routes through these points in order (easy to write by hand or by an AI) |
-| `#place=lat,lon&name=...` | a pin and its place card (Directions, Share). The coordinates button on a place card copies this link; the small copy button next to it copies the plain "lat, lon" |
+| `#place=lat,lon&name=...` | a pin and its place card (Directions and the coordinates). Tapping the coordinates on a place card copies this link. |
 | `#q=Navy Pier&region=chicago` | a search in the city's on-device data |
 | `#route=lat,lon;lat,lon;quiet` | the older A→B link, still works |
 
@@ -91,7 +91,7 @@ Examples (each is checked against the city's road data in every CI run):
 
 **Following a shared route:** press Start near the line (within 40 m) and navigation joins it at the nearest point ahead. Far from it, the app offers **Go to start** or **Join nearest point**, takes you there, then continues on the shared line. If you leave the route, it guides you back to the shared line instead of making a different route.
 
-**Sharing:** **Share route** (right of Start and Hide steps on the route sheet) copies the link of the route on the screen, stops included; opening it shows the same route with the same stops. The place card's coordinates button copies a link to the place. The Share buttons on the place card and in navigation (your destination), and menu ☰ → *Share my location*, use your phone's share menu (or copy the link). The app never shares anything on its own, and the whole link is in the `#` part of the address, which browsers never send to any server, so even GitHub Pages doesn't see it.
+**Sharing:** the share icon (right of Start and Hide steps on the route sheet, only shown once there is a route) copies the link of the route on the screen, stops included; opening it shows the same route with the same stops. Tapping the lat, lon on a place card copies a link to the place. The Share button in navigation (your destination), and menu ☰ → *Share my location*, use your phone's share menu (or copy the link). The app never shares anything on its own, and the whole link is in the `#` part of the address, which browsers never send to any server, so even GitHub Pages doesn't see it.
 
 **For AI agents:** [AI-ROUTES.md](AI-ROUTES.md) explains the formats, how to get the road data locally, and the command line tool [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (search, route, alternatives, compare, check, link, GPX) for planning, testing and outputting a link. Machine-readable spec: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json).
 

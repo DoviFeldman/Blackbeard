@@ -69,7 +69,7 @@ list; navigation announces each and continues). The result depends on the app's 
 
 A route with stops is a route through several points in order. In the app: the **+** under the swap
 arrows in directions (the destination becomes a stop), drag the ≡ handle to reorder, × to remove;
-**Share route** copies a `#r=` link whose `w` holds the start, each stop (named) and the end. To make
+The route sheet's share icon copies a `#r=` link whose `w` holds the start, each stop (named) and the end. To make
 one yourself: `route-cli.js link --points "A;S1;S2;B" --names "Start|Bakery|Library|Home"` (a `#r=`
 link with the stops in `w`), or the same with `--form via` (a `#via=` link with `names`). Both forms
 open with the stops in the directions panel, on the map and in the turn list.

@@ -387,7 +387,7 @@ function pickDevice(names) {
     const P = FX.via[1];
     mark = await openLink("#place=" + P[0] + "," + P[1] + "&name=E2E%20Place");
     await waitLog(/GPSMAPS place link/, 20000, mark);
-    await page.waitForSelector("#sheetShare", { timeout: 10000 });
+    await page.waitForSelector("#sheetCopy", { timeout: 10000 });
     const pc = await evalq(() => {
       return { h: document.querySelector("#sheetBody h2").textContent, pin: !!document.querySelector("#map svg.pin.maplibregl-marker"),
         dirHidden: document.getElementById("dirPanel").classList.contains("hidden"),
@@ -395,19 +395,13 @@ function pickDevice(names) {
     });
     check("#place= link: pin and place card; the earlier route is cleared", pc.h === "E2E Place" && pc.pin && pc.dirHidden && pc.routeCleared, JSON.stringify(pc));
     await shot("L07-place-link.png");
-    await page.click("#sheetShare");
-    await page.waitForTimeout(300);
-    sh = await lastShared();
-    pl = sh ? RL.parseLink(sh.url) : null;
-    check("Share on the place card (navigator.share): a #place= link", pl && pl.kind === "place" && Math.abs(pl.lat - P[0]) < 1e-6 && Math.abs(pl.lon - P[1]) < 1e-6 && pl.name === "E2E Place", sh && sh.url);
-    // clipboard fallback when there is no share sheet
-    await evalq(() => { delete Navigator.prototype.share; });
-    await page.click("#sheetShare");
+    check("place card has no Share button (only Directions and the coordinates)", await evalq(() => !document.getElementById("sheetShare")), "");
+    await page.click("#sheetCopy");
     await page.waitForTimeout(400);
     const clip = await evalq(() => window.__clip[window.__clip.length - 1] || "");
-    const tt = await toastText();
-    check("Share without a share sheet: copied to the clipboard", RL.parseLink(clip) && RL.parseLink(clip).kind === "place" && /Link copied/.test(tt), clip + " | " + tt);
-    await evalq(() => Object.defineProperty(Navigator.prototype, "share", { value(d) { window.__shared.push(d); return Promise.resolve(); }, configurable: true, writable: true }));
+    pl = RL.parseLink(clip);
+    check("coordinates button copies a #place= link", pl && pl.kind === "place" && Math.abs(pl.lat - P[0]) < 1e-6 && Math.abs(pl.lon - P[1]) < 1e-6 && pl.name === "E2E Place" &&
+      /Link to this place copied/.test(await toastText()), clip);
     mark = logs.length;
     await page.click("#sheetDir");
     const dl = await waitLog(/GPSMAPS route (ok|failed)/, 60000, mark);
