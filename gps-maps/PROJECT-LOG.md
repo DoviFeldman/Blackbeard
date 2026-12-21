@@ -156,15 +156,65 @@ New York fits easily under the 15 MB goal, so both boroughs are complete. NJ Sho
 - Turn list for routes outside the covered cities (needs a graph there).
 - More walking paths (unnamed park paths, separately mapped sidewalks) if the file size allows.
 
-## 7. Known limits
+## 7. v0.5: 14 cities and areas, Android app link, search only on the phone
 
-- **Three cities** for search and directions (the map itself works everywhere). Directions only inside one city; long trips between cities need a routing server (optional, in `router/`).
+**What changed for you**
+- **Seven new places** with search and directions on the phone: Miami (from Boca Raton and Pompano Beach down to South Beach and Kendall), Tucson, the Phoenix metro, Los Angeles (with Orange County), San Francisco with Oakland and Berkeley, Portland and Seattle with Bellevue.
+- **Big metros are split into areas of about 10 MB each** (the size of Chicago, which loads fast), so a phone only downloads the area it is in: Miami area = Miami-Dade + Fort Lauderdale/Boca Raton; Phoenix area = Phoenix/Glendale/Peoria + East Valley (Scottsdale, Tempe, Mesa, Chandler, Gilbert); Los Angeles area = Central & South Bay + Valley & Pasadena + Orange County. Tucson, San Francisco + Oakland, Portland and Seattle + Bellevue are one file each. In all: 14 cities and areas (table and sizes in the main README).
+- Neighbouring areas **overlap by a few km**. The app picks the area you are deepest inside, and the City menu lists the nearest areas first ("You are here", "Next to you, 3 km away").
+- **Menu ☰ → Download Android app (APK)** (shown on Android phones, not inside the app itself). The link always gives the newest build: every change on `main` rebuilds the APK, tests it on an Android emulator (also installing it over the previous version) and replaces `gps-maps.apk` in the release marked *latest*.
+- **Search runs 100% on the phone.** The Photon backup for unknown words is switched off (the code stays in `app.js`, off, with how to turn it back on: `ONLINE_FALLBACK`). The app sends no search to any server.
+
+**Is the phone's search as good as Photon? (CI benchmark, every build)**
+
+| City / area | Our search (on your phone) | Photon (online) | Typical speed: ours / Photon |
+|---|---|---|---|
+| Chicago | **67 of 67 right (100%)** | 60/67 (90%) | 45 ms / 119 ms |
+| NJ Shore (Oakhurst–Deal) | **26 of 27 right (96%)** | 26/27 (96%) | 2 ms / 106 ms |
+| New York (Manhattan + Brooklyn) | **34 of 34 right (100%)** | 31/34 (91%) | 23 ms / 152 ms |
+| Miami (Miami-Dade) | **35 of 36 right (97%)** | 35/36 (97%) | 11 ms / 123 ms |
+| Fort Lauderdale + Boca Raton | **31 of 31 right (100%)** | 30/31 (97%) | 12 ms / 155 ms |
+| Tucson | **26 of 26 right (100%)** | 26/26 (100%) | 13 ms / 122 ms |
+| Phoenix (Phoenix, Glendale, Peoria) | **27 of 28 right (96%)** | 26/28 (93%) | 20 ms / 144 ms |
+| Phoenix East Valley (Scottsdale–Mesa) | **27 of 29 right (93%)** | 26/29 (90%) | 25 ms / 143 ms |
+| LA Central & South Bay | **51 of 51 right (100%)** | 51/51 (100%) | 28 ms / 148 ms |
+| LA Valley & Pasadena | **34 of 34 right (100%)** | 33/34 (97%) | 30 ms / 169 ms |
+| Orange County (Anaheim–Irvine) | **28 of 29 right (97%)** | 28/29 (97%) | 29 ms / 116 ms |
+| San Francisco + Oakland | 35 of 39 right (90%) | 36/39 (92%) | 23 ms / 115 ms |
+| Portland | **34 of 34 right (100%)** | 34/34 (100%) | 24 ms / 144 ms |
+| Seattle + Bellevue | **38 of 38 right (100%)** | 38/38 (100%) | 20 ms / 136 ms |
+| **All 14** | **493 of 503 right (98%)** | 480/503 (95%) | |
+
+Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), with Photon even given the test location as a hint (the app never did that). Ours is about 5 to 10 times faster as well. The only area where Photon is one ahead is San Francisco, and not for missing data: "3601 Lyon St" finds the Palace of Fine Arts, which is at 3601 Lyon St, but the benchmark only accepts a plain address there, and "Twin Peaks" lands 1 km from the summit point the test expects. So Photon stays off.
+
+**Search fixes found by the benchmark**
+- A landmark counts as a bit nearer than a shop or motel with the same words ("Rose Bowl": the stadium, not the Rose Bowl Motel), a bare building a bit farther than the place of that name ("Wynwood Walls").
+- Two-word place names at the end of a query are dropped as a pair ("1111 Lincoln Rd, Miami Beach"), and when the whole typed text is a place's name ("California State University, Long Beach") that place comes first.
+- A campus or airport mapped as several pieces is found at its main piece (University of Arizona), and a transit stop named after a place no longer beats the place itself (Miami International Airport).
+
+**Directions fixes**
+- Bike routes work where water splits a city for bikes (San Francisco and Oakland: the Bay Bridge has no bike path into SF): the destination is matched to the start's side.
+- A destination whose nearest road cannot be driven into (a one-way exit from a parking lot or garden whose inner lanes are not in the data, e.g. the Desert Botanical Garden) now routes to the nearest road that can be reached, instead of "No route found".
+
+**How it is built and tested**
+- One download per state file (Florida, Arizona, SoCal, NorCal, Oregon, Washington), cut into every area of it and cached for the week, then one build job per area. If Geofabrik fails, the openstreetmap.fr mirror is tried.
+- Every area is tested in desktop Chrome and an Android phone simulation (iPhone and the older browser for some), with search, the three route types, walking and driving navigation, off-route rerouting, route links and the privacy checks (zero requests to Photon or Nominatim).
+- Test fix: after walking 100 m off the route, the new route may start back on the old street when that is the nearest walkable road (beside a canal or a big block in Miami and Mesa); the test used to expect another street within 60 m.
+- The APK build retries when Maven Central answers "429 Too Many Requests" (one build failed on that).
+
+**Limits**
+- Directions work inside one area at a time. A trip across the line between two areas works when one area holds both ends (Aventura to Hallandale Beach, Hollywood to Glendale, Phoenix to Tempe); a trip from deep inside one area to deep inside the next (Santa Monica to Pasadena, Kendall to Boca Raton) gets a clear message: pick the other area in the menu, or use the optional server.
+- House numbers are thinner in OpenStreetMap in parts of Los Angeles, Tucson and Broward County; search then shows the street and says the number is missing.
+
+## 8. Known limits
+
+- **14 cities and areas** for search and directions (the map itself works everywhere). Directions only inside one city or area (neighbouring areas overlap by a few km); long trips need a routing server (optional, in `router/`).
 - **NJ Shore house numbers:** OpenStreetMap has few of them there, so many addresses find only the street.
 - **No tracking with the screen off:** no website can do it, on Android or iPhone. It picks up again the moment the screen comes on.
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 8. Later options
+## 9. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

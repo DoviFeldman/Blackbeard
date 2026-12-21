@@ -36,7 +36,7 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 - The app finds out which city or area you are in from your GPS position and downloads **only that one's files**: the search file the first time you tap the search box, the directions file the first time you ask for a route. Other cities and areas are never downloaded.
 - To use another city (for example to plan a trip), open the menu ☰ → **City** and pick it. The list starts with the areas nearest to you ("You are here", "Next to you, 3 km away"). *Automatic* goes back to "the city I am in".
-- **Areas next to each other overlap by a few kilometres**, so trips across the line between two areas (Brickell to Fort Lauderdale beach, Hollywood to Burbank, Phoenix to Tempe) work: the app routes inside the area that holds both ends. A longer trip, from one area deep into the next (Santa Monica to Pasadena, Kendall to Boca Raton), gets a clear message instead: directions work inside one area at a time. Pick the other area in the menu to route there.
+- **Areas next to each other overlap by a few kilometres**, so trips across the line between two areas (Aventura to Hallandale Beach, Hollywood to Glendale, Phoenix to Tempe) work: the app routes inside the area that holds both ends. A longer trip, from one area deep into the next (Santa Monica to Pasadena, Kendall to Boca Raton), gets a clear message instead: directions work inside one area at a time. Pick the other area in the menu to route there.
 - Outside all cities the map still works, and the app says: *"Search and directions are available in: Chicago, NJ Shore (Oakhurst–Deal), New York (Manhattan + Brooklyn), Miami area (2 areas), Tucson, Phoenix area (2 areas), Los Angeles area (3 areas), San Francisco + Oakland, Portland, Seattle + Bellevue."*
 - Want your city? See [Add your own city](#add-your-own-city). It takes a few minutes and costs nothing.
 
@@ -109,28 +109,28 @@ A map app does three different jobs. Each one works differently here, and each o
 
 - Most free map sites send every search to a search server. A common free one is **Photon**, run by Komoot (a hiking-app company, bought by Bending Spoons in 2025). We can't check what it logs, so we assume it logs everything with your IP address. We don't want your searches going there.
 - **So we built our own search.** Once a week, GitHub Actions downloads the OpenStreetMap data of each city and turns it into one compact search file per city (addresses, streets, intersections, stores, landmarks). Your browser downloads your city's file once and **searches it on your phone**. Nobody sees what you search for.
-- **No online search at all.** Earlier versions asked Photon as a backup for words missing from the file. Our own search turned out as good or better in every city (below), so the backup is **switched off**: the app sends **zero requests to Photon or any other search server**, and the setting is gone. (The code is still in [`app.js`](gps-maps/web/app.js), off, with instructions for turning it back on: `ONLINE_FALLBACK`.) A word that isn't in the city's data gives "No results in … data. Search runs only on your device."
-- **Is our search as good? As good or better.** Every build runs the same real searches through our file and through Photon (from GitHub's computers, not from your phone). Photon was even given the test location as a hint (the app never did that):
+- **No online search at all.** Earlier versions asked Photon as a backup for words missing from the file. Our own search turned out as good as Photon or better (below), so the backup is **switched off**: the app sends **zero requests to Photon or any other search server**, and the setting is gone. (The code is still in [`app.js`](gps-maps/web/app.js), off, with instructions for turning it back on: `ONLINE_FALLBACK`.) A word that isn't in the city's data gives "No results in … data. Search runs only on your device."
+- **Is our search as good? Yes, overall better: 493 of 503 searches right, Photon 480.** Every build runs the same real searches through our file and through Photon (from GitHub's computers, not from your phone). Photon was even given the test location as a hint (the app never did that):
 
   | City / area | Our search (on your phone) | Photon (online) | Typical speed: ours / Photon |
   |---|---|---|---|
-  | Chicago | **67 of 67 right (100%)** | 60/67 (90%) | 28 ms / 151 ms |
-  | NJ Shore (Oakhurst–Deal) | **26 of 27 right (96%)** | 26/27 (96%) | 4 ms / 176 ms |
-  | New York (Manhattan + Brooklyn) | **34 of 34 right (100%)** | 31/34 (91%) | 28 ms / 128 ms |
-  | Miami (Miami-Dade) | 33 of 36 right (92%) | 35/36 (97%) | 11 ms / 112 ms |
-  | Fort Lauderdale + Boca Raton | **31 of 31 right (100%)** | 30/31 (97%) | 11 ms / 154 ms |
-  | Tucson | 24 of 26 right (92%) | 26/26 (100%) | 11 ms / 146 ms |
-  | Phoenix (Phoenix, Glendale, Peoria) | **26 of 28 right (93%)** | 26/28 (93%) | 18 ms / 196 ms |
-  | Phoenix East Valley (Scottsdale–Mesa) | **27 of 29 right (93%)** | 26/29 (90%) | 35 ms / 164 ms |
-  | LA Central & South Bay | **51 of 51 right (100%)** | 51/51 (100%) | 38 ms / 174 ms |
-  | LA Valley & Pasadena | **33 of 34 right (97%)** | 33/34 (97%) | 21 ms / 124 ms |
-  | Orange County (Anaheim–Irvine) | **28 of 29 right (97%)** | 28/29 (97%) | 21 ms / 135 ms |
-  | San Francisco + Oakland | 35 of 39 right (90%) | 36/39 (92%) | 24 ms / 114 ms |
-  | Portland | **34 of 34 right (100%)** | 34/34 (100%) | 24 ms / 134 ms |
-  | Seattle + Bellevue | **38 of 38 right (100%)** | 38/38 (100%) | 26 ms / 117 ms |
-  | **All 14** | **487/503 (97%)** | 480/503 (95%) | |
+  | Chicago | **67 of 67 right (100%)** | 60/67 (90%) | 45 ms / 119 ms |
+  | NJ Shore (Oakhurst–Deal) | **26 of 27 right (96%)** | 26/27 (96%) | 2 ms / 106 ms |
+  | New York (Manhattan + Brooklyn) | **34 of 34 right (100%)** | 31/34 (91%) | 23 ms / 152 ms |
+  | Miami (Miami-Dade) | **35 of 36 right (97%)** | 35/36 (97%) | 11 ms / 123 ms |
+  | Fort Lauderdale + Boca Raton | **31 of 31 right (100%)** | 30/31 (97%) | 12 ms / 155 ms |
+  | Tucson | **26 of 26 right (100%)** | 26/26 (100%) | 13 ms / 122 ms |
+  | Phoenix (Phoenix, Glendale, Peoria) | **27 of 28 right (96%)** | 26/28 (93%) | 20 ms / 144 ms |
+  | Phoenix East Valley (Scottsdale–Mesa) | **27 of 29 right (93%)** | 26/29 (90%) | 25 ms / 143 ms |
+  | LA Central & South Bay | **51 of 51 right (100%)** | 51/51 (100%) | 28 ms / 148 ms |
+  | LA Valley & Pasadena | **34 of 34 right (100%)** | 33/34 (97%) | 30 ms / 169 ms |
+  | Orange County (Anaheim–Irvine) | **28 of 29 right (97%)** | 28/29 (97%) | 29 ms / 116 ms |
+  | San Francisco + Oakland | 35 of 39 right (90%) | 36/39 (92%) | 23 ms / 115 ms |
+  | Portland | **34 of 34 right (100%)** | 34/34 (100%) | 24 ms / 144 ms |
+  | Seattle + Bellevue | **38 of 38 right (100%)** | 38/38 (100%) | 20 ms / 136 ms |
+  | **All 14** | **493 of 503 right (98%)** | 480/503 (95%) | |
 
-  Counted: the right house number on the right street with the right direction (an answer on N Lake Shore Dr for "1400 S Lake Shore Dr" is wrong), the nearest branch of a chain, and the real spot of landmarks, intersections and misspelled names. "Photon didn't answer" means Photon's free server refused or timed out (it limits how fast GitHub's computers may ask); those queries are left out of the "same queries" column. Full tables: in each run of the *GPS Maps Pages* workflow (job *Search benchmark*).
+  Counted: the right house number on the right street with the right direction (an answer on N Lake Shore Dr for "1400 S Lake Shore Dr" is wrong), the nearest branch of a chain, and the real spot of landmarks, intersections and misspelled names. "Photon didn't answer" means Photon's free server refused or timed out (it limits how fast GitHub's computers may ask); those queries are left out of the comparison (in the run above Photon answered every query). San Francisco is the one place where Photon is one ahead, and not because data is missing: "3601 Lyon St" finds the Palace of Fine Arts, which *is* 3601 Lyon St, but the benchmark only accepts an answer that is itself an address (Photon's "3601 Lyon Avenue", 21 km away, counts), and "Twin Peaks" lands 1 km from the summit point the test expects. Full tables: in each run of the *GPS Maps Pages* workflow (job *Search benchmark*).
 
 ### 3. Directions (routing): prepared by GitHub Actions, calculated on your phone
 
