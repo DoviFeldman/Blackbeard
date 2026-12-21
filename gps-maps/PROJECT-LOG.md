@@ -219,7 +219,7 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 **How the join works**
 - All areas of a state are cut from the same OpenStreetMap file, and the graph builder keeps every road junction at its exact OSM position (1e-6°). So a junction in the few-km overlap of two areas is in both files at the same spot.
 - The router worker (`router-worker.js`, `merge`) matches the second graph's junctions to the first's inside the overlap box by position. Where two different junctions share a position (a bridge over a street: the bridge's node and the street's crossing node), it uses neighbours that already matched, so a bridge is never connected to the street under it. Road pieces present in both files are kept once; everything else of the second area is added. Then the routing tables are rebuilt.
-- Joining is fast (a few hundred milliseconds for real areas) and needs no change to the build or the file format. `route-cli` does the same (`--region miami+fort-lauderdale`, or automatically from the points).
+- Joining takes about half a second on the real areas (CI: Miami + Fort Lauderdale 10,135 shared junctions in 0.4 s; LA Central + LA Valley 61,295 in 0.5–0.6 s; Phoenix + East Valley 64,603 in 0.5 s, in the browser's worker and in Node), plus the download of the second file (2–8 MB). Routes across both then take 0.1–0.2 s. It needs no change to the build or the file format. `route-cli` does the same (`--region miami+fort-lauderdale`, or automatically from the points).
 
 **How it is tested (CI)**
 - Unit tests: the join on synthetic graphs (shared junctions, duplicate road pieces, a bridge at a junction's position, routes in every mode across the seam, either join order), area choice (`areasForPoints`), stop texts.
