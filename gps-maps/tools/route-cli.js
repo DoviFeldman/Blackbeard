@@ -35,7 +35,7 @@ Commands
   regions                          the cities, their boxes and whether their files are here
   search <words>                   search the city's data (--near P, --limit N)
   route --from P --to P            route A->B (--via "P;P", --mode, --steps, --json)
-  route --points "P;P;P"           route through the points in order
+  route --points "P;P;P"           route through the points in order (stops)
   alternatives --from P --to P     candidates: every mode, plus detours through via points to the
                                    left/right of the straight line; scored and ranked
                                    (--modes quiet,bike, --spread 0.15,0.3, --prefer, --top N, --links)
@@ -50,7 +50,9 @@ Commands
   decode <link>                    print what a link contains (JSON)
 
 Options
-  --region ID     city (default: found from the points; needed for search)
+  --region ID     city (default: found from the points; needed for search). Two neighbouring
+                  areas joined with "+" (e.g. miami+fort-lauderdale) route and search across
+                  both; without --region a trip into the next area joins the two automatically
   --data DIR      folder with <city>-graph.gmg / <city>-search.gms (default gps-maps/web/data)
   --mode M        quiet (default) | fastest | bike | walk
   --prefer K      ranking for alternatives: quiet (default) | fast | short | turns
@@ -124,14 +126,24 @@ function dataDir() { return path.resolve(ARGS.data || path.join(WEB, "data")); }
 function fileOf(id, kind) { return path.join(dataDir(), id + (kind === "graph" ? "-graph.gmg" : "-search.gms")); }
 function readBuf(f) { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
 
+// The road graph of one area, or of two neighbouring areas joined (as the app does for a trip
+// into the next area): router("miami") or router(["miami", "fort-lauderdale"]) or an area list.
 let routerRegion = null;
-function router(id) {
+function router(which) {
   if (!global.GPSRouter) require(path.join(WEB, "router-worker.js"));
-  if (routerRegion !== id) {
-    const f = ARGS.graph && routerRegion === null ? path.resolve(ARGS.graph) : fileOf(id, "graph");
-    if (!fs.existsSync(f)) die("no road graph for " + id + " at " + f + " (download it: see AI-ROUTES.md, 'Get the city files')");
-    global.GPSRouter.load(readBuf(f));
-    routerRegion = id;
+  const ids = (Array.isArray(which) ? which : [which]).map((x) => (typeof x === "string" ? x : x.id));
+  const key = ids.join("+");
+  if (routerRegion !== key) {
+    ids.forEach((id, i) => {
+      const f = ARGS.graph && routerRegion === null && i === 0 ? path.resolve(ARGS.graph) : fileOf(id, "graph");
+      if (!fs.existsSync(f)) die("no road graph for " + id + " at " + f + " (download it: see AI-ROUTES.md, 'Get the city files')");
+      if (i === 0) global.GPSRouter.load(readBuf(f));
+      else {
+        const st = global.GPSRouter.merge(readBuf(f));
+        if (ARGS.verbose) console.error("joined " + id + ": " + st.joined + " shared junctions, " + st.duplicates + " shared road pieces, " + st.ms + " ms");
+      }
+    });
+    routerRegion = key;
   }
   return global.GPSRouter;
 }
@@ -151,13 +163,17 @@ function searcher(id) {
 function parsePoint(s, regionHint) {
   s = String(s).trim();
   if (s.startsWith("@")) {
-    const reg = regionHint || (ARGS.region && regionById(ARGS.region));
-    if (!reg) throw new UsageError("\"" + s + "\": give --region to search by name");
+    // --region may name two neighbouring areas ("miami+fort-lauderdale"): each is searched in turn
+    const regs = regionHint ? [].concat(regionHint) : String(ARGS.region || "").split("+").map(regionById).filter(Boolean);
+    if (!regs.length) throw new UsageError("\"" + s + "\": give --region to search by name");
     const near = ARGS.near ? parseLatLon(ARGS.near) : null;
-    const o = near ? { lat: near[0], lon: near[1] } : { lon: reg.center[0], lat: reg.center[1] };
-    const r = searcher(reg.id).search(s.slice(1), o);
-    if (!r.items.length) throw new UsageError("search found nothing for \"" + s.slice(1) + "\" in " + reg.id);
-    const it = r.items[0];
+    let it = null;
+    for (const reg of regs) {
+      const o = near ? { lat: near[0], lon: near[1] } : { lon: reg.center[0], lat: reg.center[1] };
+      const r = searcher(reg.id).search(s.slice(1), o);
+      if (r.items.length) { it = r.items[0]; break; }
+    }
+    if (!it) throw new UsageError("search found nothing for \"" + s.slice(1) + "\" in " + regs.map((x) => x.id).join(" or "));
     return { lat: it.lat, lon: it.lon, name: it.name, query: s.slice(1) };
   }
   const ll = parseLatLon(s);
@@ -171,7 +187,7 @@ function parseLatLon(s) {
 function splitList(s) { return String(s || "").split(";").map((x) => x.trim()).filter(Boolean); }
 // all points from --points or --from/--via/--to
 function pointsFromArgs(regionHint) {
-  const reg = regionHint || (ARGS.region ? regionById(ARGS.region) : null);
+  const reg = regionHint || null;
   let raw;
   if (ARGS.points) raw = splitList(ARGS.points);
   else {
@@ -183,14 +199,26 @@ function pointsFromArgs(regionHint) {
   if (ARGS.names) String(ARGS.names).split("|").forEach((n, i) => { if (pts[i] && n) pts[i].name = n; });
   return pts;
 }
+// The area(s) for these points, as the app picks them (RouteLink.areasForPoints): one area that
+// holds them all, or two neighbouring areas whose road graphs are joined. Returns an array with
+// .id ("miami" or "miami+fort-lauderdale") and .name.
+function areaList(list) {
+  const a = list.slice();
+  a.id = list.map((x) => x.id).join("+");
+  a.name = list.map((x) => x.name).join(" + ");
+  return a;
+}
 function regionForPoints(pts) {
-  if (ARGS.region) { const r = regionById(ARGS.region); if (!r) throw new UsageError("unknown region " + ARGS.region); return r; }
-  const all = REGIONS.filter((x) => pts.every((p) => inRegion(x, p.lon, p.lat)));
-  const score = (x) => Math.min.apply(null, pts.map((p) => depthKm(x, p.lon, p.lat)));
-  all.sort((x, y) => score(y) - score(x));
-  const r = all[0] || regionAt(pts[0].lon, pts[0].lat) || regionAt(pts[pts.length - 1].lon, pts[pts.length - 1].lat);
-  if (!r) throw new UsageError("the points are not in a covered city (" + REGIONS.map((x) => x.id).join(", ") + ")");
-  return r;
+  if (ARGS.region) {
+    const ids = String(ARGS.region).split("+").map((x) => regionById(x));
+    if (ids.some((r) => !r)) throw new UsageError("unknown region " + ARGS.region);
+    return areaList(ids);
+  }
+  const r = RL.areasForPoints(REGIONS, pts.map((p) => [p.lon, p.lat]));
+  if (r.areas.length) return areaList(r.areas);
+  const e = r.ends || [];
+  if (e[0] && e[1]) throw new UsageError("the points are in " + e[0].id + " and " + e[1].id + ", which are not neighbouring areas (a route may use one area or two that overlap)");
+  throw new UsageError("the points are not in a covered city (" + REGIONS.map((x) => x.id).join(", ") + ")");
 }
 function modeArg(m) {
   m = m || ARGS.mode || "quiet";
@@ -200,11 +228,11 @@ function modeArg(m) {
 
 // ---------- routing and analysis ----------
 function routeThrough(reg, pts, mode) {
-  const R = router(reg.id);
+  const R = router(Array.isArray(reg) ? reg : [reg]);
   const legs = [];
   for (let i = 0; i < pts.length - 1; i++) legs.push(R.route([pts[i].lon, pts[i].lat], [pts[i + 1].lon, pts[i + 1].lat], mode));
   const names = pts.map((p) => p.name || "");
-  const p = legs.length === 1 ? legs[0] : RL.joinLegs(legs, names.map((n, i) => n || (i && i < pts.length - 1 ? "stop " + (i + 1) : "")));
+  const p = legs.length === 1 ? legs[0] : RL.joinLegs(legs, names.map((n, i) => (i && i < pts.length - 1 ? n : "")), { stops: true });
   if (names[names.length - 1]) p.instructions[p.instructions.length - 1].text = "Arrive at " + names[names.length - 1];
   p.analysis = R.describe(p.points.coordinates, mode, {}).analysis;
   return p;
@@ -237,7 +265,7 @@ function table(rows, cols) {
 }
 
 function routeObj(reg, pts, mode, p) {
-  return { mode, region: reg.id, coords: p.points.coordinates, title: ARGS.title || "", desc: ARGS.desc || "",
+  return { mode, region: Array.isArray(reg) ? reg[0].id : reg.id, coords: p.points.coordinates, title: ARGS.title || "", desc: ARGS.desc || "",
     waypoints: pts.map((x) => ({ lat: x.lat, lon: x.lon, name: x.name || "" })) };
 }
 function encodeOpts() {
@@ -275,13 +303,15 @@ async function checkLink(link) {
     coords = r.coords; mode = r.mode; waypoints = r.waypoints;
     res.info.title = r.title; res.info.points = coords.length; res.info.region = r.region;
     if (r.region && !regionById(r.region)) err("unknown region \"" + r.region + "\"");
-    reg = regionById(r.region) || regionAt(coords[0][0], coords[0][1]);
+    // the area(s) the line runs through (two neighbouring areas for a trip into the next area)
+    const ar = RL.areasForPoints(REGIONS, RL.samplePoints(coords, 200), r.region ? [r.region] : []);
+    reg = ar.areas.length ? areaList(ar.areas) : (regionById(r.region) || regionAt(coords[0][0], coords[0][1]));
   } else if (parsed.kind === "via") {
     mode = parsed.mode;
     const pts = parsed.points.map((p, i) => ({ lat: p[0], lon: p[1], name: parsed.names[i] || "" }));
-    reg = regionAt(pts[0].lon, pts[0].lat);
     pts.forEach((p, i) => { if (!regionAt(p.lon, p.lat)) err("via point " + (i + 1) + " (" + p.lat + "," + p.lon + ") is outside the covered cities"); });
     if (res.errors.length) return res;
+    try { reg = regionForPoints(pts); } catch (e) { err(e.message); return res; }
     try { coords = routeThrough(reg, pts, mode).points.coordinates; }
     catch (e) { err("the app could not route through the points: " + e.message); return res; }
     res.info.title = parsed.title; res.info.points = pts.length;
@@ -316,10 +346,13 @@ async function checkLink(link) {
   if (!reg) { err("the route is not in a covered city (" + REGIONS.map((x) => x.id).join(", ") + ")"); return res; }
   res.info.region = reg.id;
   res.info.mode = mode;
+  const areas = Array.isArray(reg) ? reg : [reg];
   let outside = 0;
-  coords.forEach((c) => { if (!inRegion(reg, c[0], c[1])) outside++; });
-  if (outside) err(outside + " of " + coords.length + " points are outside " + reg.name + " (turn list and navigation only work inside one city)");
-  const d = router(reg.id).describe(coords, mode, { waypoints });
+  coords.forEach((c) => { if (!areas.some((x) => inRegion(x, c[0], c[1]))) outside++; });
+  if (outside) err(outside + " of " + coords.length + " points are outside " + areas.map((x) => x.name).join(" + ") +
+    " (turn list and navigation work inside one city or area, or two neighbouring areas)");
+  res.info.areas = areas.map((x) => x.id);
+  const d = router(areas).describe(coords, mode, { waypoints });
   const a = d.analysis;
   res.info.distanceKm = +(d.distance / 1000).toFixed(3);
   res.info.timeMin = +(d.time / 60000).toFixed(1);
@@ -490,10 +523,11 @@ const COMMANDS = {
       } else {
         const r = await resolveRoute(it);
         mode = r.route.mode;
-        const reg = regionById(r.route.region) || regionAt(r.route.coords[0][0], r.route.coords[0][1]);
+        const ar = RL.areasForPoints(REGIONS, RL.samplePoints(r.route.coords, 200), r.route.region ? [r.route.region] : []);
+        const reg = ar.areas.length ? ar.areas : (regionById(r.route.region) ? [regionById(r.route.region)] : null);
         if (!reg) throw new UsageError("not in a covered city: " + it.slice(0, 60));
-        path = r.path || router(reg.id).describe(r.route.coords, mode, { waypoints: r.route.waypoints });
-        if (!path.analysis) path.analysis = router(reg.id).describe(path.points.coordinates, mode, {}).analysis;
+        path = r.path || router(reg).describe(r.route.coords, mode, { waypoints: r.route.waypoints });
+        if (!path.analysis) path.analysis = router(reg).describe(path.points.coordinates, mode, {}).analysis;
         label = (r.route.title || it).slice(0, 40);
       }
       rows.push(Object.assign({ route: label, mode }, summary(path)));

@@ -203,18 +203,44 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - The APK build retries when Maven Central answers "429 Too Many Requests" (one build failed on that).
 
 **Limits**
-- Directions work inside one area at a time. A trip across the line between two areas works when one area holds both ends (Aventura to Hallandale Beach, Hollywood to Glendale, Phoenix to Tempe); a trip from deep inside one area to deep inside the next (Santa Monica to Pasadena, Kendall to Boca Raton) gets a clear message: pick the other area in the menu, or use the optional server.
+- (v0.5) Directions worked inside one area at a time; a trip from deep inside one area to deep inside the next got a message. **v0.6 removes this limit** for neighbouring areas (below).
 - House numbers are thinner in OpenStreetMap in parts of Los Angeles, Tucson and Broward County; search then shows the street and says the number is missing.
 
-## 8. Known limits
+## 8. v0.6: stops, place links, Share route, trips into the next area
 
-- **14 cities and areas** for search and directions (the map itself works everywhere). Directions only inside one city or area (neighbouring areas overlap by a few km); long trips need a routing server (optional, in `router/`).
+**What changed for you**
+- **Place card:** the coordinates button next to Directions now copies a **link to the place** (`#place=lat,lon&name=…`): whoever opens it sees the site with the pin and the place card. The toast also shows the coordinates, and a small copy button right next to it copies the plain "lat, lon" as before.
+- **Stops (more destinations):** a **+** right under the swap arrows in directions. Like Google Maps, your destination becomes stop 1 and you choose the next one (up to 8 stops). Drag a row by its ≡ handle to reorder (finger or mouse; the arrow keys work on the handle too), × removes one. The route goes through every stop in order, in every mode, with numbered markers on the map and "Arrive at … (stop 1)" in the turn list.
+- **Navigation with stops:** arriving at a stop shows "Arrived at … Continuing to …" and carries on; leaving the route reroutes through the stops not reached yet; the bottom bar names the next stop.
+- **Share route** sits right of Start and Hide steps on the route sheet (one row, also on a small phone). It copies the link of the route on the screen, stops included, and says so ("Route link copied (with 2 stops)"). Opening the link shows the same line, the same stops (markers, rows, turn list), and sharing it again gives the same link.
+- **Trips into the next area:** Kendall → Boca Raton, Downtown Miami → Fort Lauderdale, LAX → Van Nuys, Glendale AZ → Mesa now give one continuous route. The second area's directions file downloads **only when a trip needs it** (a small "Loading directions for …" note shows meanwhile) and is joined to the first on the phone; the turn list, navigation, rerouting and Share route cover the whole trip. The old "pick the other area in the menu" message is gone; two areas that don't touch (Chicago → Miami) get a clear message.
+- **Search in the next area:** when your area has no good match, the result list offers "Search <next area> too". One tap downloads that area's search file once, and its places join the list (marked with the area's name). Nothing is downloaded before the tap.
+
+**How the join works**
+- All areas of a state are cut from the same OpenStreetMap file, and the graph builder keeps every road junction at its exact OSM position (1e-6°). So a junction in the few-km overlap of two areas is in both files at the same spot.
+- The router worker (`router-worker.js`, `merge`) matches the second graph's junctions to the first's inside the overlap box by position. Where two different junctions share a position (a bridge over a street: the bridge's node and the street's crossing node), it uses neighbours that already matched, so a bridge is never connected to the street under it. Road pieces present in both files are kept once; everything else of the second area is added. Then the routing tables are rebuilt.
+- Joining is fast (a few hundred milliseconds for real areas) and needs no change to the build or the file format. `route-cli` does the same (`--region miami+fort-lauderdale`, or automatically from the points).
+
+**How it is tested (CI)**
+- Unit tests: the join on synthetic graphs (shared junctions, duplicate road pieces, a bridge at a junction's position, routes in every mode across the seam, either join order), area choice (`areasForPoints`), stop texts.
+- `cross-area` job (route-cli + router on the real graphs): Miami ↔ Fort Lauderdale, LA Central ↔ LA Valley, Phoenix ↔ Phoenix East in every mode and both directions, same route inside one area with or without the join, stops in the overlap, route and via links passing `check`.
+- `features` job (browser, real data, Android emulation and desktop): place-link copy (the copied link opens that place), coordinates copy, adding three stops, reordering by touch drag and by keys, removing, routing through them in every mode, the Share route button's position and link round trip, navigation leaving the route before a stop (rerouted through it), arriving at the stop and continuing, arrival; a trip into the next area: its graph downloaded only then, the route equal to the router's on the joined graphs, both directions, the shared link opening across both areas; neighbour search on tap only; privacy (only the site and the map tiles contacted).
+- The existing per-area browser tests and link tests still run for all 14 areas (the Share route button now copies instead of opening the share sheet).
+
+**Limits**
+- Two areas at most: a trip whose start and end are in areas that don't overlap (for example Long Beach to Burbank when neither area holds both) needs a stop in the middle area or the optional server.
+- Joining adds the second area's file to memory (5–10 MB of download, roughly twice the memory while routing); it stays until the page is reloaded or the area changes.
+- Neighbour search is offered, not automatic, so that no file is downloaded unless you ask.
+
+## 9. Known limits
+
+- **14 cities and areas** for search and directions (the map itself works everywhere). Directions inside one city or area, or across two neighbouring areas (the second area's file is downloaded when the trip needs it); longer trips need a routing server (optional, in `router/`).
 - **NJ Shore house numbers:** OpenStreetMap has few of them there, so many addresses find only the street.
 - **No tracking with the screen off:** no website can do it, on Android or iPhone. It picks up again the moment the screen comes on.
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 9. Later options
+## 10. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

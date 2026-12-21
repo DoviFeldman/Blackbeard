@@ -249,25 +249,15 @@
     });
     return best;
   }
-  // The area for a trip (lon/lat pairs): one that holds both ends (the active one if it does,
-  // else the one both ends are deepest inside). {reg, split: [A, B]} when the ends are in two
-  // areas that do not overlap there: directions work inside one area's road graph at a time.
-  function regionForTrip(a, b) {
-    const both = Regions.list.filter((r) => inRegion(r, a[0], a[1]) && inRegion(r, b[0], b[1]));
-    if (both.length) {
-      if (Regions.active && both.indexOf(Regions.active) >= 0) return { reg: Regions.active };
-      const score = (r) => Math.min(depthKm(r, a[0], a[1]), depthKm(r, b[0], b[1]));
-      both.sort((x, y) => score(y) - score(x));
-      return { reg: both[0] };
-    }
-    const ra = regionAt(a[0], a[1]), rb = regionAt(b[0], b[1]);
-    return { reg: ra || rb, split: ra && rb ? [ra, rb] : null };
+  // Which area(s) a trip needs: RouteLink.areasForPoints (one area that holds every point, or two
+  // neighbouring areas), used by the Router below.
+  // A small "Loading directions for <area>…" pill while a neighbouring area's road data downloads.
+  function showAreaLoading(text) {
+    $("areaLoadingText").textContent = text;
+    $("areaLoading").classList.remove("hidden");
+    console.log("GPSMAPS " + text);
   }
-  function splitTripText(sp) {
-    return "This trip starts in " + sp[0].name + " and ends in " + sp[1].name + ". Directions work inside one area at a time " +
-      "(neighbouring areas overlap by a few km, so trips across the edge work). Pick a destination in " + sp[0].name +
-      ", or choose " + sp[1].name + " in menu \u2630 \u203a City and route from a point there.";
-  }
+  function hideAreaLoading() { $("areaLoading").classList.add("hidden"); }
   // "Chicago, ..., Los Angeles area (5 areas), ...": a split metro is named once
   function regionNames() {
     const out = [], groups = {};
@@ -305,6 +295,7 @@
     if (!changed) return;
     console.log("GPSMAPS region " + (r ? r.id : "none") + " (" + why + ")");
     LocalSearch.reset();
+    Neighbours.reset();
     if (!r && myLoc && !Regions.outsideShown) {
       Regions.outsideShown = true;
       toast("You are outside the cities this app covers. The map works everywhere. " + availableText(), 9000);
@@ -694,7 +685,13 @@
           remaining: nav.remaining, remainingTime: nav.remainingTime, offRoute: nav.offRoute, rerouting: nav.rerouting,
           reroutes: nav.reroutes, arrived: nav.arrived, followZoom: nav.followZoom,
           stepPos: nav.stepPos ? Array.from(nav.stepPos, Math.round) : [],
-          shared: nav.shared ? { joinIdx: nav.shared.joinIdx, joinAlong: nav.shared.joinAlong, progress: nav.shared.progress, total: nav.shared.base.total } : null },
+          shared: nav.shared ? { joinIdx: nav.shared.joinIdx, joinAlong: nav.shared.joinAlong, progress: nav.shared.progress, total: nav.shared.base.total } : null,
+          stopsLeft: nav.stopsLeft.map((x) => ({ name: x.name, along: Math.round(x.along) })), stopsDone: nav.stopsDone },
+        stops: routeStops.map((x) => (x ? { name: x.name, lat: x.lat, lon: x.lon, mine: !!x.mine } : null)),
+        from: routeFrom ? { name: routeFrom.name, lat: routeFrom.lat, lon: routeFrom.lon } : null,
+        to: routeTo ? { name: routeTo.name, lat: routeTo.lat, lon: routeTo.lon, mine: !!routeTo.mine } : null,
+        routeStops: currentPath && currentPath.stops ? currentPath.stops.map((x) => x.name) : [],
+        routerAreas: Router.ids(), searchAreas: [Regions.active ? Regions.active.id : null].concat(Neighbours.ids()),
         shared: currentPath && currentPath.shared ? { kind: currentPath.shared.kind, mode: currentPath.shared.mode, title: currentPath.shared.title,
           points: currentPath.shared.coords.length, steps: (currentPath.instructions || []).length, fallback: !!currentPath.fallback } : null
       };
@@ -807,7 +804,9 @@
   }
 
   // ----- local search: the city's index (addresses, streets, places) searched on the device -----
-  const LocalSearch = (function () {
+  // makeSearch(regionFn): one area's search file in its own worker. LocalSearch is the active
+  // area's; Neighbours holds those of the neighbouring areas the user asked to search too.
+  function makeSearch(regionFn) {
     let worker = null, ready = null, seq = 0, status = "not loaded", rid = null;
     const pending = {};
     function reset() {
@@ -819,7 +818,7 @@
       return withTimeout(new Promise((resolve, reject) => { pending[key] = { resolve, reject }; worker.postMessage(msg, transfer || []); }), ms || 30000);
     }
     function load() {
-      const reg = Regions.active;
+      const reg = regionFn();
       if (!reg) return Promise.reject(new Error("outside the covered cities"));
       if (ready && rid === reg.id) return ready;
       if (ready) reset();
@@ -834,6 +833,7 @@
         let stats;
         try {
           if (typeof Worker === "undefined") throw new Error("no Worker support");
+          if (regionFn !== activeRegion && typeof Blob === "undefined") throw new Error("no Blob support");
           const parts = await Promise.all(["vendor/fflate.min.js", "search-worker.js"].map((u) =>
             fetch(u).then((r) => { if (!r.ok) throw new Error(u + ": HTTP " + r.status); return r.text(); })));
           worker = new Worker(URL.createObjectURL(new Blob([parts[0], "\n", parts[1]], { type: "application/javascript" })));
@@ -845,6 +845,8 @@
           };
           stats = (await call("load", { type: "load", buffer: buf }, [buf], 60000)).stats;
         } catch (e) {
+          // (one area at a time on the main thread: no neighbouring areas there)
+          if (regionFn !== activeRegion) throw e;
           console.warn("search worker unavailable, searching on the main thread: " + e.message);
           if (worker) worker.terminate();
           worker = null;
@@ -866,8 +868,23 @@
       if (worker) { const id = ++seq; return (await call(id, { type: "search", id, q, origin: { lon: origin.lon, lat: origin.lat } })).result; }
       return window.GPSSearch.search(q, origin);
     }
-    return { load, search, reset, status: () => status };
-  })();
+    return { load, search, reset, status: () => status, region: () => rid };
+  }
+  function activeRegion() { return Regions.active; }
+  const LocalSearch = makeSearch(activeRegion);
+  // Search in a neighbouring area (overlapping box): only after the user taps "Search <area> too"
+  // (its search file is downloaded then, never before), for the rest of the visit in that area.
+  const Neighbours = {
+    on: {},       // region id -> makeSearch instance
+    list() { return Regions.active ? RouteLink.neighbours(Regions.list, Regions.active) : []; },
+    enabled(id) { return !!this.on[id]; },
+    enable(r) {
+      if (!this.on[r.id]) { this.on[r.id] = makeSearch(() => r); console.log("GPSMAPS search: also searching " + r.id + " (neighbouring area)"); }
+      return this.on[r.id];
+    },
+    reset() { Object.keys(this.on).forEach((k) => this.on[k].reset()); this.on = {}; },
+    ids() { return Object.keys(this.on); }
+  };
 
   // ----- online fallback (Photon, Nominatim): DISABLED -----
   // Search is 100% on the device: the CI benchmark (tests/search-benchmark.js, every city) finds
@@ -981,11 +998,26 @@
     return [{ name: lat.toFixed(5) + ", " + lon.toFixed(5), sub: "Coordinates", lat, lon }];
   }
 
+  // this area's results plus those of neighbouring areas: one list, best match then nearest first
+  // (a place in the overlap is in both files: kept once)
+  function mergeAreaResults(items, more) {
+    const out = items.slice();
+    more.forEach((m) => (m.res.items || []).forEach((it) => {
+      if (out.some((x) => x.name === it.name && distM(x.lon, x.lat, it.lon, it.lat) < 60)) return;
+      it.area = m.r.id;
+      it.sub = (it.sub ? it.sub + " \u00b7 " : "") + m.r.name;
+      out.push(it);
+    }));
+    out.sort((a, b) => a.tier - b.tier || a.dist * (a.w || 1) - b.dist * (b.w || 1));
+    return out.slice(0, 15);
+  }
+
   function attachSearch(input, list, onPick, extraItems) {
     let timer = null, seq = 0, ctrl = null;
     const onlineCache = {};
-    function render(items, note, onlineQ) {
+    function render(items, note, onlineQ, more) {
       list.innerHTML = "";
+      if (list.id === "dirResults") placeDirResults();
       const all = (extraItems ? extraItems() : []).concat(items);
       all.forEach((it) => {
         const li = document.createElement("li");
@@ -994,6 +1026,7 @@
           li.setAttribute("data-dist", Math.round(it.dist)); li.setAttribute("data-tier", it.tier);
           li.setAttribute("data-w", it.w || 1);
           li.setAttribute("data-src", it.src || "local");
+          if (it.area) li.setAttribute("data-area", it.area);
         }
         li.innerHTML = '<span class="r-text"><span class="r-name">' + esc(it.name) + "</span>" +
           (it.sub ? '<span class="r-sub">' + esc(it.sub) + "</span>" : "") + "</span>" +
@@ -1002,6 +1035,22 @@
         list.appendChild(li);
       });
       if (note) list.insertAdjacentHTML("beforeend", '<li class="r-empty">' + esc(note) + "</li>");
+      // neighbouring areas: one tap downloads that area's search file and searches it too
+      (more || []).forEach((r) => {
+        const li = document.createElement("li");
+        li.className = "r-more";
+        li.setAttribute("data-region", r.id);
+        const sz = (Regions.sizes[r.id] || {}).searchBytes;
+        li.innerHTML = '<span class="r-text"><span class="r-name">Search ' + esc(r.name) + ' too</span><span class="r-sub">Next area' +
+          (sz ? " \u00b7 downloads its search data once (" + mb(sz) + ")" : "") + "</span></span>";
+        li.addEventListener("click", (e) => {
+          e.stopPropagation();
+          Neighbours.enable(r);
+          const q = input.value.trim();
+          if (q.length >= 2) run(q, true);
+        });
+        list.appendChild(li);
+      });
       if (onlineQ) {
         const li = document.createElement("li");
         li.className = "r-online";
@@ -1063,12 +1112,26 @@
       if (local) console.log("GPSMAPS search local \"" + q + "\": " + local.items.length + " results in " + (Date.now() - t0) +
         " ms, nearest first from " + (o.user ? "your location" : "the map") + (addressLike ? ", address" : "") + ": " +
         local.items.slice(0, 4).map((it) => it.name + " " + Math.round(it.dist) + "m").join(", "));
-      if (local && local.items.length) {
-        render(local.items, null, onlineAllowed() && wordQuery(q) && !addressLike ? q : null);
+      // neighbouring areas the user chose to search too; the others are offered when this area
+      // has no good match
+      const nbs = Neighbours.list();
+      let items = local ? local.items : [];
+      const on = nbs.filter((r) => Neighbours.enabled(r.id));
+      if (on.length) {
+        if (on.some((r) => /^(not loaded|loading)$/.test(Neighbours.on[r.id].status()))) render(items, "Loading " + on.map((r) => r.name).join(", ") + " search data\u2026");
+        const more = await Promise.all(on.map((r) => Neighbours.on[r.id].search(q, o).then((res) => ({ r, res }), (e) => { console.warn("GPSMAPS search " + r.id + ": " + e.message); return null; })));
+        if (my !== seq) return;
+        items = mergeAreaResults(items, more.filter(Boolean));
+        console.log("GPSMAPS search neighbours \"" + q + "\" (" + on.map((r) => r.id).join(", ") + "): " + items.length + " results: " +
+          items.slice(0, 4).map((it) => it.name + (it.area ? " [" + it.area + "]" : "") + " " + Math.round(it.dist) + "m").join(", "));
+      }
+      const offer = nbs.filter((r) => !Neighbours.enabled(r.id) && (!items.length || items[0].tier >= 2 || items.length < 3));
+      if (items.length) {
+        render(items, null, onlineAllowed() && wordQuery(q) && !addressLike ? q : null, offer);
         return;
       }
-      if (addressLike) { render([], "Address not found in " + where + " data"); return; }
-      if (!onlineAllowed()) { render([], (err ? "Search data not available" : "No results in " + where + " data") + (ONLINE_FALLBACK ? ". Online search is off (menu \u203a Privacy)." : ". Search runs only on your device.")); return; }
+      if (addressLike) { render([], "Address not found in " + where + " data", null, offer); return; }
+      if (!onlineAllowed()) { render([], (err ? "Search data not available" : "No results in " + where + " data") + (ONLINE_FALLBACK ? ". Online search is off (menu \u203a Privacy)." : ". Search runs only on your device."), null, offer); return; }
       if (!wordQuery(q)) { render([], "No results in " + where + " data"); return; }
       if (!explicit && (CFG.searchType || "photon") === "nominatim") { render([], "Not in the " + where + " data. Press Enter to search online."); return; }
       if (!explicit) {
@@ -1109,6 +1172,10 @@
     placeMarker.setLngLat([lon, lat]).addTo(map);
   }
 
+  const ICON_LINK = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10z"/></svg>';
+  const ICON_COPY = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>';
+  const ICON_SHARE = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></svg>';
+
   function showPlace(p) {
     selected = p;
     setPlaceMarker(p.lon, p.lat);
@@ -1118,16 +1185,26 @@
       "<h2>" + esc(p.name) + "</h2>" +
       '<div class="sub">' + esc(p.sub || (p.lat.toFixed(5) + ", " + p.lon.toFixed(5))) +
       (myLoc && myLoc.source !== "cache" ? " · " + fmtDist(distM(myLoc.lon, myLoc.lat, p.lon, p.lat)) + " away" : "") + "</div>" +
+      // the coordinates button copies a link to this place (#place=lat,lon&name=...); the small
+      // button next to it copies the plain coordinates
       '<div class="actions"><button class="btn primary" id="sheetDir">Directions</button>' +
-      '<button class="btn" id="sheetCopy">' + p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button>" +
+      '<span class="btn-split"><button class="btn" id="sheetCopy" title="Copy a link to this place" aria-label="Copy a link to this place">' + ICON_LINK +
+      p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button>" +
+      '<button class="btn" id="sheetCopyCoords" title="Copy coordinates" aria-label="Copy coordinates">' + ICON_COPY + "</button></span>" +
       '<button class="btn" id="sheetShare">Share</button></div>'
     );
+    const nm = p.name === "Dropped pin" ? "" : p.name;
     $("sheetDir").onclick = () => openDirections(p);
-    $("sheetShare").onclick = () => sharePlace("place", p.lat, p.lon, p.name === "Dropped pin" ? "" : p.name);
+    $("sheetShare").onclick = () => sharePlace("place", p.lat, p.lon, nm);
     $("sheetCopy").onclick = () => {
+      const url = RouteLink.buildPlaceUrl(shareBase(), { lat: p.lat, lon: p.lon, name: nm });
+      console.log("GPSMAPS copy place link " + url);
+      copyText(url, "Link to this place copied \u00b7 " + p.lat.toFixed(5) + ", " + p.lon.toFixed(5));
+    };
+    $("sheetCopyCoords").onclick = () => {
       const txt = p.lat.toFixed(6) + ", " + p.lon.toFixed(6);
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("Copied " + txt), () => toast(txt));
-      else toast(txt);
+      console.log("GPSMAPS copy coordinates " + txt);
+      copyText(txt, "Coordinates copied: " + txt);
     };
   }
 
@@ -1148,11 +1225,11 @@
 
   // ---------- built-in router: prebuilt road graph + A* in a Web Worker ----------
   const Router = (function () {
-    let worker = null, ready = null, seq = 0, status = "not loaded yet", rid = null;
+    let worker = null, seq = 0, status = "not loaded yet", rid = null;
     const pending = {};
     function reset() {
       if (worker) worker.terminate();
-      worker = null; ready = null; rid = null;
+      worker = null; rid = null;
       Object.keys(pending).forEach((k) => { pending[k].reject(new Error("city changed")); delete pending[k]; });
     }
     function text(u) {
@@ -1190,75 +1267,121 @@
         worker.postMessage(msg, transfer || []);
       }), timeoutMs || 60000);
     }
-    // one city's road graph in memory at a time: the city of the route
+    // The road graph of the trip's area in memory; for a trip into a neighbouring area, that
+    // area's graph is downloaded then (not before) and joined to it in the worker (merge), so one
+    // route runs across both. ids: the areas in memory now.
+    let ids = [], chain = Promise.resolve();
+    function fetchGraph(reg) {
+      const url = regionFile(reg, "graph");
+      return fetch(url).then((res) => { if (!res.ok) throw new Error("road graph " + url + ": HTTP " + res.status); return res.arrayBuffer(); });
+    }
+    async function loadFirst(reg) {
+      reset();
+      ids = [];
+      rid = reg.id;
+      status = "loading " + reg.name + " road graph…";
+      const t0 = Date.now();
+      const buf = await fetchGraph(reg);
+      let stats = null;
+      try {
+        if (typeof Worker === "undefined" || typeof Blob === "undefined") throw new Error("no Worker support");
+        worker = await startWorker();
+        const copy = buf.slice(0);
+        stats = (await call("load", { type: "load", buffer: copy }, [copy], 60000)).stats;
+      } catch (e) {
+        console.warn("Web Worker routing unavailable, routing on the main thread: " + e.message);
+        if (worker) worker.terminate();
+        worker = null;
+        if (!window.fflate) await scriptTag("vendor/fflate.min.js");
+        if (!window.RouteLink) await scriptTag("route-link.js");
+        if (!window.GPSRouter) await scriptTag("router-worker.js");
+        stats = window.GPSRouter.load(buf);
+      }
+      ids = [reg.id];
+      status = "built-in, " + reg.name + " (" + stats.vertices + " junctions, " + stats.edges + " road segments)";
+      console.log("GPSMAPS graph loaded (" + reg.id + "): " + stats.vertices + " vertices, " + stats.edges + " edges, " +
+        (buf.byteLength / 1048576).toFixed(1) + " MB in " + (Date.now() - t0) + " ms" + (worker ? " (worker)" : " (main thread)"));
+      updateDrawerStatus();
+      return stats;
+    }
+    async function join(reg) {
+      const t0 = Date.now(), sz = (Regions.sizes[reg.id] || {}).graphBytes;
+      status = "loading " + reg.name + " road graph…";
+      showAreaLoading("Loading directions for " + reg.name + (sz ? " (" + mb(sz) + ")" : "") + "\u2026");
+      try {
+        const buf = await fetchGraph(reg);
+        let stats;
+        if (worker) { const id = ++seq; stats = (await call(id, { type: "merge", id, buffer: buf }, [buf], 120000)).stats; }
+        else stats = window.GPSRouter.merge(buf);
+        ids = ids.concat([reg.id]);
+        rid = ids.join("+");
+        status = "built-in, " + ids.map((x) => (regionById(x) || { name: x }).name).join(" + ") + " (" + stats.vertices + " junctions, " + stats.edges + " road segments)";
+        console.log("GPSMAPS graph joined (" + reg.id + ") to " + ids[0] + ": " + stats.joined + " shared junctions, " + stats.duplicates +
+          " shared road pieces, " + stats.vertices + " vertices, " + stats.edges + " edges in " + (Date.now() - t0) + " ms");
+        updateDrawerStatus();
+        return stats;
+      } finally { hideAreaLoading(); }
+    }
+    // the road data of these areas in memory (one area, or two neighbouring ones)
+    function ensure(areas) {
+      const want = areas.map((r) => r.id);
+      const p = chain.then(async () => {
+        if (want.every((x) => ids.indexOf(x) >= 0)) return;
+        if (!(ids.length === 1 && want.indexOf(ids[0]) >= 0)) await loadFirst(areas[0]);
+        for (const r of areas) if (ids.indexOf(r.id) < 0) await join(r);
+      });
+      chain = p.catch((e) => { status = "failed: " + e.message; ids = []; reset(); updateDrawerStatus(); });
+      return p;
+    }
+    // the city's road graph (opening directions loads it early)
     function load(reg) {
       reg = reg || Regions.active;
       if (!reg) return Promise.reject(new Error(availableText()));
-      if (ready && rid === reg.id) return ready;
-      if (ready) reset();
-      rid = reg.id;
-      const url = regionFile(reg, "graph");
-      status = "loading " + reg.name + " road graph…";
-      const t0 = Date.now();
-      const my = ready = (async () => {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("road graph " + url + ": HTTP " + res.status);
-        const buf = await res.arrayBuffer();
-        let stats = null;
-        try {
-          if (typeof Worker === "undefined" || typeof Blob === "undefined") throw new Error("no Worker support");
-          worker = await startWorker();
-          const copy = buf.slice(0);
-          stats = (await call("load", { type: "load", buffer: copy }, [copy], 60000)).stats;
-        } catch (e) {
-          console.warn("Web Worker routing unavailable, routing on the main thread: " + e.message);
-          if (worker) worker.terminate();
-          worker = null;
-          if (!window.fflate) await scriptTag("vendor/fflate.min.js");
-          if (!window.RouteLink) await scriptTag("route-link.js");
-          if (!window.GPSRouter) await scriptTag("router-worker.js");
-          stats = window.GPSRouter.load(buf);
-        }
-        status = "built-in, " + reg.name + " (" + stats.vertices + " junctions, " + stats.edges + " road segments)";
-        console.log("GPSMAPS graph loaded (" + reg.id + "): " + stats.vertices + " vertices, " + stats.edges + " edges, " +
-          (buf.byteLength / 1048576).toFixed(1) + " MB in " + (Date.now() - t0) + " ms" + (worker ? " (worker)" : " (main thread)"));
-        updateDrawerStatus();
-        return stats;
-      })();
-      my.catch((e) => { if (ready === my) { status = "failed: " + e.message; ready = null; } updateDrawerStatus(); });
-      return my;
+      return ensure([reg]);
     }
-    async function route(from, to, mode) {
+    function areasFor(points) {
+      return RouteLink.areasForPoints(Regions.list, points, ids.length ? ids : (Regions.active ? [Regions.active.id] : []));
+    }
+    function noAreaText(r) {
+      const e = r.ends || [];
+      if (e[0] && e[1] && e[0] !== e[1]) return "This trip goes from " + e[0].name + " to " + e[1].name + ". Directions work inside one area or across two neighbouring areas, and these two are not next to each other.";
+      if (e[0] || e[1]) return "Part of this trip is outside the covered cities. " + availableText();
+      return "Not in a covered city. " + availableText();
+    }
+    function callRoute(from, to, mode) {
+      if (worker) { const id = ++seq; return call(id, { type: "route", id, from, to, mode }, null, 60000).then((m) => m.path); }
+      return Promise.resolve().then(() => window.GPSRouter.route(from, to, mode));
+    }
+    // routes through the points in order ([lon, lat] each): one path per leg
+    async function legs(points, mode) {
       await regionsReady();
-      // the city (area) that holds both ends: the active one if it does
-      const trip = regionForTrip(from, to), reg = trip.reg;
-      if (!reg) throw new Error("Not in a covered city. " + availableText());
-      if (trip.split) throw new Error(splitTripText(trip.split));
-      await load(reg);
+      const r = areasFor(points);
+      if (!r.areas.length) throw new Error(noAreaText(r));
+      await ensure(r.areas);
+      const out = [];
       try {
-        if (worker) {
-          const id = ++seq;
-          return (await call(id, { type: "route", id, from, to, mode }, null, 60000)).path;
-        }
-        return window.GPSRouter.route(from, to, mode);
+        for (let i = 0; i < points.length - 1; i++) out.push(await callRoute(points[i], points[i + 1], mode));
       } catch (e) {
-        if (/outside the routing area/.test(e.message)) e.message += " (" + reg.name + "). " + availableText();
+        if (/outside the routing area/.test(e.message)) e.message += " (" + r.areas.map((x) => x.name).join(" + ") + "). " + availableText();
         throw e;
       }
+      return out;
     }
+    async function route(from, to, mode) { return (await legs([from, to], mode))[0]; }
     // turn list, times and analysis for a given line (the route of a route link)
     async function describe(coords, mode, reg, opts) {
       await regionsReady();
-      reg = reg || regionForTrip(coords[0], coords[coords.length - 1]).reg;
-      if (!reg) throw new Error("Not in a covered city. " + availableText());
-      await load(reg);
+      const r = areasFor(RouteLink.samplePoints(coords));
+      const areas = r.areas.length ? r.areas : (reg ? [reg] : []);
+      if (!areas.length) throw new Error("Not in a covered city. " + availableText());
+      await ensure(areas);
       if (worker) {
         const id = ++seq;
         return (await call(id, { type: "describe", id, coords, mode, opts }, null, 60000)).path;
       }
       return window.GPSRouter.describe(coords, mode, opts);
     }
-    return { load, route, describe, reset, status: () => status };
+    return { load, route, legs, describe, reset, areasFor, ids: () => ids.slice(), status: () => status };
   })();
 
   // ---------- directions ----------
@@ -1282,15 +1405,172 @@
 
   const myLocationItem = () => [{ name: "Your location", sub: myLoc ? "GPS ±" + Math.round(myLoc.acc || 0) + " m" : "Waiting for GPS…", mine: true }];
 
+  // ---------- stops (more destinations): From, stops in order, To ----------
+  // routeStops: the places between From and To (null = a row not filled in yet). The route goes
+  // through them in order; rows are added with "+", removed with x and reordered by dragging
+  // their handle (mouse, touch or the arrow keys).
+  let routeStops = [];
+  const MAX_STOPS = 8;  // with From and To: 10 points, like Google Maps
+  const MINE = () => ({ mine: true, name: "Your location" });
+  let stopMarkers = [];
+  function filledStops() { return routeStops.filter(Boolean); }
+  function stopName(p, k) { return p && p.name && !p.mine ? p.name : (p && p.mine ? "Your location" : "Stop " + k); }
+  function dirRows() { return Array.prototype.slice.call($("dirInputs").querySelectorAll(".dirfield")); }
+  function placeDirResults() { $("dirResults").style.top = Math.round($("dirPanel").getBoundingClientRect().bottom + 6) + "px"; }
+  function renderStops() {
+    const box = $("stopRows");
+    box.innerHTML = "";
+    routeStops.forEach((p, i) => {
+      const row = document.createElement("div");
+      row.className = "dirfield stop-row";
+      row.setAttribute("data-stop", i);
+      row.innerHTML = '<span class="dot-stop">' + (i + 1) + '</span><input class="stop-input" placeholder="Add stop" autocomplete="off" aria-label="Stop ' + (i + 1) + '">' +
+        '<button class="row-x" title="Remove stop" aria-label="Remove stop ' + (i + 1) + '">\u00d7</button>' + DRAG_HANDLE;
+      const inp = row.querySelector("input");
+      inp.value = p ? p.name : "";
+      attachSearch(inp, $("dirResults"), (q) => {
+        routeStops[i] = q.mine ? MINE() : q;
+        inp.value = routeStops[i].name;
+        console.log("GPSMAPS stop " + (i + 1) + " set: " + routeStops[i].name);
+        computeRoute();
+      }, myLocationItem);
+      row.querySelector(".row-x").onclick = () => removePoint(i + 1);
+      box.appendChild(row);
+    });
+    const has = routeStops.length > 0;
+    $("dirPanel").classList.toggle("has-stops", has);
+    $("toInput").placeholder = has ? "Add stop" : "Choose destination";
+    $("dirAdd").disabled = routeStops.length >= MAX_STOPS;
+    $("dirSwap").title = has ? "Reverse the order" : "Swap";
+    dirRows().forEach((r) => wireDrag(r));
+    placeDirResults();
+  }
+  // all points in order: From (null = your location), stops, To (null = not chosen)
+  function allPoints() { return [routeFrom || MINE()].concat(routeStops, [routeTo]); }
+  function setAllPoints(list) {
+    routeFrom = list[0] && !list[0].mine ? list[0] : null;
+    routeTo = list[list.length - 1] || null;
+    routeStops = list.slice(1, -1);
+    $("fromInput").value = routeFrom ? routeFrom.name : "";
+    $("toInput").value = routeTo ? routeTo.name : "";
+    renderStops();
+  }
+  // "+": like Google Maps, the destination becomes a stop and a new destination row is added
+  function addStop() {
+    if (routeStops.length >= MAX_STOPS) return;
+    if (!routeTo) { $("toInput").focus(); return; }
+    routeStops.push(routeTo);
+    routeTo = null;
+    $("toInput").value = "";
+    renderStops();
+    console.log("GPSMAPS stop added (" + routeStops.length + " stops)");
+    $("toInput").focus();
+  }
+  // k: index in allPoints() (1 .. last); removing To makes the last stop the destination
+  function removePoint(k) {
+    const list = allPoints();
+    if (k <= 0 || k >= list.length || list.length <= 2) return;
+    const gone = list.splice(k, 1)[0];
+    setAllPoints(list);
+    console.log("GPSMAPS stop removed: " + stopName(gone, k) + " (" + routeStops.length + " stops)");
+    computeRoute();
+  }
+  function movePoint(from, to) {
+    const list = allPoints();
+    if (from === to || to < 0 || to >= list.length) return;
+    const it = list.splice(from, 1)[0];
+    list.splice(to, 0, it);
+    setAllPoints(list);
+    console.log("GPSMAPS stops reordered: " + allPoints().map((p, i) => stopName(p, i)).join(" > "));
+    computeRoute();
+  }
+  const DRAG_HANDLE = '<span class="drag" role="button" tabindex="0" title="Drag to reorder" aria-label="Drag to reorder (or use the arrow keys)">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z"/></svg></span>';
+  // drag a row by its handle: pointer events (mouse, pen, touch); touch events where there are none
+  function wireDrag(row) {
+    const h = row.querySelector(".drag");
+    if (!h || h.wired) return;
+    h.wired = true;
+    let st = null;
+    const yOf = (e) => (e.touches && e.touches[0] ? e.touches[0].clientY : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : e.clientY));
+    function down(e) {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const rows = dirRows(), idx = rows.indexOf(row);
+      st = { y0: yOf(e), idx, to: idx, rows, mids: rows.map((r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), hgt: row.getBoundingClientRect().height + 6 };
+      row.classList.add("dragging");
+      if (e.pointerId != null && h.setPointerCapture) try { h.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+    function move(e) {
+      if (!st) return;
+      e.preventDefault();
+      const dy = yOf(e) - st.y0, c = st.mids[st.idx] + dy;
+      let to = 0, best = Infinity;
+      st.mids.forEach((m, i) => { const d = Math.abs(m - c); if (d < best) { best = d; to = i; } });
+      st.to = to;
+      st.rows.forEach((r, i) => {
+        let t = 0;
+        if (i === st.idx) t = dy;
+        else if (st.idx < to && i > st.idx && i <= to) t = -st.hgt;
+        else if (st.idx > to && i < st.idx && i >= to) t = st.hgt;
+        r.style.transform = t ? "translateY(" + Math.round(t) + "px)" : "";
+      });
+    }
+    function up() {
+      if (!st) return;
+      const s0 = st;
+      st = null;
+      s0.rows.forEach((r) => { r.style.transform = ""; r.classList.remove("dragging"); });
+      if (s0.to !== s0.idx) movePoint(s0.idx, s0.to);
+    }
+    if (window.PointerEvent) {
+      h.addEventListener("pointerdown", down);
+      h.addEventListener("pointermove", move);
+      h.addEventListener("pointerup", up);
+      h.addEventListener("pointercancel", up);
+    } else {
+      h.addEventListener("touchstart", down, { passive: false });
+      h.addEventListener("touchmove", move, { passive: false });
+      h.addEventListener("touchend", up);
+      h.addEventListener("mousedown", (e) => {
+        down(e);
+        const mm = (ev) => move(ev), mu = () => { up(); document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); };
+        document.addEventListener("mousemove", mm);
+        document.addEventListener("mouseup", mu);
+      });
+    }
+    h.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const i = dirRows().indexOf(row);
+      movePoint(i, i + (e.key === "ArrowUp" ? -1 : 1));
+      const r2 = dirRows()[Math.max(0, Math.min(dirRows().length - 1, i + (e.key === "ArrowUp" ? -1 : 1)))];
+      if (r2 && r2.querySelector(".drag")) r2.querySelector(".drag").focus();
+    });
+  }
+  function clearStopMarkers() { stopMarkers.forEach((m) => m.remove()); stopMarkers = []; }
+  function drawStopMarkers(list) {
+    clearStopMarkers();
+    list.forEach((p, i) => {
+      const el = document.createElement("div");
+      el.className = "stop-mk";
+      el.textContent = String(i + 1);
+      el.title = p.name || "Stop " + (i + 1);
+      stopMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map));
+    });
+  }
+
   function openDirections(dest, from) {
     $("topbar").classList.add("hidden");
     $("searchResults").classList.add("hidden");
     $("dirPanel").classList.remove("hidden");
     routeTo = dest || selected || null;
     routeFrom = from || null;
+    routeStops = [];
     $("fromInput").value = routeFrom ? routeFrom.name : "";
     $("fromInput").placeholder = "Your location";
     $("toInput").value = routeTo ? routeTo.name : "";
+    renderStops();
     // first route in this city: start loading its road graph now
     if (!CFG.routerUrl && !routeTo && Regions.active) Router.load().catch(() => {});
     if (routeTo) computeRoute(); else { closeSheet(); $("toInput").focus(); }
@@ -1300,6 +1580,9 @@
     routeSeq++;
     currentPath = null;
     shared = null;
+    routeStops = [];
+    renderStops();
+    clearStopMarkers();
     $("dirPanel").classList.add("hidden");
     $("dirResults").classList.add("hidden");
     $("topbar").classList.remove("hidden");
@@ -1314,12 +1597,26 @@
     return [p.lon, p.lat];
   }
 
-  async function graphhopperRoute(a, b) {
-    const body = { points: [a, b], profile: CFG.profile || "quiet", points_encoded: false, instructions: true, locale: "en", calc_points: true };
+  async function graphhopperRoute(a, b, more) {
+    const pts = more ? more : [a, b];
+    const body = { points: pts, profile: CFG.profile || "quiet", points_encoded: false, instructions: true, locale: "en", calc_points: true };
     const r = await fetch(routerBase() + "route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok || !j.paths || !j.paths.length) throw new Error(j.message || ("HTTP " + r.status));
     return j.paths[0];
+  }
+
+  // a route through several points: legs joined, "Arrive at <stop>" between them; path.stops
+  // are the stops (for navigation)
+  async function routeThrough(pts, places, mode) {
+    let path;
+    if (CFG.routerUrl) path = await graphhopperRoute(null, null, pts);
+    else {
+      const legs = await Router.legs(pts, mode);
+      path = legs.length === 1 ? legs[0] : RouteLink.joinLegs(legs, places.map((p, i) => i === 0 ? "" : (i === places.length - 1 ? (p && !p.mine ? p.name : "") : stopName(p, i))), { stops: true });
+    }
+    path.stops = places.slice(1, -1).map((p, i) => ({ name: stopName(p, i + 1), lon: pts[i + 1][0], lat: pts[i + 1][1] }));
+    return path;
   }
 
   async function computeRoute() {
@@ -1327,15 +1624,20 @@
     const b = pointOf(routeTo);
     if (!b) return;
     if (!a) { toast("Waiting for your location… or choose a start point"); return; }
+    const stops = filledStops();
+    const places = [routeFrom || MINE()].concat(stops, [routeTo]);
+    const pts = places.map(pointOf);
+    if (pts.some((x) => !x)) { toast("Waiting for your location…"); return; }
     const my = ++routeSeq;
     shared = null; // the user changed the route: it is no longer the one of the link
-    openSheet('<div class="sub">Finding a route (' + esc(MODE_LABEL[routeMode]) + ')…</div>');
+    openSheet('<div class="sub">Finding a route (' + esc(MODE_LABEL[routeMode]) + (stops.length ? ", " + stops.length + (stops.length > 1 ? " stops" : " stop") : "") + ')…</div>');
     try {
-      const path = CFG.routerUrl ? await graphhopperRoute(a, b) : await Router.route(a, b, routeMode);
+      const path = await routeThrough(pts, places, routeMode);
       if (my !== routeSeq) return;
       showRoute(path, a, b);
       console.log("GPSMAPS route ok mode=" + routeMode + " distance=" + Math.round(path.distance) + "m time=" +
-        Math.round(path.time / 1000) + "s steps=" + (path.instructions || []).length);
+        Math.round(path.time / 1000) + "s steps=" + (path.instructions || []).length + (stops.length ? " stops=" + stops.length : "") +
+        (Router.ids().length > 1 ? " areas=" + Router.ids().join("+") : ""));
     } catch (e) {
       if (my !== routeSeq) return;
       console.warn("GPSMAPS route failed: " + e.message);
@@ -1343,11 +1645,11 @@
     }
   }
 
-  const SIGN_ICON = { "-3": "↲", "-2": "↰", "-1": "↖", "0": "↑", "1": "↗", "2": "↱", "3": "↳", "4": "◉", "6": "↻", "8": "↶" };
+  const SIGN_ICON = { "-3": "↲", "-2": "↰", "-1": "↖", "0": "↑", "1": "↗", "2": "↱", "3": "↳", "4": "◉", "5": "◎", "6": "↻", "8": "↶" };
 
   function stepsHtml(path) {
     return (path.instructions || []).map((i, k) =>
-      '<li data-step="' + k + '"><span class="ic">' + (SIGN_ICON[String(i.sign)] || "↑") + '</span><span class="t">' + esc(i.text) +
+      '<li data-step="' + k + '"' + (i.sign === 5 ? ' class="via"' : "") + '><span class="ic">' + (SIGN_ICON[String(i.sign)] || "↑") + '</span><span class="t">' + esc(i.text) +
       '</span><span class="d">' + (i.distance > 0 ? fmtDist(i.distance) : "") + "</span></li>").join("");
   }
 
@@ -1358,20 +1660,24 @@
     map.getSource("route").setData(line);
     if (map.getSource("route-done")) map.getSource("route-done").setData(emptyFC());
     const ends = [{ type: "Feature", geometry: { type: "Point", coordinates: path.points.coordinates[0] || a }, properties: {} }];
-    if (sh) (sh.waypoints || []).slice(1, -1).forEach((w) => ends.push({ type: "Feature", geometry: { type: "Point", coordinates: [w.lon, w.lat] }, properties: {} }));
+    if (sh) (sh.waypoints || []).slice(1, -1).filter((w) => !w.name).forEach((w) => ends.push({ type: "Feature", geometry: { type: "Point", coordinates: [w.lon, w.lat] }, properties: {} }));
     map.getSource("route-ends").setData({ type: "FeatureCollection", features: ends });
+    drawStopMarkers(path.stops || []);
     if (routeTo && !routeTo.mine) setPlaceMarker(b[0], b[1]);
     setFollow(false);
     const steps = stepsHtml(path);
     const mode = sh ? sh.mode : routeMode;
     const label = CFG.routerUrl && !sh ? "GraphHopper (" + esc(CFG.profile) + ")" : esc(MODE_SUB[mode] || "");
+    const nStops = (path.stops || []).length;
     openSheet(
       (sh && sh.title ? '<h2 id="routeTitle">' + esc(sh.title) + "</h2>" : "") +
       (sh && sh.desc ? '<div class="sub" id="routeDesc">' + esc(sh.desc) + "</div>" : "") +
       '<div><span class="route-time">' + fmtTime(path.time) + '</span><span class="route-dist">(' + fmtDist(path.distance) + ")</span></div>" +
-      '<div class="sub">' + label + (sh ? " &middot; shared route" : "") + " &middot; to " + esc(routeTo.name) + "</div>" +
-      '<div class="actions"><button class="btn primary" id="startNav">Start</button><button class="btn" id="showSteps">Hide steps</button>' +
-      '<button class="btn" id="routeShare">Share</button></div>' +
+      '<div class="sub">' + label + (sh ? " &middot; shared route" : "") + " &middot; to " + esc(routeTo.name) +
+      (nStops ? " via " + nStops + (nStops > 1 ? " stops" : " stop") : "") + "</div>" +
+      // Start, Hide steps and Share route on one row (Share route copies the route's link)
+      '<div class="actions route-actions"><button class="btn primary" id="startNav">Start</button><button class="btn" id="showSteps">Hide steps</button>' +
+      '<button class="btn" id="routeShare" title="Copy a link to this route" aria-label="Share route: copy its link">' + ICON_SHARE + "Share route</button></div>" +
       '<ul class="steps" id="stepList">' + steps + "</ul>"
     );
     const bb = path.bbox; // [minLon, minLat, maxLon, maxLat]
@@ -1386,11 +1692,13 @@
       $("showSteps").textContent = hidden ? "Steps" : "Hide steps";
     };
     $("startNav").onclick = startNav;
-    // the link is made now, so that Share can open the share sheet at once when tapped
+    // the link is made now, so that it is ready when Share route is tapped
     if (!path.shareUrl) path.shareUrl = routeShareUrl(path);
     $("routeShare").onclick = () => {
-      const title = sh && sh.title ? sh.title : "Route to " + routeTo.name;
-      Promise.resolve(path.shareUrl).then((u) => shareLink("route", u, title), (e) => toast("Can't make a link: " + e.message));
+      Promise.resolve(path.shareUrl).then((u) => {
+        console.log("GPSMAPS share route " + u);
+        return copyText(u, "Route link copied" + (nStops ? " (with " + nStops + (nStops > 1 ? " stops)" : " stop)") : ""));
+      }, (e) => toast("Can't make a link: " + e.message));
     };
   }
 
@@ -1405,7 +1713,9 @@
     // following a shared route: {base: {path, coords, cum, total}, joinIdx, joinAlong, progress}
     // joinIdx = where the shared line starts in nav.coords, joinAlong = metres along the shared
     // line at that point, progress = metres along the shared line now
-    shared: null
+    shared: null,
+    // stops still ahead: [{name, lon, lat, along}] (along = metres along nav.coords)
+    stopsLeft: [], stopsDone: 0, fixes: 0
   };
 
   function navLoadPath(path) {
@@ -1424,7 +1734,28 @@
     nav.step = Math.min(1, Math.max(0, nav.steps.length - 1));
     nav.seg = 0; nav.along = 0; nav.offCount = 0; nav.offRoute = false; nav.lastLine = -1;
     nav.remaining = nav.total; nav.remainingTime = path.time || 0;
+    navStopsAlong();
     $("navSteps").innerHTML = stepsHtml(path);
+  }
+  // where each stop still ahead is along the route being followed (in order)
+  function navStopsAlong() {
+    let from = 0;
+    nav.stopsLeft.forEach((st) => {
+      const nr = RouteLink.nearestOnLine(nav.coords, st.lon, st.lat, { cum: nav.cum, fromAlong: from });
+      st.along = nr.along; st.off = nr.d;
+      from = nr.along;
+    });
+    // a stop the line does not go near (joined a shared route after it): not on this way any more
+    nav.stopsLeft = nav.stopsLeft.filter((st) => st.off < 400);
+  }
+  // a stop on the way is reached: say so and continue to the next one
+  function navStopReached(st, quiet) {
+    nav.stopsLeft.shift();
+    nav.stopsDone++;
+    const next = nav.stopsLeft[0] ? nav.stopsLeft[0].name : nav.destName;
+    console.log("GPSMAPS nav " + (quiet ? "passed (before the start) " : "arrived at ") + "stop " + nav.stopsDone + ": " + st.name + ", continuing to " + next +
+      " (" + nav.stopsLeft.length + " stops left)");
+    if (!quiet) toast("Arrived at " + st.name + ". Continuing to " + next + ".", 5000);
   }
 
   function navSnap(lon, lat) {
@@ -1503,9 +1834,18 @@
     const prevStep = nav.steps[k - 1];
     if (prevStep && prevStep.distance > 0) t += (prevStep.time || 0) * Math.min(1, Math.max(0, nav.stepPos[k] - nav.along) / prevStep.distance);
     nav.remainingTime = t;
+    // stops on the way: reached when we are at them or past them on the route
+    nav.fixes++;
+    while (nav.stopsLeft.length && !nav.offRoute) {
+      const st0 = nav.stopsLeft[0];
+      const at = distM(loc.lon, loc.lat, st0.lon, st0.lat) < Math.max(20, Math.min(35, loc.acc || 0));
+      if (!(at || nav.along >= st0.along - 12)) break;
+      navStopReached(st0, nav.fixes === 1 && nav.along > st0.along + 30);
+    }
     const dDest = distM(loc.lon, loc.lat, nav.dest[0], nav.dest[1]);
-    // (a shared route can be a loop that ends where it starts: only near the end of it)
-    const nearEnd = !nav.shared || nav.remaining < 150;
+    // (a shared route can be a loop that ends where it starts: only near the end of it; with
+    // stops, only once every stop is reached)
+    const nearEnd = (!nav.shared || nav.remaining < 150) && !nav.stopsLeft.length;
     if ((nearEnd && dDest < Math.max(15, Math.min(30, loc.acc || 0))) || (!nav.offRoute && nav.remaining < 15)) { navArrive(); return; }
     if (!nav.offRoute) navUpdateLine(s);
     navRenderUI();
@@ -1532,7 +1872,8 @@
     $("nbDist").textContent = nav.rerouting ? "" : fmtDist(Math.max(0, (nav.stepPos[nav.step] || 0) - nav.along));
     $("nvTime").textContent = fmtTime(nav.remainingTime);
     const eta = new Date(Date.now() + nav.remainingTime);
-    $("nvSub").textContent = fmtDist(nav.remaining) + " · arrive " + eta.getHours() + ":" + ("0" + eta.getMinutes()).slice(-2);
+    $("nvSub").textContent = fmtDist(nav.remaining) + " · arrive " + eta.getHours() + ":" + ("0" + eta.getMinutes()).slice(-2) +
+      (nav.stopsLeft.length ? " · next stop: " + nav.stopsLeft[0].name : "");
     Array.prototype.forEach.call($("navSteps").children, (li, i) => {
       li.classList.toggle("current", i === nav.step);
       li.classList.toggle("done", i < nav.step);
@@ -1548,14 +1889,18 @@
     navRenderUI();
     try {
       const a = [loc.lon, loc.lat];
-      const path = CFG.routerUrl ? await graphhopperRoute(a, nav.dest) : await Router.route(a, nav.dest, routeMode);
+      // through the stops not reached yet, then to the destination
+      const left = nav.stopsLeft.map((x) => ({ name: x.name, lon: x.lon, lat: x.lat }));
+      const places = [{ name: "" }].concat(left, [{ name: nav.destName }]);
+      const path = await routeThrough([a].concat(left.map((x) => [x.lon, x.lat]), [nav.dest]), places, routeMode);
       if (!nav.active) return;
       nav.reroutes++;
       currentPath = path;
       navLoadPath(path);
       map.getSource("route").setData(lineFeature(path.points.coordinates));
       map.getSource("route-done").setData(emptyFC());
-      console.log("GPSMAPS nav reroute ok #" + nav.reroutes + " distance=" + Math.round(path.distance) + "m steps=" + nav.steps.length);
+      console.log("GPSMAPS nav reroute ok #" + nav.reroutes + " distance=" + Math.round(path.distance) + "m steps=" + nav.steps.length +
+        (left.length ? " through " + left.length + " stops left" : ""));
       nav.rerouting = false;
       if (myLoc) navOnFix(myLoc, false, 0);
     } catch (e) {
@@ -1639,6 +1984,8 @@
     nav.followZoom = v < 3 ? 17.5 : (v < 8 ? 17 : (v < 18 ? 16 : 15));
     nav.bearing = map.getBearing();
     currentPath = path;
+    nav.stopsLeft = (path.stops || []).map((x) => ({ name: x.name, lon: x.lon, lat: x.lat }));
+    nav.stopsDone = 0; nav.fixes = 0;
     navLoadPath(path);
     nav.shared = sh;
     if (seg) nav.seg = seg;
@@ -1652,7 +1999,8 @@
     if (map.setPadding) map.setPadding(navPadding());
     map.jumpTo({ pitch: 45 });
     setFollow(true);
-    console.log("GPSMAPS nav start" + (sh ? " shared (" + how + ")" : "") + " to " + nav.destName + " distance=" + Math.round(nav.total) + "m steps=" + nav.steps.length);
+    console.log("GPSMAPS nav start" + (sh ? " shared (" + how + ")" : "") + " to " + nav.destName + " distance=" + Math.round(nav.total) + "m steps=" + nav.steps.length +
+      (nav.stopsLeft.length ? " stops=" + nav.stopsLeft.length : ""));
     navOnFix(myLoc, true, 0);
     requestWakeLock();
   }
@@ -1690,6 +2038,7 @@
       const rest = at.along > 0.5 ? RouteLink.slicePath(b.path, at) : b.path;
       const path = RouteLink.concatPaths(appr, rest, at.along > 0.5 ? "Join the route" : "Start the route");
       path.shared = b.path.shared;
+      path.stops = b.path.stops;
       path.sharedBase = null;
       beginNav(path, { base: b, joinIdx: path.joinIdx, joinAlong: at.along, progress: at.along }, how + ": " + Math.round(appr.distance) + " m to the route, joining at " + Math.round(at.along) + " m");
     } catch (e) {
@@ -1774,10 +2123,12 @@
     }
     return copyLink(url).then(done);
   }
-  function copyLink(url) {
-    const manual = () => { window.prompt("Copy this link:", url); return "dialog"; };
+  function copyLink(url) { return copyText(url, "Link copied"); }
+  // to the clipboard with a short message; without clipboard access, a dialog to copy it by hand
+  function copyText(text, msg) {
+    const manual = () => { window.prompt(/^https?:/.test(text) ? "Copy this link:" : "Copy:", text); return "dialog"; };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(url).then(() => { toast("Link copied"); return "clipboard"; }, manual);
+      return navigator.clipboard.writeText(text).then(() => { toast(msg || "Copied"); return "clipboard"; }, manual);
     }
     return Promise.resolve(manual());
   }
@@ -1789,12 +2140,14 @@
     const sh = path.shared;
     if (sh && sh.url) return Promise.resolve(sh.url);
     const c = path.points.coordinates;
-    const reg = regionForTrip(c[0], c[c.length - 1]).reg;
+    const reg = Router.areasFor(RouteLink.samplePoints(c)).areas[0];
     const from = routeFrom && !routeFrom.mine ? routeFrom.name : "Start";
     return RouteLink.buildRouteUrl(shareBase(), {
       mode: routeMode, region: reg ? reg.id : null, coords: c,
       title: routeTo && routeTo.name ? "Route to " + routeTo.name : "",
-      waypoints: [{ lat: c[0][1], lon: c[0][0], name: from }, { lat: c[c.length - 1][1], lon: c[c.length - 1][0], name: routeTo ? routeTo.name : "" }]
+      // the stops are named waypoints: opening the link shows them as stops again
+      waypoints: [{ lat: c[0][1], lon: c[0][0], name: from }].concat((path.stops || []).map((x) => ({ lat: x.lat, lon: x.lon, name: x.name })),
+        [{ lat: c[c.length - 1][1], lon: c[c.length - 1][0], name: routeTo ? routeTo.name : "" }])
     });
   }
 
@@ -1838,9 +2191,15 @@
     const c = sh.coords, w = sh.waypoints || [];
     routeFrom = { name: (w[0] && w[0].name) || "Route start", lon: c[0][0], lat: c[0][1] };
     routeTo = { name: (w.length > 1 && w[w.length - 1].name) || sh.title || "Route end", lon: c[c.length - 1][0], lat: c[c.length - 1][1] };
+    // named points between the ends are stops (a link made with stops); unnamed ones only shape the route
+    routeStops = linkStops(sh);
     $("fromInput").value = routeFrom.name;
     $("toInput").value = routeTo.name;
+    renderStops();
     setMode(sh.mode, false);
+  }
+  function linkStops(sh) {
+    return (sh.waypoints || []).slice(1, -1).filter((x) => x.name).map((x) => ({ name: x.name, lon: x.lon, lat: x.lat }));
   }
 
   // #r= : the exact line of the link is drawn and followed (it is never recomputed). The turn
@@ -1848,7 +2207,7 @@
   async function openSharedRoute(sh) {
     await regionsReady();
     const c = sh.coords;
-    const reg = (sh.region && regionById(sh.region)) || regionForTrip(c[0], c[c.length - 1]).reg;
+    const reg = (sh.region && regionById(sh.region)) || Router.areasFor(RouteLink.samplePoints(c)).areas[0];
     shared = sh;
     showLinkPanel(sh);
     const my = ++routeSeq;
@@ -1865,6 +2224,7 @@
     if (my !== routeSeq) return;
     path.points.coordinates = c; // exactly the line of the link
     path.shared = sh;
+    path.stops = linkStops(sh);
     shared = sh;
     showRoute(path, c[0], c[c.length - 1]);
     console.log("GPSMAPS shared route shown kind=" + sh.kind + " mode=" + sh.mode + " points=" + c.length + " distance=" + Math.round(path.distance) +
@@ -1886,13 +2246,15 @@
     const my = ++routeSeq;
     openSheet('<div class="sub">Finding the route through ' + pts.length + " points (" + esc(MODE_LABEL[v.mode]) + ")…</div>");
     try {
-      const legs = [];
-      for (let i = 0; i < pts.length - 1; i++) legs.push(await routeLeg(pts[i], pts[i + 1], v.mode));
+      let legs = [];
+      if (CFG.routerUrl) for (let i = 0; i < pts.length - 1; i++) legs.push(await routeLeg(pts[i], pts[i + 1], v.mode));
+      else legs = await Router.legs(pts, v.mode);   // all points pick the area(s), as for stops
       if (my !== routeSeq) return;
-      const path = RouteLink.joinLegs(legs, names.map((n, i) => n || (i === 0 || i === pts.length - 1 ? "" : "stop " + (i + 1))));
+      const path = legs.length === 1 ? legs[0] : RouteLink.joinLegs(legs, names.map((n, i) => (i === 0 || i === pts.length - 1 ? "" : n)), { stops: true });
       if (names[names.length - 1]) path.instructions[path.instructions.length - 1].text = "Arrive at " + names[names.length - 1];
       sh.coords = path.points.coordinates;
       path.shared = sh;
+      path.stops = linkStops(sh);
       shared = sh;
       showRoute(path, sh.coords[0], sh.coords[sh.coords.length - 1]);
       console.log("GPSMAPS via route ok legs=" + legs.length + " mode=" + v.mode + " distance=" + Math.round(path.distance) + "m steps=" + path.instructions.length);
@@ -2085,13 +2447,14 @@
     attachSearch($("toInput"), $("dirResults"), (p) => { routeTo = p.mine ? { mine: true, name: "Your location" } : p; $("toInput").value = routeTo.name; computeRoute(); }, myLocationItem);
     $("dirClose").onclick = closeDirections;
     $("dirSwap").onclick = () => {
-      const f = routeFrom || { mine: true, name: "Your location" };
-      routeFrom = routeTo && !routeTo.mine ? routeTo : null;
-      routeTo = f;
-      $("fromInput").value = routeFrom ? routeFrom.name : "";
-      $("toInput").value = routeTo.name;
+      // two points: swap them; with stops: the whole order reversed
+      const list = allPoints();
+      if (!list[list.length - 1]) list[list.length - 1] = MINE();
+      setAllPoints(list.reverse());
       computeRoute();
     };
+    $("dirAdd").onclick = addStop;
+    $("toRemove").onclick = () => removePoint(allPoints().length - 1);
     $("dirBtn").onclick = () => openDirections(selected);
     Array.prototype.forEach.call(document.querySelectorAll("#modes .mode"), (b) => {
       b.onclick = () => setMode(b.getAttribute("data-mode"), true);

@@ -45,6 +45,8 @@ jobs:
           node-version: "22"
       - name: route-link.js
         run: node gps-maps/tests/unit/route-link.test.js
+      - name: router-worker.js merge (two areas joined), areas, stops
+        run: node gps-maps/tests/unit/router-merge.test.js
       - name: Syntax of the web app and tools
         run: for f in gps-maps/web/*.js gps-maps/tools/*.js gps-maps/tests/*.js; do node --check "$f" || exit 1; done
       - name: Link schema is valid JSON
@@ -79,6 +81,85 @@ jobs:
             echo "### Example route links: ${{ matrix.region }}"
             sed -n '/^EXAMPLE /,$p' route-cli-test.log | grep -v "checks passed" | sed 's/^/    /'
           } >> "$GITHUB_STEP_SUMMARY" || true
+
+  # Trips into a neighbouring area: the two areas' road graphs joined (router + route-cli)
+  cross-area:
+    name: Cross-area routes (route-cli) ${{ matrix.home }} + ${{ matrix.other }}
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { home: miami, other: fort-lauderdale }
+          - { home: la-central, other: la-north }
+          - { home: phoenix, other: phoenix-east }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: region-${{ matrix.home }}
+          path: gps-maps/web/data
+      - uses: actions/download-artifact@v4
+        with:
+          name: region-${{ matrix.other }}
+          path: gps-maps/web/data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Join the graphs, route across, stops, links, check
+        run: node gps-maps/tests/cross-area-test.js "${{ matrix.home }}" gps-maps/web/data
+
+  # Place link copy, stops, Share route, navigation through a stop, trips into the next area
+  # (its files downloaded only when needed) and search in the next area, in the browser
+  features:
+    name: Features e2e ${{ matrix.home }} ${{ matrix.device }} (stops, place link, share, cross-area)
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { home: miami, device: android }
+          - { home: la-central, device: desktop }
+          - { home: phoenix, device: android }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: ~/pw-debs
+          key: pw-debs-${{ runner.os }}-chromium-v1
+      - name: Install Playwright
+        run: bash gps-maps/tests/install-playwright.sh chromium
+      - name: Features in the browser against a local server (real tiles and data)
+        working-directory: gps-maps/tests
+        env:
+          REGION: ${{ matrix.home }}
+          DEVICE: ${{ matrix.device }}
+          SITE_DIR: ${{ github.workspace }}/_site
+          PW_CHANNEL: chromium
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/_site" >/dev/null 2>&1 &
+          sleep 1
+          BASE_URL="http://localhost:8765/" OUT="out/features-$REGION-$DEVICE" node features-e2e.js
+      - name: Screenshots to log
+        if: always()
+        run: bash gps-maps/tests/log-images.sh gps-maps/tests/out/features-${{ matrix.home }}-${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-features-${{ matrix.home }}-${{ matrix.device }}
+          path: gps-maps/tests/out/
+          if-no-files-found: warn
 
   site:
     name: Assemble site
@@ -231,7 +312,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: [site, e2e, unit, route-links]
+    needs: [site, e2e, unit, route-links, cross-area, features]
     # the github-pages environment only accepts the default branch; other branches stop after the tests
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -354,6 +435,51 @@ jobs:
         if: always()
         with:
           name: test-live-${{ matrix.region }}-${{ matrix.device }}
+          path: gps-maps/tests/out-live/
+          if-no-files-found: warn
+
+  live-features:
+    name: Live features ${{ matrix.home }} ${{ matrix.device }} (stops, place link, share, cross-area)
+    needs: [site, deploy, live-files]
+    if: needs.deploy.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { home: miami, device: android }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: ~/pw-debs
+          key: pw-debs-${{ runner.os }}-chromium-v1
+      - name: Install Playwright
+        run: bash gps-maps/tests/install-playwright.sh chromium
+      - name: Features on the live site
+        working-directory: gps-maps/tests
+        env:
+          REGION: ${{ matrix.home }}
+          DEVICE: ${{ matrix.device }}
+          SITE_DIR: ${{ github.workspace }}/_site
+          PW_CHANNEL: chromium
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: BASE_URL="$URL" OUT="out-live/features-$REGION-$DEVICE" node features-e2e.js
+      - name: Screenshots to log
+        if: always()
+        run: bash gps-maps/tests/log-images.sh gps-maps/tests/out-live/features-${{ matrix.home }}-${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-live-features-${{ matrix.home }}-${{ matrix.device }}
           path: gps-maps/tests/out-live/
           if-no-files-found: warn
 

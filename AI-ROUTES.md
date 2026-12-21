@@ -12,7 +12,7 @@ a server, and the app routes, snaps and describes on the device.
 * Code: [`gps-maps/web/route-link.js`](gps-maps/web/route-link.js) (encode/decode, shared by the app and the CLI)
 * Schema of the route payload: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json)
 * Command line tool: [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (Node 18+, no packages to install)
-* Covered cities and areas: `chicago`, `nyc`, `nj-shore`, `miami`, `fort-lauderdale`, `tucson`, `phoenix`, `phoenix-east`, `la-central`, `la-north`, `orange-county`, `san-francisco`, `portland`, `seattle` (boxes in [`gps-maps/web/regions.json`](gps-maps/web/regions.json)). Neighbouring areas of a metro overlap by a few km; a route must fit inside one area (the tool, like the app, picks the area that holds all points, the one they are deepest inside; give `--region` to choose).
+* Covered cities and areas: `chicago`, `nyc`, `nj-shore`, `miami`, `fort-lauderdale`, `tucson`, `phoenix`, `phoenix-east`, `la-central`, `la-north`, `orange-county`, `san-francisco`, `portland`, `seattle` (boxes in [`gps-maps/web/regions.json`](gps-maps/web/regions.json)). Neighbouring areas of a metro overlap by a few km. A route may use one area, or **two neighbouring areas** (the tool, like the app, picks the area that holds all points, the one they are deepest inside; when no single area holds them, the two overlapping areas that do, and joins their road graphs: Kendall to Boca Raton is `miami+fort-lauderdale`). Give `--region` to choose (`--region miami+fort-lauderdale` for two). Three areas or two that don't overlap are refused with a message.
   The app only routes inside a covered city; a route link outside one is still drawn, without turns.
 
 ---
@@ -41,7 +41,7 @@ zlib header (Node `zlib.deflateRawSync`, browser `CompressionStream("deflate-raw
 | `g` | string | region id (`chicago`, `nyc`, `la-central`, ... see `regions.json`); optional, found from the coordinates otherwise |
 | `t` | string ≤120 | title shown on the route sheet |
 | `d` | string ≤600 | description |
-| `w` | `[[lat,lon,"name"], ...]` ≤25 | named stops; shown on the map and as "Pass <name>" in the turn list |
+| `w` | `[[lat,lon,"name"], ...]` ≤25 | waypoints, first = start, last = end. A **named** waypoint between them is a **stop**: shown as a numbered marker and a stop row in the directions panel, "Arrive at <name> (stop k)" in the turn list, and navigation announces arriving there and continues. An unnamed one only shapes the line ("Pass stop k") |
 
 The app draws `p` exactly (it is never recomputed), then snaps it to its road graph to derive the
 turn list, distance and time. Limits: ≤20000 points, ≤200000 characters; links over ~4000
@@ -62,7 +62,24 @@ The app runs its own router from point to point **in order** and joins the legs.
 easiest way for an AI to force a particular route without encoding geometry: choose via points
 on the streets you want (put one in the middle of each road you need, and one just past each
 place where the router would otherwise turn off). 2–25 points. `names` (optional, `|`-separated,
-one per point) labels the stops. The result depends on the app's graph, so always `check` it.
+one per point) labels the stops: the middle points are stops ("Arrive at <name> (stop k)" in the turn
+list; navigation announces each and continues). The result depends on the app's graph, so always `check` it.
+
+### Stops (more destinations)
+
+A route with stops is a route through several points in order. In the app: the **+** under the swap
+arrows in directions (the destination becomes a stop), drag the ≡ handle to reorder, × to remove;
+**Share route** copies a `#r=` link whose `w` holds the start, each stop (named) and the end. To make
+one yourself: `route-cli.js link --points "A;S1;S2;B" --names "Start|Bakery|Library|Home"` (a `#r=`
+link with the stops in `w`), or the same with `--form via` (a `#via=` link with `names`). Both forms
+open with the stops in the directions panel, on the map and in the turn list.
+
+### Trips into the next area
+
+Links may run from one area into its neighbour (for example Miami → Fort Lauderdale, LA Central →
+LA Valley, Phoenix → Phoenix East). The app downloads the second area's road graph when the trip
+needs it and joins it to the first, so the turn list and navigation cover the whole line.
+`check` does the same (`info.areas` lists the two areas).
 
 ### 1c. Place link — `#place=lat,lon&name=...` and search link — `#q=...`
 
@@ -123,7 +140,9 @@ node gps-maps/tools/route-cli.js <command> [args] [options]
 
 Points (`P`) are `lat,lon` or `@words` (first hit of the city's search, e.g. `"@Navy Pier"`);
 lists use `;`. Options: `--mode quiet|fastest|bike|walk`, `--region ID` (otherwise found from the
-points), `--data DIR`, `--base URL`, `--json`. Exit codes: 0 ok, 1 check failed / no route,
+points; two neighbouring areas as `ID+ID`, whose road graphs are then joined, and `@words` is
+searched in each), `--data DIR` (holds both areas' files for a trip into the next area), `--base URL`,
+`--json`, `--verbose` (prints the join). Exit codes: 0 ok, 1 check failed / no route,
 2 bad arguments or missing data.
 
 | command | what it does |
@@ -131,7 +150,7 @@ points), `--data DIR`, `--base URL`, `--json`. Exit codes: 0 ok, 1 check failed 
 | `regions` | cities, boxes, data present? |
 | `search <words> [--near P] [--limit N] --region ID` | on-device search |
 | `route --from P --to P [--via "P;P"] [--steps]` | route with the app's router; prints distance, time, turns, road classes, % quiet streets |
-| `route --points "P;P;P"` | route through the points in order (what a `#via=` link does) |
+| `route --points "P;P;P"` | route through the points in order, the middle ones as stops ("Arrive at … (stop k)"; what a `#via=` link and the app's stops do) |
 | `alternatives --from P --to P [--modes ...] [--spread 0.15,0.3] [--prefer quiet\|fast\|short\|turns] [--top N] [--links]` | candidates: every mode, plus detours through via points left/right of the straight line; scored and ranked |
 | `compare <link\|spec> ...` | score several links or specs (`"bike:41.91,-87.63;41.87,-87.61"`) side by side |
 | `check <link>` | validate: decodes, inside a city, on roads (no gaps ≥60 m, ≥90 % matched), no wrong way on one-ways in car/bike modes, no roads the mode may not use |

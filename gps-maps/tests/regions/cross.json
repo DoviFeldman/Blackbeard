@@ -1,0 +1,26 @@
+{
+  "about": "Trips between two neighbouring (overlapping) areas: features-e2e.js (browser) and cross-area-test.js (route-cli, router). Points are [lat, lon, name]. home = the area the browser starts in; the other area's files must download only when a trip or a search needs them.",
+  "pairs": {
+    "miami": {
+      "other": "fort-lauderdale",
+      "from": [25.7743, -80.1937, "Downtown Miami"],
+      "to": [26.1224, -80.1373, "Fort Lauderdale"],
+      "cli": [[25.6793, -80.3500, "Kendall"], [26.3683, -80.1289, "Boca Raton"]],
+      "search": ["Bonnet House", "bonnet house"]
+    },
+    "la-central": {
+      "other": "la-north",
+      "from": [33.9425, -118.4081, "LAX"],
+      "to": [34.1867, -118.4487, "Van Nuys"],
+      "cli": [[34.0094, -118.4973, "Santa Monica"], [34.2007, -118.3587, "Hollywood Burbank Airport"]],
+      "search": ["Hollywood Burbank Airport", "burbank airport"]
+    },
+    "phoenix": {
+      "other": "phoenix-east",
+      "from": [33.5387, -112.1860, "Glendale"],
+      "to": [33.4152, -111.8315, "Mesa"],
+      "cli": [[33.5806, -112.2380, "Peoria"], [33.3528, -111.7890, "Gilbert"]],
+      "search": ["Mesa Arts Center", "mesa arts center"]
+    }
+  }
+}

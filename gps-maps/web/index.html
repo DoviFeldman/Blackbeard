@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Google-free maps, on-device search and quiet-street navigation for Chicago, the NJ Shore and New York">
+  <meta name="description" content="Google-free maps, on-device search and quiet-street navigation in 14 US cities and areas">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="GPS Maps">
@@ -38,13 +38,21 @@
       <button id="dirClose" class="icon-btn" title="Back" aria-label="Back">
         <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
       </button>
-      <div class="dirinputs">
-        <div class="dirfield"><span class="dot-from"></span><input id="fromInput" placeholder="Your location" autocomplete="off"></div>
-        <div class="dirfield"><span class="dot-to"></span><input id="toInput" placeholder="Choose destination" autocomplete="off"></div>
+      <!-- From, the stops (added with +, removed with x, reordered by dragging the handle) and To -->
+      <div class="dirinputs" id="dirInputs">
+        <div class="dirfield" id="fromRow"><span class="dot-from"></span><input id="fromInput" placeholder="Your location" autocomplete="off" aria-label="From"><span class="drag" role="button" tabindex="0" title="Drag to reorder" aria-label="Drag to reorder (or use the arrow keys)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z"/></svg></span></div>
+        <div id="stopRows"></div>
+        <div class="dirfield" id="toRow"><span class="dot-to"></span><input id="toInput" placeholder="Choose destination" autocomplete="off" aria-label="To">
+          <button class="row-x" id="toRemove" title="Remove stop" aria-label="Remove this stop">&times;</button><span class="drag" role="button" tabindex="0" title="Drag to reorder" aria-label="Drag to reorder (or use the arrow keys)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V9H3v2zm0-6v2h18V5H3z"/></svg></span></div>
       </div>
-      <button id="dirSwap" class="icon-btn" title="Swap" aria-label="Swap">
-        <svg viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99zM9 3 5 6.99h3V14h2V6.99h3z"/></svg>
-      </button>
+      <div class="dirside">
+        <button id="dirSwap" class="icon-btn" title="Swap" aria-label="Swap">
+          <svg viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99zM9 3 5 6.99h3V14h2V6.99h3z"/></svg>
+        </button>
+        <button id="dirAdd" class="icon-btn" title="Add stop" aria-label="Add stop">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+      </div>
     </div>
     <div class="modes" id="modes" role="radiogroup" aria-label="Route type">
       <button class="mode" data-mode="quiet" role="radio">Quiet &amp; straight</button>
@@ -212,6 +220,9 @@
   <div id="updateBar" class="card updatebar hidden">
     <span>A new version is available</span><button id="updateBtn" class="btn primary">Reload</button>
   </div>
+
+  <!-- while a neighbouring area's road data downloads (a route into the next area) -->
+  <div id="areaLoading" class="card loadpill hidden" role="status" aria-live="polite"><span class="spin"></span><span id="areaLoadingText"></span></div>
 
   <div id="toast" class="toast hidden"></div>
 

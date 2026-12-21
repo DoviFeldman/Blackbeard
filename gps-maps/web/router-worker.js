@@ -13,6 +13,8 @@
  * thread through self.GPSRouter. Plain ES2017 so it also runs in old Android WebViews.
  *
  * Worker messages in:  {type:"load", buffer}            -> {type:"loaded", stats}
+ *                      {type:"merge", id, buffer}     -> {type:"merge", id, ok, stats|error}
+ *                                                    (joins a neighbouring area's graph, see merge())
  *                      {type:"route", id, from, to, mode} -> {type:"route", id, ok, path|error}
  *                      {type:"describe", id, coords, mode, opts} -> {type:"describe", id, ok, path|error}
  */
@@ -69,8 +71,8 @@
     return u8;
   }
 
-  function load(buffer) {
-    var t0 = Date.now();
+  // Reads a graph file into its arrays (no indexes yet).
+  function parse(buffer) {
     var u8 = decompress(buffer);
     // copy into a fresh, aligned buffer
     var buf = u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength ? u8.buffer : u8.slice().buffer;
@@ -82,7 +84,7 @@
     var off = 40;
     function take(Type, n) { var a = new Type(buf, off, n); off += n * Type.BYTES_PER_ELEMENT; return a; }
     var g = {
-      nV: nV, nE: nE, bbox: bbox,
+      nV: nV, nE: nE, nS: nS, bbox: bbox,
       vLat: take(Int32Array, nV), vLon: take(Int32Array, nV),
       eA: take(Uint32Array, nE), eB: take(Uint32Array, nE),
       eLen: take(Float32Array, nE), eName: take(Uint32Array, nE),
@@ -93,7 +95,159 @@
     };
     var namesBytes = new Uint8Array(buf, off, nB);
     g.names = utf8(namesBytes).split("\n");
+    return g;
+  }
 
+  function load(buffer) {
+    var t0 = Date.now();
+    var g = parse(buffer);
+    finish(g);
+    G = g;
+    modeCache = {};
+    eBox = null;
+    return { vertices: g.nV, edges: g.nE, names: g.names.length, bbox: g.bbox, ms: Date.now() - t0 };
+  }
+
+  // Joins the road graph of a neighbouring area (overlapping box) to the loaded one, so one route
+  // can run across both. Both graphs are built from the same OpenStreetMap data and keep every
+  // junction as a vertex at the node's exact position, so in the overlap the same junction has the
+  // same coordinates (1e-6 degrees) in both: those vertices become one. A position held by two
+  // vertices in either graph (two nodes on top of each other, e.g. a bridge over a road) is left
+  // unjoined, so bridges never connect to the road below. A road piece that is in both graphs
+  // (same two junctions, same length) is kept once.
+  function merge(buffer) {
+    if (!G) throw new Error("routing data not loaded");
+    var t0 = Date.now();
+    var a = G, b = parse(buffer);
+    var ib = [Math.max(a.bbox[0], b.bbox[0]) - 0.002, Math.max(a.bbox[1], b.bbox[1]) - 0.002,
+      Math.min(a.bbox[2], b.bbox[2]) + 0.002, Math.min(a.bbox[3], b.bbox[3]) + 0.002];
+    var x0 = Math.round(ib[0] * 1e6), y0 = Math.round(ib[1] * 1e6), x1 = Math.round(ib[2] * 1e6), y1 = Math.round(ib[3] * 1e6);
+    function inside(lat, lon) { return lon >= x0 && lon <= x1 && lat >= y0 && lat <= y1; }
+    var v, e, key;
+    // vertices of each graph in the overlap, by position (-1 = two vertices there)
+    var atA = new Map(), atB = new Map();
+    for (v = 0; v < a.nV; v++) if (inside(a.vLat[v], a.vLon[v])) { key = a.vLat[v] + "," + a.vLon[v]; atA.set(key, atA.has(key) ? -1 : v); }
+    for (v = 0; v < b.nV; v++) if (inside(b.vLat[v], b.vLon[v])) { key = b.vLat[v] + "," + b.vLon[v]; atB.set(key, atB.has(key) ? -1 : v); }
+    var remap = new Int32Array(b.nV), nV = a.nV, joined = 0;
+    var target = new Uint8Array(a.nV);
+    for (v = 0; v < b.nV; v++) {
+      var m = -1;
+      if (inside(b.vLat[v], b.vLon[v])) {
+        key = b.vLat[v] + "," + b.vLon[v];
+        var va = atA.get(key);
+        if (va != null && va >= 0 && atB.get(key) === v) m = va;
+      }
+      if (m >= 0) { remap[v] = m; target[m] = 1; joined++; } else remap[v] = -1;
+    }
+    // Positions with several vertices (a bridge node right above a street junction): a vertex of b
+    // there is joined to the vertex of a there whose neighbours are its neighbours (already joined),
+    // never by position alone.
+    var ambA = new Map(), ambB = new Map();
+    atA.forEach(function (x, k) { if (x === -1) ambA.set(k, []); });
+    atB.forEach(function (x, k) { if (x === -1 && ambA.has(k)) ambB.set(k, []); });
+    if (ambB.size) {
+      var nbA = new Map(), nbB = new Map();
+      var addNb = function (M, x, y) { var l = M.get(x); if (l) l.push(y); else M.set(x, [y]); };
+      for (v = 0; v < a.nV; v++) if (inside(a.vLat[v], a.vLon[v])) { key = a.vLat[v] + "," + a.vLon[v]; if (ambB.has(key)) ambA.get(key).push(v); }
+      for (v = 0; v < b.nV; v++) if (inside(b.vLat[v], b.vLon[v])) { key = b.vLat[v] + "," + b.vLon[v]; if (ambB.has(key)) ambB.get(key).push(v); }
+      var isAmbA = new Set(), isAmbB = new Set();
+      ambA.forEach(function (l) { l.forEach(function (x) { isAmbA.add(x); }); });
+      ambB.forEach(function (l) { l.forEach(function (x) { isAmbB.add(x); }); });
+      for (e = 0; e < a.nE; e++) {
+        if (isAmbA.has(a.eA[e])) addNb(nbA, a.eA[e], a.eB[e]);
+        if (isAmbA.has(a.eB[e])) addNb(nbA, a.eB[e], a.eA[e]);
+      }
+      for (e = 0; e < b.nE; e++) {
+        if (isAmbB.has(b.eA[e])) addNb(nbB, b.eA[e], b.eB[e]);
+        if (isAmbB.has(b.eB[e])) addNb(nbB, b.eB[e], b.eA[e]);
+      }
+      ambB.forEach(function (bl, k) {
+        var al = ambA.get(k), used = {};
+        bl.forEach(function (vb) {
+          var mine = (nbB.get(vb) || []).map(function (x) { return remap[x]; }).filter(function (x) { return x >= 0; });
+          var best = -1, bestN = 0, tie = false;
+          al.forEach(function (va) {
+            if (used[va]) return;
+            var theirs = nbA.get(va) || [], n = 0;
+            mine.forEach(function (x) { if (theirs.indexOf(x) >= 0) n++; });
+            if (n > bestN) { bestN = n; best = va; tie = false; } else if (n && n === bestN) tie = true;
+          });
+          if (best >= 0 && !tie) { used[best] = 1; remap[vb] = best; target[best] = 1; joined++; }
+        });
+        // the same number of vertices there in both graphs and one left on each side: the same node
+        var la = al.filter(function (va) { return !used[va]; }), lb = bl.filter(function (vb) { return remap[vb] < 0; });
+        if (al.length === bl.length && la.length === 1 && lb.length === 1) { remap[lb[0]] = la[0]; target[la[0]] = 1; joined++; }
+      });
+    }
+    for (v = 0; v < b.nV; v++) if (remap[v] < 0) remap[v] = nV++;
+    // road pieces of a between joined vertices, to drop b's copy of them
+    var K = 67108864, pairs = new Map();
+    for (e = 0; e < a.nE; e++) {
+      var p = a.eA[e], q = a.eB[e];
+      if (!target[p] || !target[q]) continue;
+      key = Math.min(p, q) * K + Math.max(p, q);
+      var l = pairs.get(key);
+      if (l) l.push(e); else pairs.set(key, [e]);
+    }
+    var keep = new Uint8Array(b.nE), nKeep = 0, nShapeB = 0, dup = 0;
+    for (e = 0; e < b.nE; e++) {
+      var ra = remap[b.eA[e]], rb = remap[b.eB[e]], drop = false;
+      if (ra < a.nV && rb < a.nV) {
+        var list = pairs.get(Math.min(ra, rb) * K + Math.max(ra, rb));
+        if (list) for (var k = 0; k < list.length && !drop; k++) {
+          if (Math.abs(a.eLen[list[k]] - b.eLen[e]) <= Math.max(1, 0.02 * b.eLen[e])) drop = true;
+        }
+      }
+      if (drop) { dup++; continue; }
+      keep[e] = 1; nKeep++; nShapeB += b.eShape[e + 1] - b.eShape[e];
+    }
+    // names of b -> names of the joined graph
+    var names = a.names.slice(), nameIdx = new Map();
+    names.forEach(function (n, i) { if (!nameIdx.has(n)) nameIdx.set(n, i); });
+    var bName = new Uint32Array(b.names.length);
+    b.names.forEach(function (n, i) {
+      var j = nameIdx.get(n);
+      if (j == null) { j = names.length; names.push(n); nameIdx.set(n, j); }
+      bName[i] = j;
+    });
+    var nE = a.nE + nKeep, nS = a.nS + nShapeB;
+    var g = {
+      nV: nV, nE: nE, nS: nS,
+      bbox: [Math.min(a.bbox[0], b.bbox[0]), Math.min(a.bbox[1], b.bbox[1]), Math.max(a.bbox[2], b.bbox[2]), Math.max(a.bbox[3], b.bbox[3])],
+      vLat: new Int32Array(nV), vLon: new Int32Array(nV), vFlags: new Uint8Array(nV),
+      eA: new Uint32Array(nE), eB: new Uint32Array(nE), eLen: new Float32Array(nE), eName: new Uint32Array(nE),
+      eShape: new Uint32Array(nE + 1), sLat: new Int32Array(nS), sLon: new Int32Array(nS),
+      eCls: new Uint8Array(nE), eFlags: new Uint8Array(nE), eSpeed: new Uint8Array(nE), names: names
+    };
+    g.vLat.set(a.vLat); g.vLon.set(a.vLon); g.vFlags.set(a.vFlags);
+    for (v = 0; v < b.nV; v++) {
+      var r = remap[v];
+      if (r >= a.nV) { g.vLat[r] = b.vLat[v]; g.vLon[r] = b.vLon[v]; g.vFlags[r] = b.vFlags[v]; }
+      else g.vFlags[r] |= b.vFlags[v];
+    }
+    g.eA.set(a.eA); g.eB.set(a.eB); g.eLen.set(a.eLen); g.eName.set(a.eName);
+    g.eCls.set(a.eCls); g.eFlags.set(a.eFlags); g.eSpeed.set(a.eSpeed);
+    g.eShape.set(a.eShape.subarray(0, a.nE + 1)); g.sLat.set(a.sLat); g.sLon.set(a.sLon);
+    var o = a.nE, so = a.nS;
+    for (e = 0; e < b.nE; e++) {
+      if (!keep[e]) continue;
+      g.eA[o] = remap[b.eA[e]]; g.eB[o] = remap[b.eB[e]]; g.eLen[o] = b.eLen[e]; g.eName[o] = bName[b.eName[e]];
+      g.eCls[o] = b.eCls[e]; g.eFlags[o] = b.eFlags[e]; g.eSpeed[o] = b.eSpeed[e];
+      g.eShape[o] = so;
+      for (var s = b.eShape[e]; s < b.eShape[e + 1]; s++) { g.sLat[so] = b.sLat[s]; g.sLon[so] = b.sLon[s]; so++; }
+      o++;
+    }
+    g.eShape[nE] = so;
+    finish(g);
+    G = g;
+    modeCache = {};
+    eBox = null;
+    return { vertices: nV, edges: nE, joined: joined, duplicates: dup, bbox: g.bbox, ms: Date.now() - t0 };
+  }
+
+  // adjacency, degrees, bearings and the snapping grid
+  function finish(g) {
+    var nV = g.nV, nE = g.nE;
     // Adjacency (CSR): outgoing directed edges per vertex. state s = e*2 + d,
     // d=0 means a->b, d=1 means b->a. Both directions of every edge (walking may use a
     // one-way street both ways); each mode filters with its own ok[] table.
@@ -128,9 +282,6 @@
       g.bearB[e] = bearing(bLat, bLon, pLat, pLon);
     }
     buildGrid(g);
-    G = g;
-    modeCache = {};
-    return { vertices: nV, edges: nE, names: g.names.length, bbox: bbox, ms: Date.now() - t0 };
   }
 
   function utf8(bytes) {
@@ -748,14 +899,17 @@
     }
     // 4. stops (waypoints between the first and the last point)
     var wps = opts.waypoints || [];
-    var fromA = 0;
+    // a named waypoint is a stop ("Arrive at <name> (stop k)", as in the app's routes with stops);
+    // an unnamed one only shapes the line ("Pass stop k")
+    var fromA = 0, nStop = 0;
     for (k = 1; k < wps.length - 1; k++) {
+      if (wps[k].name) nStop++;
       var nr = RL.nearestOnLine(coords, wps[k].lon, wps[k].lat, { cum: cum, fromAlong: fromA });
       if (nr.d > 200) continue;
       fromA = nr.along;
       var vi2 = nr.t > 0.5 && nr.i + 1 < n - 1 ? nr.i + 1 : nr.i;
       if (vi2 === 0) continue;
-      instr.push({ text: "Pass " + (wps[k].name || "stop " + (k + 1)), sign: 5, interval: [vi2, vi2], along: cum[vi2] });
+      instr.push({ text: wps[k].name ? "Arrive at " + wps[k].name + " (stop " + nStop + ")" : "Pass stop " + (k + 1), sign: 5, interval: [vi2, vi2], along: cum[vi2] });
     }
     var prio = function (x) { return x.sign === 5 ? 2 : (x.sign === 0 ? 1 : 0); };
     instr.sort(function (a, b) { return a.interval[0] - b.interval[0] || prio(a) - prio(b); });
@@ -796,6 +950,7 @@
 
   var api = {
     load: load,
+    merge: merge,
     route: route,
     describe: describe,
     graph: function () { return G; },
@@ -811,6 +966,7 @@
       var m = ev.data || {};
       try {
         if (m.type === "load") root.postMessage({ type: "loaded", stats: load(m.buffer) });
+        else if (m.type === "merge") root.postMessage({ type: "merge", id: m.id, ok: true, stats: merge(m.buffer) });
         else if (m.type === "route") root.postMessage({ type: "route", id: m.id, ok: true, path: route(m.from, m.to, m.mode) });
         else if (m.type === "describe") root.postMessage({ type: "describe", id: m.id, ok: true, path: describe(m.coords, m.mode, m.opts) });
       } catch (err) {

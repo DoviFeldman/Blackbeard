@@ -214,6 +214,8 @@ function pickDevice(names) {
     return m;
   }
   async function lastShared() { return evalq(() => window.__shared[window.__shared.length - 1] || null); }
+  // the route sheet's "Share route" copies the link to the clipboard (no share sheet)
+  async function lastCopied() { return evalq(() => { const t = window.__clip[window.__clip.length - 1]; return t ? { url: t } : null; }); }
   async function toastText() { return evalq(() => { const t = document.getElementById("toast"); return t.classList.contains("hidden") ? "" : t.textContent; }); }
   async function walk(list, speed, gapMs) {
     let ts = Date.now() + 1000;
@@ -248,7 +250,7 @@ function pickDevice(names) {
     // Share the shared route: the same link comes back
     await page.click("#routeShare");
     await page.waitForTimeout(300);
-    let sh = await lastShared();
+    let sh = await lastCopied();
     check("Share on a shared route gives the same link", sh && sh.url === new URL(BASE).origin + new URL(BASE).pathname + "#" + frag, sh && sh.url.slice(0, 120));
 
     // Start while on the line: joins where we are
@@ -371,13 +373,13 @@ function pickDevice(names) {
     const vsteps = await page.$$eval("#stepList li .t", (l) => l.map((x) => x.textContent.trim()));
     const vt = await evalq(() => (document.getElementById("routeTitle") || {}).textContent);
     check("#via= link: the app routes through every point in order", /via route ok legs=/.test(vl) && viaDist.every((d, i) => d < Math.max(40, viaSnap[i] + 25)) && vt === "Via test" &&
-      vsteps.some((s) => /Pass Middle stop/.test(s)), vl + "; via points " + viaDist.join(", ") + " m from the route (" + viaSnap.map(Math.round).join(", ") + " m from the nearest road); " + vsteps.length + " steps");
+      vsteps.some((s) => /Arrive at Middle stop \(stop 1\)/.test(s)), vl + "; via points " + viaDist.join(", ") + " m from the route (" + viaSnap.map(Math.round).join(", ") + " m from the nearest road); " + vsteps.length + " steps");
     check("#via= link: the route is the same as the router's (Node) route", drawn && Math.abs(vInfo.total - routed.distance) < Math.max(30, routed.distance * 0.01),
       Math.round(vInfo.total) + " m vs " + Math.round(routed.distance) + " m");
     await shot("L06-via-link.png");
     await page.click("#routeShare");
     await page.waitForTimeout(300);
-    sh = await lastShared();
+    sh = await lastCopied();
     const pv = sh ? RL.parseLink(sh.url) : null;
     check("Share on a via route gives the via link", pv && pv.kind === "via" && pv.points.length === FX.via.length && pv.mode === FX.mode && pv.title === "Via test", sh && sh.url);
 
@@ -414,7 +416,7 @@ function pickDevice(names) {
     drawn = await coordsNow();
     await page.click("#routeShare");
     await page.waitForTimeout(500);
-    sh = await lastShared();
+    sh = await lastCopied();
     let rOk = false, rDetail = sh && sh.url.slice(0, 80);
     if (sh && /#r=[01]\./.test(sh.url)) {
       const back = await RL.decodeRoute(sh.url);

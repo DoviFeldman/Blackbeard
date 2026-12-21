@@ -304,17 +304,109 @@
   }
 
   // Joins route legs (A->B, B->C, ...) into one path; names[k] labels the k-th point.
-  function joinLegs(legs, names) {
-    var p = legs[0];
+  // opts.stops: the points between are stops you go to ("Arrive at X (stop 1), continue on ..."),
+  // not just points to pass. The result has stopIdx: the index in the joined coordinates of each
+  // point between the first and the last (where one leg ends and the next starts).
+  function joinLegs(legs, names, opts) {
+    opts = opts || {};
+    var p = legs[0], stopIdx = [];
     for (var k = 1; k < legs.length; k++) {
       var nm = names && names[k] ? names[k] : "stop " + (k + 1);
-      p = concatPaths(p, legs[k], "Pass " + nm, 5);
+      var txt = opts.stops ? "Arrive at " + (names && names[k] ? names[k] + " (stop " + k + ")" : "stop " + k) : "Pass " + nm;
+      p = concatPaths(p, legs[k], txt, 5);
+      stopIdx.push(p.joinIdx);
     }
     if (names && names[legs.length]) {
       var last = p.instructions[p.instructions.length - 1];
       if (last && last.sign === 4) last.text = "Arrive at " + names[legs.length];
     }
+    p.stopIdx = stopIdx;
     return p;
+  }
+
+  // ---------- areas (regions.json): which area's road data a trip needs ----------
+  // Big metros are split into areas whose boxes overlap by a few km. A trip uses one area that
+  // holds every point, or two neighbouring (overlapping) areas that together hold them: their
+  // road graphs are then joined in the router (router-worker.js merge). Points are [lon, lat].
+  function pointInPolygon(lon, lat, poly) {
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  function inArea(r, lon, lat) {
+    var b = r.bbox;
+    if (!(lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3])) return false;
+    return !r.polygon || pointInPolygon(lon, lat, r.polygon);
+  }
+  // how far (km) a point is inside an area (its box, and its polygon if any)
+  function depthKm(r, lon, lat) {
+    var b = r.bbox, k = Math.cos(lat * D2R);
+    var d = Math.min((lon - b[0]) * k, (b[2] - lon) * k, lat - b[1], b[3] - lat);
+    var P = r.polygon;
+    if (P) for (var i = 0; i < P.length; i++) {
+      var A = P[i], B = P[(i + 1) % P.length];
+      var ax = (A[0] - lon) * k, ay = A[1] - lat, bx = (B[0] - lon) * k, by = B[1] - lat;
+      var dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+      var t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+      d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+    return d * 111.2;
+  }
+  // neighbouring areas: their boxes overlap
+  function areasOverlap(a, b) {
+    var p = a.bbox, q = b.bbox;
+    return a !== b && p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+  }
+  function neighbours(list, r) { return (list || []).filter(function (x) { return areasOverlap(r, x); }); }
+  // The area(s) for a trip through pts: {areas: [r]} or {areas: [a, b]} (two neighbouring areas),
+  // or {areas: [], ends: [area of the first point, area of the last point]} when no one area or
+  // pair holds every point. prefer: ids to use when they work (what is loaded / the active area).
+  function areasForPoints(list, pts, prefer) {
+    prefer = prefer || [];
+    var pref = function (r) { return prefer.indexOf(r.id) >= 0 ? 1 : 0; };
+    var single = list.filter(function (r) { return pts.every(function (p) { return inArea(r, p[0], p[1]); }); });
+    if (single.length) {
+      var depth1 = function (r) { return Math.min.apply(null, pts.map(function (p) { return depthKm(r, p[0], p[1]); })); };
+      single.sort(function (x, y) { return pref(y) - pref(x) || depth1(y) - depth1(x); });
+      return { areas: [single[0]] };
+    }
+    var best = null, bestScore = -Infinity;
+    for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+      var a = list[i], b = list[j];
+      if (!areasOverlap(a, b)) continue;
+      var ok = true, worst = Infinity;
+      for (var k = 0; k < pts.length && ok; k++) {
+        var ia = inArea(a, pts[k][0], pts[k][1]), ib = inArea(b, pts[k][0], pts[k][1]);
+        if (!ia && !ib) ok = false;
+        else worst = Math.min(worst, Math.max(ia ? depthKm(a, pts[k][0], pts[k][1]) : 0, ib ? depthKm(b, pts[k][0], pts[k][1]) : 0));
+      }
+      if (!ok) continue;
+      var score = (pref(a) + pref(b)) * 1000 + worst;
+      if (score > bestScore) { bestScore = score; best = [a, b]; }
+    }
+    if (best) {
+      // the area of the first point first (the route starts there)
+      var p0 = pts[0];
+      if (!inArea(best[0], p0[0], p0[1])) best.reverse();
+      return { areas: best };
+    }
+    var at = function (p) {
+      var r = null, d = -Infinity;
+      list.forEach(function (x) { if (inArea(x, p[0], p[1])) { var dd = depthKm(x, p[0], p[1]); if (dd > d) { d = dd; r = x; } } });
+      return r;
+    };
+    return { areas: [], ends: [at(pts[0]), at(pts[pts.length - 1])] };
+  }
+  // a few points along a line (every ~n-th), with both ends: enough to find the areas it crosses
+  function samplePoints(coords, n) {
+    n = n || 40;
+    var step = Math.max(1, Math.floor(coords.length / n)), out = [];
+    for (var i = 0; i < coords.length; i += step) out.push(coords[i]);
+    if (out[out.length - 1] !== coords[coords.length - 1]) out.push(coords[coords.length - 1]);
+    return out;
   }
 
   // ---------- bytes ----------
@@ -578,7 +670,9 @@
     distM: distM, bearing: bearing, angleDiff: angleDiff, cumulative: cumulative, lineInfo: lineInfo,
     pointAtAlong: pointAtAlong, nearestOnLine: nearestOnLine, simplify: simplify, bboxOf: bboxOf,
     geomTurns: geomTurns, turnText: turnText, compass: compass, nameIn: nameIn, finishInstructions: finishInstructions,
-    fallbackPath: fallbackPath, slicePath: slicePath, concatPaths: concatPaths, joinLegs: joinLegs, SPEED: SPEED
+    fallbackPath: fallbackPath, slicePath: slicePath, concatPaths: concatPaths, joinLegs: joinLegs, SPEED: SPEED,
+    inArea: inArea, depthKm: depthKm, areasOverlap: areasOverlap, neighbours: neighbours, areasForPoints: areasForPoints,
+    samplePoints: samplePoints
   };
   root.RouteLink = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

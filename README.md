@@ -36,7 +36,8 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 - The app finds out which city or area you are in from your GPS position and downloads **only that one's files**: the search file the first time you tap the search box, the directions file the first time you ask for a route. Other cities and areas are never downloaded.
 - To use another city (for example to plan a trip), open the menu ☰ → **City** and pick it. The list starts with the areas nearest to you ("You are here", "Next to you, 3 km away"). *Automatic* goes back to "the city I am in".
-- **Areas next to each other overlap by a few kilometres**, so trips across the line between two areas (Aventura to Hallandale Beach, Hollywood to Glendale, Phoenix to Tempe) work: the app routes inside the area that holds both ends. A longer trip, from one area deep into the next (Santa Monica to Pasadena, Kendall to Boca Raton), gets a clear message instead: directions work inside one area at a time. Pick the other area in the menu to route there.
+- **Trips into the next area work too.** Areas next to each other overlap by a few kilometres. A trip inside one area uses only that area's file. A trip from one area into its neighbour (Kendall to Boca Raton, Downtown Miami to Fort Lauderdale, LAX to Van Nuys, Glendale AZ to Mesa) downloads the neighbour's directions file **at that moment, not before** (a small "Loading directions for …" note shows while it comes in) and joins the two road networks on your phone, so you get one continuous route with one turn list, as if it were one area. Two areas that are not neighbours (Chicago to Miami) get a clear message instead.
+- **Search in the next area:** when a place isn't in your area's data (or only weak matches are), the result list offers **"Search Fort Lauderdale + Boca Raton too"** (the neighbouring area's name). One tap downloads that area's search file once and adds its places to the list, marked with the area's name. Nothing is downloaded until you tap.
 - Outside all cities the map still works, and the app says: *"Search and directions are available in: Chicago, NJ Shore (Oakhurst–Deal), New York (Manhattan + Brooklyn), Miami area (2 areas), Tucson, Phoenix area (2 areas), Los Angeles area (3 areas), San Francisco + Oakland, Portland, Seattle + Bellevue."*
 - Want your city? See [Add your own city](#add-your-own-city). It takes a few minutes and costs nothing.
 
@@ -52,7 +53,8 @@ The map itself works everywhere. **Search and directions** work in these cities,
   - **Fastest.**
   - **Bike:** prefers bike paths and never uses highways.
   - **Walk:** both directions on every street, footpaths and foot bridges, no highways.
-- **Navigation:** the map follows you with your direction of travel up, a banner shows the next turn, time and distance left update, the road already travelled turns grey. About 35 m off the route for a few seconds gives a new route. Works walking or driving.
+- **Stops (more destinations):** in directions, the **+** under the swap arrows adds a stop, like Google Maps: your destination becomes stop 1 and you choose the next one (up to 8 stops). Drag a row by its handle (≡) to reorder (works with a finger), or use the arrow keys on the handle; × removes a stop. The route goes through all stops in order, in every mode, with numbered stop markers and "Arrive at … (stop 1)" in the turn list.
+- **Navigation:** the map follows you with your direction of travel up, a banner shows the next turn, time and distance left update, the road already travelled turns grey. About 35 m off the route for a few seconds gives a new route (through the stops you haven't reached yet). At a stop it says "Arrived at … Continuing to …" and goes on to the next one. Works walking or driving.
 - **Fast resume:** when you turn the screen back on, your last spot shows at once and a fresh GPS fix replaces it within a second or two.
 - **Battery-friendly:** GPS stops while the page is hidden, and nothing redraws while you stand still.
 - **Install it like an app (PWA):** menu ☰ → *Install app / Add to Home Screen*. Android: one tap. iPhone: it shows the Share → Add to Home Screen steps (Apple doesn't let websites show an install button). After the first visit it starts without internet; the city files you used work offline too.
@@ -76,7 +78,7 @@ A link can carry a **whole route**, not just a destination. Open it and the app 
 |---|---|
 | `#r=1.<data>` | an exact route line (compressed polyline + mode, title, stops) |
 | `#via=lat,lon;lat,lon;...&mode=bike&title=...` | the app routes through these points in order (easy to write by hand or by an AI) |
-| `#place=lat,lon&name=...` | a pin and its place card (Directions, Share) |
+| `#place=lat,lon&name=...` | a pin and its place card (Directions, Share). The coordinates button on a place card copies this link; the small copy button next to it copies the plain "lat, lon" |
 | `#q=Navy Pier&region=chicago` | a search in the city's on-device data |
 | `#route=lat,lon;lat,lon;quiet` | the older A→B link, still works |
 
@@ -89,7 +91,7 @@ Examples (each is checked against the city's road data in every CI run):
 
 **Following a shared route:** press Start near the line (within 40 m) and navigation joins it at the nearest point ahead. Far from it, the app offers **Go to start** or **Join nearest point**, takes you there, then continues on the shared line. If you leave the route, it guides you back to the shared line instead of making a different route.
 
-**Sharing:** Share buttons on the place card, the route sheet and in navigation (your destination), and menu ☰ → *Share my location*. They use your phone's share menu (or copy the link). The app never shares anything on its own, and the whole link is in the `#` part of the address, which browsers never send to any server, so even GitHub Pages doesn't see it.
+**Sharing:** **Share route** (right of Start and Hide steps on the route sheet) copies the link of the route on the screen, stops included; opening it shows the same route with the same stops. The place card's coordinates button copies a link to the place. The Share buttons on the place card and in navigation (your destination), and menu ☰ → *Share my location*, use your phone's share menu (or copy the link). The app never shares anything on its own, and the whole link is in the `#` part of the address, which browsers never send to any server, so even GitHub Pages doesn't see it.
 
 **For AI agents:** [AI-ROUTES.md](AI-ROUTES.md) explains the formats, how to get the road data locally, and the command line tool [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (search, route, alternatives, compare, check, link, GPX) for planning, testing and outputting a link. Machine-readable spec: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json).
 
@@ -222,7 +224,7 @@ You need a free GitHub account. You don't need to install anything.
 ## Limits
 
 - **Search and directions only inside the listed cities.** The map works everywhere.
-- **Directions inside one city or area at a time.** Neighbouring areas of a metro overlap by a few km, so short trips across the line work; a trip from deep inside one area to deep inside the next (for example Santa Monica to Pasadena) needs the other area chosen in the menu, or the optional server.
+- **Directions inside one area, or across two neighbouring areas.** A trip into the next area downloads that area's directions file (a few MB) when you ask for the route. A trip through three areas (for example Long Beach to Burbank via LA Central, when start and end are in two areas that don't touch) gets a message; split it at a point in the middle area, or use the optional server.
 - **Long trips between cities** need the optional server (`gps-maps/router/`).
 - **Address data comes from OpenStreetMap.** It is very complete in Chicago, New York, Miami, Phoenix, Orange County, Portland, Seattle and San Francisco, but thinner elsewhere: parts of Los Angeles (the Valley, Hollywood), Tucson, Broward County and the NJ Shore have many houses without a number in the data yet; search then shows the street and says the number is missing.
 - **No tracking with the screen off.** No website can do this on Android or iPhone. It resumes the moment the screen comes back on, and the screen stays on while navigating.
