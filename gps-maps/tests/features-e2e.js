@@ -187,6 +187,11 @@ function readGraph(id) {
     console.log("   settle " + name + ": " + r);
     await p.waitForTimeout(STUB ? 300 : 1000);
     await p.screenshot({ path: path.join(OUT, name) });
+    // the map canvas read back from WebGL (headless page screenshots can miss the map's last frame)
+    if (/F0[26]/.test(name)) {
+      const png = await p.evaluate(() => { try { return window.__map.getCanvas().toDataURL("image/png"); } catch (e) { return null; } }).catch(() => null);
+      if (png) fs.writeFileSync(path.join(OUT, name.replace(/\.png$/, "-canvas.png")), Buffer.from(png.split(",")[1], "base64"));
+    }
   }
   // type into a search box of the directions panel and pick a result: a "lat, lon" or a name
   async function pick(sel, text, nameRe) {

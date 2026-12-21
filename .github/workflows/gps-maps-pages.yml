@@ -153,6 +153,8 @@ jobs:
           BASE_URL="http://localhost:8765/" OUT="out/features-$REGION-$DEVICE" node features-e2e.js
       - name: Screenshots to log
         if: always()
+        env:
+          LOG_CANVAS: "1"
         run: bash gps-maps/tests/log-images.sh gps-maps/tests/out/features-${{ matrix.home }}-${{ matrix.device }}
       - uses: actions/upload-artifact@v4
         if: always()
