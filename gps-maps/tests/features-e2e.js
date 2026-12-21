@@ -323,7 +323,8 @@ function readGraph(id) {
     const stepsTxt = await page.$$eval("#stepList li .t", (l) => l.map((x) => x.textContent.trim()));
     const mk = await evalq(() => Array.from(document.querySelectorAll(".stop-mk")).map((x) => x.textContent));
     check("3 stops: the route goes through every stop in order", /route ok .*stops=3/.test(r) && st.stops.length === 3 && st.routeStops.length === 3 &&
-      alongs.every((n) => n.d < 80) && alongs.every((n, i) => !i || n.along >= alongs[i - 1].along - 5), r + "; off " + alongs.map((n) => Math.round(n.d)).join(",") +
+      // (the searched place, a museum or park, can be 100+ m from the road the route reaches it on)
+      alongs.every((n, i) => n.d < (i === 2 ? 200 : 80)) && alongs.every((n, i) => !i || n.along >= alongs[i - 1].along - 5), r + "; off " + alongs.map((n) => Math.round(n.d)).join(",") +
       " m; along " + alongs.map((n) => Math.round(n.along)).join(" < "));
     check("turn list: 'Arrive at <stop> (stop k)' for each stop; numbered stop markers 1-3", [1, 2, 3].every((k) => stepsTxt.some((s) => new RegExp("^Arrive at .*\\(stop " + k + "\\)(,|$)").test(s))) &&
       stepsTxt.some((s) => s.indexOf("Arrive at " + P.name + " (stop 2)") === 0) && mk.join(",") === "1,2,3", stepsTxt.filter((s) => /^Arrive/.test(s)).join(" / ") + "; markers " + mk.join(","));

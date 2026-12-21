@@ -123,8 +123,15 @@ const buf = (id) => { const b = fs.readFileSync(path.join(DATA, id + "-graph.gmg
   const url = r.out.trim();
   const rc = cli(["check", url, "--json"]);
   j = json(rc);
+  // (turning back after a stop is allowed: the stop is an arbitrary point on some road)
+  const uturns = (w) => (w || []).filter((x) => /U-turn/.test(x)).map((x) => parseInt(x, 10) || 1).reduce((a, b) => a + b, 0);
   check("route link across both areas (with the stop) passes check", r.code === 0 && rc.code === 0 && j && j.ok && j.info.areas.join("+") === HOME + "+" + OTHER &&
-    !(j.warnings || []).some((w) => /U-turn/.test(w)), j ? JSON.stringify({ errors: j.errors, warnings: j.warnings, areas: j.info.areas, km: j.info.distanceKm }) : rc.out + rc.err);
+    uturns(j.warnings) <= 1, j ? JSON.stringify({ errors: j.errors, warnings: j.warnings, areas: j.info.areas, km: j.info.distanceKm }) : rc.out + rc.err);
+  const r2 = cli(["link", "--from", ll(A), "--to", ll(B), "--base", BASE]);
+  const rc2 = cli(["check", r2.out.trim(), "--json"]);
+  const j2 = json(rc2);
+  check("route link across both areas without stops passes check, no U-turn", r2.code === 0 && rc2.code === 0 && j2 && j2.ok && uturns(j2.warnings) === 0,
+    j2 ? JSON.stringify({ warnings: j2.warnings, areas: j2.info.areas, km: j2.info.distanceKm, turns: j2.info.turns }) : rc2.out + rc2.err);
   const dec = await RL.decodeRoute(url);
   check("the link keeps the stop as a named waypoint", dec.waypoints.length === 3 && dec.waypoints[1].name === "Overlap stop", JSON.stringify(dec.waypoints));
   r = cli(["link", "--points", pts, "--names", A[2] + "|Overlap stop|" + B[2], "--form", "via", "--base", BASE]);
