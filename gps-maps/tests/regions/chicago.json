@@ -8,6 +8,7 @@
   "search": {
     "from": [-87.6776, 41.9088],
     "checks": [
+      ["1060 W Adison St", "^1060 W Addison St$", { "addr": true }],
       ["Walgreens", "^Walgreens$", { "minN": 3, "addr": false }],
       ["walg", "^Walgreens$"],
       ["walgrens", "^Walgreens$"],

@@ -310,7 +310,8 @@
           var e = est[k], ez = IDX.pc[e[2]];
           if (exact >= 0 && dist(e[0], e[1], st.alon[exact] / 1e5, st.alat[exact] / 1e5) < 600) continue;
           res.push({ est: 1, zip: ez, dir: dirOf(st.toks), name: hn + " " + short(st.name), sub: "Address (approximate)" + (ez ? ", " + ez : ""), lon: e[0], lat: e[1],
-            kind: "address", w: 1.5, tier: (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && ez && ez !== qz ? 0.5 : 0) });
+            kind: "address", w: 1.5,
+            tier: (fuzzy ? 1 : 0) /* misspelled street: a mapped address first */ + (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && ez && ez !== qz ? 0.5 : 0) });
         }
         var idx = exact >= 0 ? exact : (nd <= 60 ? near : -1);
         if (idx < 0) continue;
