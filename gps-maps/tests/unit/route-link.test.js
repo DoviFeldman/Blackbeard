@@ -304,4 +304,21 @@ test("geomTurns and fallbackPath: turns from the shape alone", () => {
   assert.ok(near(f.time, f.distance / (16 / 3.6) * 1000, 2));
 });
 
+test("AI prompt: every example link in it opens, all areas listed", async () => {
+  const regs = require(path.join(__dirname, "..", "..", "web", "regions.json")).regions;
+  const base = "https://example.org/maps/";
+  const t = RL.buildAiPrompt(base, regs);
+  const links = t.match(/https:\/\/example\.org\S+/g).filter((u) => !/DATA/.test(u));
+  assert.deepStrictEqual(links.map((u) => RL.parseLink(u).kind), ["q", "place", "via"]);
+  const via = RL.parseLink(links[2]);
+  assert.strictEqual(via.points.length, 3);
+  assert.strictEqual(via.mode, "bike");
+  regs.forEach((r) => assert.ok(t.indexOf(r.id + " (" + r.name + ")") > 0, r.id));
+  // the exact-line recipe, done as described
+  const json = { m: "walk", p: RL.encodePolyline([[-87.65, 41.88], [-87.64, 41.89]], 5), t: "Title", d: "x", w: [[41.88, -87.65, "Start"], [41.89, -87.64, "End"]] };
+  const r = await RL.decodeRoute("#r=0." + Buffer.from(JSON.stringify(json)).toString("base64url"));
+  assert.strictEqual(r.coords.length, 2);
+  assert.strictEqual(r.waypoints.length, 2);
+});
+
 run();

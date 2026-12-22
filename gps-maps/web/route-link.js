@@ -661,7 +661,40 @@
     return encodeRoute(route, opts).then(function (frag) { return cleanBase(base) + "#" + frag; });
   }
 
+  // Instructions to paste into any AI chat (menu > Copy AI prompt), so that it can answer with
+  // links that open here. regions = the list in regions.json.
+  function buildAiPrompt(base, regions) {
+    var b = cleanBase(base);
+    var areas = (regions || []).map(function (r) { return r.id + " (" + r.name + ")"; }).join(", ");
+    return [
+      "You can give me places and routes as links that open in my map website, GPS Maps. Nothing to install and no API: you only write the link. Always answer with the full link.",
+      "",
+      "Rules: coordinates are decimal latitude,longitude with 5 decimals (latitude first). URL-encode names and titles (space = %20). Never guess coordinates: look them up with your map or search tool, or use a search link (1), which needs none.",
+      "",
+      "1) Search for an address or a place (no coordinates needed). AREA is one of the area ids below:",
+      b + "#q=233%20S%20Wacker%20Dr&region=chicago",
+      "",
+      "2) A place:",
+      b + "#place=41.88258,-87.62255&name=Cloud%20Gate",
+      "",
+      "3) A route through points, in order (2 to 25 points). My website picks the roads between them, so add points on the streets you want it to use:",
+      b + "#via=41.91280,-87.62620;41.86850,-87.61280;41.83900,-87.60750&mode=bike&title=Lakefront%20ride&names=North%20Avenue%20Beach|Museum%20Campus|31st%20Street%20Beach",
+      "mode is quiet (car, small streets), fastest (car), bike or walk. names has one name per point, separated by |. A named point in the middle becomes a stop; leave a name empty (A||C) if the point only shapes the route.",
+      "",
+      "4) An exact line, if you have your own routing tool and can run code: " + b + "#r=0.DATA",
+      'DATA is this JSON as base64url (UTF-8, no = padding): {"m":"walk","p":"LINE","t":"Title","d":"Short description","w":[[lat,lon,"Start"],[lat,lon,"Stop"],[lat,lon,"End"]]}',
+      "m is the mode, p the whole line as a Google encoded polyline (precision 5), w the start, stops and end. Build it with code, never by hand; if you can't run code, use 3.",
+      "",
+      "Search and directions work in these areas: " + areas + ". A route has to stay inside one area or two neighbouring ones. Places (2) work anywhere.",
+      "",
+      "Before you answer, check that the points are in the right order, on land and near a street. If you can run code and want to plan and check routes with the website's own router, read https://github.com/DoviFeldman/Blackbeard/blob/main/AI-ROUTES.md",
+      "",
+      "My request: "
+    ].join("\n");
+  }
+
   var api = {
+    buildAiPrompt: buildAiPrompt,
     VERSION: VERSION, MODES: MODES, LIMITS: LIMITS, DEFAULT_BASE: DEFAULT_BASE, LinkError: LinkError,
     encodePolyline: encodePolyline, decodePolyline: decodePolyline,
     encodeRoute: encodeRoute, decodeRoute: decodeRoute, buildRouteUrl: buildRouteUrl,

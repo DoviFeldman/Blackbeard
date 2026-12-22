@@ -2464,6 +2464,11 @@
       if (!myLoc) { toast("Waiting for your location…"); return; }
       sharePlace("location", myLoc.lat, myLoc.lon, "Shared location");
     };
+    // instructions to paste into any AI, so that it can answer with links that open here
+    $("miAiPrompt").onclick = () => {
+      closeDrawer();
+      copyText(RouteLink.buildAiPrompt(shareBase(), Regions.list), "AI prompt copied. Paste it into any AI and add your request at the end.");
+    };
     $("miInstall").onclick = installApp;
     $("miApk").addEventListener("click", () => {
       closeDrawer();
@@ -2484,7 +2489,7 @@
     $("regionClose").onclick = () => $("regionDlg").classList.add("hidden");
     $("miAbout").onclick = () => {
       closeDrawer();
-      toast("Map data © OpenStreetMap contributors. Tiles: OpenFreeMap / Protomaps. Routing and search: on your device only (OpenStreetMap data). No Google services. See menu › Privacy.", 8000);
+      toast("Map data © OpenStreetMap contributors. House-number ranges: US Census Bureau (TIGER/Line). Tiles: OpenFreeMap / Protomaps. Routing and search: on your device only. No Google services. See menu › Privacy.", 8000);
     };
     $("setCancel").onclick = () => $("settingsDlg").classList.add("hidden");
     $("setSave").onclick = saveSettings;

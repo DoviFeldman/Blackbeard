@@ -110,7 +110,7 @@ jobs:
           node-version: "22"
 
       - name: Install pyosmium
-        run: pip install "osmium>=4,<5"
+        run: pip install "osmium>=4,<5" "pyshp>=2.3,<4"
 
       - uses: actions/download-artifact@v4
         with:
@@ -132,9 +132,18 @@ jobs:
             node gps-maps/graph/test/test_router.js "out/$R-graph.gmg" $c
           fi
 
+      # House-number ranges per street block (US Census TIGER/Line, new once a year)
+      - uses: actions/cache@v4
+        with:
+          path: tiger
+          key: gps-maps-tiger-${{ matrix.region }}-${{ hashFiles('gps-maps/graph/tiger.py') }}
+
+      - name: Download house-number ranges (US Census)
+        run: python3 gps-maps/graph/tiger.py fetch "$R" tiger
+
       - name: Build local search index (addresses, streets, places)
         run: |
-          python3 gps-maps/graph/build_search.py "osm/$R.osm.pbf" "out/$R-search.gms" --region "$R"
+          python3 gps-maps/graph/build_search.py "osm/$R.osm.pbf" "out/$R-search.gms" --region "$R" --tiger tiger
           printf '{"source": "%s"}\n' "$(cat "osm/$R.osm.pbf.source")" > "out/$R-info.json"
           ls -la out
           g=$(stat -c %s "out/$R-graph.gmg"); s=$(stat -c %s "out/$R-search.gms")

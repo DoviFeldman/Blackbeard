@@ -209,6 +209,9 @@ $CLI check "$(cat link.txt)" && $CLI gpx "$(cat link.txt)" --out lakefront.gpx
 
 ## 5. Example prompts
 
+For an AI chat that can't run code, the app's menu has **Copy AI prompt**: a short version of section 1
+to paste before the request (`buildAiPrompt` in `web/route-link.js`).
+
 * "Make me a quiet, scenic bike ride along the Chicago lakefront from North Avenue Beach to
   31st Street Beach, give me a link."
 * "A walking route from NYC City Hall over the Brooklyn Bridge to DUMBO, as a GPS Maps link."

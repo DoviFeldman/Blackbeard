@@ -2,7 +2,7 @@
 """Build the local search index used by web/search-worker.js (search in the browser,
 nothing sent to a geocoder for addresses or known places).
 
-    python3 build_search.py INPUT.osm.pbf OUTPUT.gms [--region ID] [--bbox W,S,E,N]
+    python3 build_search.py INPUT.osm.pbf OUTPUT.gms [--region ID] [--bbox W,S,E,N] [--tiger DIR]
 
 --region takes the bbox, polygon and place words (city/state names that are ignored at the
 end of a query, "..., Brooklyn NY 11201") of that entry in web/regions.json.
@@ -12,7 +12,7 @@ silently gunzip a .gz asset):
 
     {"v": 1, "region": id, "bbox": [W, S, E, N], "drop": [place word, ...],
      "cats": [label, ...], "pc": [postcode, ...],
-     "streets": [[name, samples, numbers, dlat, dlon, postcodes], ...],
+     "streets": [[name, samples, numbers, dlat, dlon, postcodes(, ranges)], ...],
      "pois": [[name, cat, lon, lat, brand, addr], ...],
      "x": [street a, street b, lon, lat, ...]}   (intersections of two named streets)
 
@@ -20,6 +20,8 @@ Coordinates are integers in 1e-5 degrees (~1 m). Per street: `samples` = flatten
 delta-encoded [lon, lat] points about every 300 m along the street (for "nearest part of
 this street"), `numbers` = comma-joined house numbers sorted numerically with `dlat` /
 `dlon` their delta-encoded positions and `postcodes` indices into "pc".
+`ranges` (--tiger, US only) = house-number ranges per block from the US Census, see tiger.py
+encode(); a street known only to the Census has ranges but no samples.
 POIs: shops, amenities, parks, stations, landmarks, named buildings and neighbourhoods
 with a category label index, the brand (1 when it equals the name), and a short
 address ("233 S Wacker Dr") when tagged.
@@ -32,6 +34,7 @@ import sys
 
 import osmium
 
+import tiger
 from region_tool import area_args, area_from_args
 
 STREET_HW = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
@@ -268,6 +271,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input")
     ap.add_argument("output")
+    ap.add_argument("--tiger", help="folder with Census ADDRFEAT zips (tiger.py fetch)")
     area_args(ap)
     a = ap.parse_args()
     reg, bbox, area = area_from_args(a)
@@ -277,6 +281,22 @@ def main():
         pts = h.street(al)["pts"]
         for x, y in nodes:
             pts.setdefault((round(x / 0.0036), round(y / 0.0027)), (x, y))
+    ranges, nrange = {}, 0
+    if a.tiger:
+        # the OpenStreetMap street with the same name (the longest one if there are two spellings)
+        bykey = {}
+        for name in sorted(h.streets, key=lambda x: -len(h.streets[x]["pts"])):
+            bykey.setdefault(tiger.key(name), name)
+        added = 0
+        for tname, segs in sorted(tiger.read(a.tiger, area).items()):
+            k = tiger.key(tname)
+            if k not in bykey:
+                bykey[k] = tiger.full_name(tname)
+                h.street(bykey[k])
+                added += 1
+            ranges.setdefault(bykey[k], []).extend(segs)
+            nrange += len(segs)
+        print("census: %d blocks with house numbers on %d streets (%d streets not in OpenStreetMap)" % (nrange, len(ranges), added))
     streets = []
     naddr = 0
     for name in sorted(h.streets):
@@ -298,6 +318,8 @@ def main():
                         delta([round(s["addr"][x][0] * 1e5) for x in hns]),
                         delta([round(s["addr"][x][1] * 1e5) for x in hns]),
                         [s["addr"][x][2] for x in hns]])
+        if name in ranges:
+            streets[-1].append(tiger.encode(ranges[name], h.pcs))
     sidx = {name: i for i, name in enumerate(sorted(h.streets))}
     cross = []
     for (na, nb, _, _), (lon, lat) in sorted(h.cross.items()):

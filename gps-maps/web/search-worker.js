@@ -97,6 +97,35 @@
   function wordPrefix(s, q) { return s === q || s.lastIndexOf(q + " ", 0) === 0; }
   function undelta(a) { var out = new Array(a.length), v = 0; for (var i = 0; i < a.length; i++) { v += a[i]; out[i] = v; } return out; }
 
+  // house-number ranges per block (US Census, graph/tiger.py): 9 numbers per block, here made
+  // absolute: left from, left to, right from, right to, lon1, lat1, lon2, lat2, postcode index
+  function unrange(a) {
+    var lf = 0, rf = 0, x = 0, y = 0;
+    for (var i = 0; i < a.length; i += 9) {
+      lf = a[i] += lf; a[i + 1] += lf;
+      rf = a[i + 2] += rf; a[i + 3] += rf;
+      a[i + 4] += x; a[i + 5] += y;
+      x = a[i + 6] += a[i + 4]; y = a[i + 7] += a[i + 5];
+    }
+    return a;
+  }
+  // where house number n would be on its block: [[lon, lat, postcode index], ...], one per
+  // place that has such a block (the same street name often exists in several towns)
+  function inRanges(a, n) {
+    var out = [];
+    for (var i = 0; i < a.length; i += 9) for (var side = 0; side < 4; side += 2) {
+      var f = a[i + side], t = a[i + side + 1];
+      if (!f || n < Math.min(f, t) || n > Math.max(f, t) || (f % 2 === t % 2 && n % 2 !== f % 2)) continue;
+      var u = f === t ? 0.5 : 0.05 + 0.9 * (n - f) / (t - f);
+      var dx = a[i + 6] - a[i + 4], dy = a[i + 7] - a[i + 5], c = Math.cos(a[i + 5] / 1e5 * D2R);
+      var len = Math.sqrt(dx * c * dx * c + dy * dy) || 1, s = side ? -10 : 10; // ~10 m to its side of the street
+      var lon = (a[i + 4] + dx * u - dy / len * s / c) / 1e5, lat = (a[i + 5] + dy * u + dx * c / len * s) / 1e5, dup = false;
+      for (var k = 0; k < out.length && !dup; k++) dup = dist(out[k][0], out[k][1], lon, lat) < 400;
+      if (!dup) out.push([lon, lat, a[i + 8]]);
+    }
+    return out;
+  }
+
   function decompress(buf) {
     var u8 = new Uint8Array(buf);
     if (u8[0] === 0x1f && u8[1] === 0x8b) {
@@ -110,14 +139,21 @@
     var t0 = Date.now();
     var d = JSON.parse(decompress(buffer));
     if (d.v !== 1) throw new Error("unknown search index version");
-    var streets = [], pois = [], naddr = 0, pcSum = {};
+    var streets = [], pois = [], naddr = 0, nrng = 0, pcSum = {}, pcRng = {};
     for (var i = 0; i < d.streets.length; i++) {
       var s = d.streets[i], sm = s[1], lons = [], lats = [], vlon = 0, vlat = 0;
       for (var k = 0; k < sm.length; k += 2) { vlon += sm[k]; vlat += sm[k + 1]; lons.push(vlon / 1e5); lats.push(vlat / 1e5); }
       var hns = s[2] ? s[2].split(",") : [];
       var st = { name: s[0], toks: tokens(s[0]), lons: lons, lats: lats, hns: hns, hnl: null,
-        alat: undelta(s[3]), alon: undelta(s[4]), apc: s[5] };
+        alat: undelta(s[3]), alon: undelta(s[4]), apc: s[5], rng: s[6] ? unrange(s[6]) : null };
       naddr += hns.length;
+      if (st.rng) for (k = 0; k < st.rng.length; k += 9) {
+        nrng++;
+        var rp = d.pc[st.rng[k + 8]];
+        if (!rp) continue;
+        var ra = pcRng[rp] || (pcRng[rp] = [0, 0, 0]);
+        ra[0] += st.rng[k + 4]; ra[1] += st.rng[k + 5]; ra[2]++;
+      }
       for (k = 0; k < hns.length; k++) {
         var pc = d.pc[st.apc[k]];
         if (!pc) continue;
@@ -135,6 +171,7 @@
         toks: tokens(p[0] + " " + (p[4] || "")), extra: tokens(cat + " " + (p[5] || "")) });
     }
     var pcs = {};
+    Object.keys(pcRng).forEach(function (pc) { if (!pcSum[pc]) pcSum[pc] = pcRng[pc]; });
     Object.keys(pcSum).forEach(function (pc) { var a = pcSum[pc]; pcs[pc] = [a[0] / a[2] / 1e5, a[1] / a[2] / 1e5, a[2]]; });
     IDX = { streets: streets, pois: pois, pcs: pcs, pc: d.pc, bbox: d.bbox, x: d.x || [], region: d.region || "" };
     DROP = {};
@@ -142,7 +179,7 @@
     DROP2 = {};
     // two-word place names ("miami beach") are dropped as a pair, never one word alone
     (d.drop || ["chicago", "il", "illinois"]).forEach(function (w) { if (/ /.test(w)) DROP2[tokens(w).join(" ")] = 1; else DROP[w] = 1; });
-    return { region: IDX.region, streets: streets.length, addresses: naddr, places: pois.length, intersections: IDX.x.length / 4,
+    return { region: IDX.region, streets: streets.length, addresses: naddr, ranges: nrng, places: pois.length, intersections: IDX.x.length / 4,
       postcodes: Object.keys(pcs).length, ms: Date.now() - t0 };
   }
 
@@ -249,11 +286,13 @@
     var hn = /^\d+(-\d+)?[a-z]?$/.test(qt[0]) && qt.length > 1 ? qt[0] : null;
     if (hn) addressLike = true;
     var stq = hn ? qt.slice(1).filter(function (t) { return !/^\d{5}$/.test(t); }) : null;
+    // a ZIP code typed after the street picks the right one of several towns
+    var qz = hn && /^\d{5}$/.test(qt[qt.length - 1]) && qt.length > 2 ? qt[qt.length - 1] : "";
     for (var pass = 0; pass < 2 && hn && !res.length; pass++) {
       var fuzzy = pass === 1;
       for (var i = 0; i < IDX.streets.length; i++) {
         var st = IDX.streets[i], am;
-        if (!st.hns.length || !(am = allMatch(stq, st.toks, fuzzy))) continue;
+        if (!(st.hns.length || st.rng) || !(am = allMatch(stq, st.toks, fuzzy))) continue;
         var exact = -1, near = -1, nd = Infinity, n0 = parseInt(hn, 10);
         for (var k = 0; k < st.hns.length; k++) {
           var h = st.hns[k].toLowerCase();
@@ -261,13 +300,21 @@
           var n = parseInt(h, 10);
           if (!isNaN(n) && n % 2 === n0 % 2 && Math.abs(n - n0) < nd) { nd = Math.abs(n - n0); near = k; }
         }
-        var idx = exact >= 0 ? exact : (nd <= 60 ? near : -1);
-        if (idx < 0) continue;
         // words of the street name the query didn't mention ("Lower", "Service") rank it lower
         var extra = extraWords(stq, st.toks, fuzzy);
+        // no such number in OpenStreetMap at this spot: its place on the block from the Census ranges
+        var est = st.rng && /^\d+[a-z]?$/.test(hn) ? inRanges(st.rng, n0) : [];
+        for (k = 0; k < est.length; k++) {
+          var e = est[k], ez = IDX.pc[e[2]];
+          if (exact >= 0 && dist(e[0], e[1], st.alon[exact] / 1e5, st.alat[exact] / 1e5) < 600) continue;
+          res.push({ name: hn + " " + short(st.name), sub: "Address (approximate)" + (ez ? ", " + ez : ""), lon: e[0], lat: e[1],
+            kind: "address", w: 1.5, tier: (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && ez && ez !== qz ? 0.5 : 0) });
+        }
+        var idx = exact >= 0 ? exact : (nd <= 60 ? near : -1);
+        if (idx < 0) continue;
         var zip = IDX.pc[st.apc[idx]];
         res.push({ name: st.hns[idx] + " " + short(st.name), sub: (exact >= 0 ? "Address" : "Nearest number on this street") + (zip ? ", " + zip : ""),
-          lon: st.alon[idx] / 1e5, lat: st.alat[idx] / 1e5, kind: "address", tier: (exact >= 0 ? 0 : 2) + (extra ? 1 : 0) + (am === 2 ? 1 : 0) });
+          lon: st.alon[idx] / 1e5, lat: st.alat[idx] / 1e5, kind: "address", tier: (exact >= 0 ? 0 : 2) + (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && zip && zip !== qz ? 0.5 : 0) });
       }
     }
     // a number together with words that are a street name also counts as an address

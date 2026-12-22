@@ -93,7 +93,9 @@ Examples (each is checked against the city's road data in every CI run):
 
 **Sharing:** the share icon (right of Start and Hide steps on the route sheet, only shown once there is a route) copies the link of the route on the screen, stops included; opening it shows the same route with the same stops. Tapping the lat, lon on a place card copies a link to the place. The Share button in navigation (your destination), and menu ☰ → *Share my location*, use your phone's share menu (or copy the link). The app never shares anything on its own, and the whole link is in the `#` part of the address, which browsers never send to any server, so even GitHub Pages doesn't see it.
 
-**For AI agents:** [AI-ROUTES.md](AI-ROUTES.md) explains the formats, how to get the road data locally, and the command line tool [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (search, route, alternatives, compare, check, link, GPX) for planning, testing and outputting a link. Machine-readable spec: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json).
+**Any AI chat:** menu ☰ → *Copy AI prompt* copies short instructions to paste into ChatGPT, Claude, Gemini or any other AI. It then knows how to answer with search, place and route links that open here. Nothing is sent anywhere by the app; you paste it yourself.
+
+**For AI agents that run code:** [AI-ROUTES.md](AI-ROUTES.md) explains the formats, how to get the road data locally, and the command line tool [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (search, route, alternatives, compare, check, link, GPX) for planning, testing and outputting a link. Machine-readable spec: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json).
 
 ---
 
@@ -189,6 +191,7 @@ You need a free GitHub account. You don't need to install anything.
      "center": [-71.0589, 42.3601],
      "zoom": 12,
      "country": "US",
+     "counties": ["25025", "25017"],
      "placeWords": ["boston", "ma", "massachusetts", "cambridge", "somerville"],
      "extracts": [
        "https://download.bbbike.org/osm/bbbike/Boston/Boston.osm.pbf",
@@ -206,6 +209,7 @@ You need a free GitHub account. You don't need to install anything.
    | `polygon` | Optional. A list of `[longitude, latitude]` corners when a box would take in too much (New York uses one to leave out New Jersey and Queens). |
    | `center`, `zoom` | Where the map goes when someone picks the city in the menu (`[longitude, latitude]`; zoom 12 shows a whole city). |
    | `country` | Country code, for information. |
+   | `counties` | Optional, US only: the 5-digit [FIPS codes](https://en.wikipedia.org/wiki/List_of_United_States_FIPS_codes_by_county) of the counties the box touches. Adds the Census house-number ranges for them. |
    | `placeWords` | City, state and town names people add at the end of an address ("…, Boston MA 02108"). Search ignores them there. |
    | `extracts` | One or more download links; the first that works and covers the box is used. Cities with the same first link share one download in the build. |
 | `group` | Optional. The metro name for split areas ("Los Angeles area"). |
@@ -226,7 +230,7 @@ You need a free GitHub account. You don't need to install anything.
 - **Search and directions only inside the listed cities.** The map works everywhere.
 - **Directions inside one area, or across two neighbouring areas.** A trip into the next area downloads that area's directions file (a few MB) when you ask for the route. A trip through three areas (for example Long Beach to Burbank via LA Central, when start and end are in two areas that don't touch) gets a message; split it at a point in the middle area, or use the optional server.
 - **Long trips between cities** need the optional server (`gps-maps/router/`).
-- **Address data comes from OpenStreetMap.** It is very complete in Chicago, New York, Miami, Phoenix, Orange County, Portland, Seattle and San Francisco, but thinner elsewhere: parts of Los Angeles (the Valley, Hollywood), Tucson, Broward County and the NJ Shore have many houses without a number in the data yet; search then shows the street and says the number is missing.
+- **Addresses come from OpenStreetMap, and from the US Census where OpenStreetMap has no number.** The Census publishes the first and last house number of every block; the app places the number between them and marks it "Address (approximate)": the right block and side of the street, but it can be some houses off. OpenStreetMap is very complete in Chicago, New York, Miami, Phoenix, Orange County, Portland, Seattle and San Francisco, but thinner elsewhere: parts of Los Angeles (the Valley, Hollywood), Tucson, Broward County and the NJ Shore have many houses without a number there, so more of their results are approximate. A number in neither source shows the street and says the number is missing.
 - **No tracking with the screen off.** No website can do this on Android or iPhone. It resumes the moment the screen comes back on, and the screen stays on while navigating.
 - **No live traffic** and no turn-restriction signs.
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's assisted location. After that it's fast.
@@ -236,7 +240,7 @@ You need a free GitHub account. You don't need to install anything.
 | Path | What it is |
 |---|---|
 | `gps-maps/web/` | The website (PWA): map, on-device search (`search-worker.js`), on-device router (`router-worker.js`), city list (`regions.json`), service worker, manifest. |
-| `gps-maps/graph/` | `build_graph.py` (road file) and `build_search.py` (search file), `region_tool.py` (downloads and cuts each city's OpenStreetMap data). They run in GitHub Actions. |
+| `gps-maps/graph/` | `build_graph.py` (road file) and `build_search.py` (search file), `tiger.py` (US Census house-number ranges), `region_tool.py` (downloads and cuts each city's OpenStreetMap data). They run in GitHub Actions. |
 | `gps-maps/tests/` | Browser tests (`e2e.js`, per city, with the network-request privacy checks), the search comparison with Photon run in CI (`search-benchmark.js`) and each city's test data (`regions/`). |
 | `gps-maps/android/` | Optional Android app ([download](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)): the same website with all cities built in (works offline), GPS chip only (no Google Play Services), and a home-screen GPS widget. |
 | `gps-maps/router/` | Optional self-hosted server: GraphHopper with a quiet-roads profile, plus nginx for the site and offline maps. |

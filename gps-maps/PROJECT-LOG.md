@@ -232,15 +232,23 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - Joining adds the second area's file to memory (5–10 MB of download, roughly twice the memory while routing); it stays until the page is reloaded or the area changes.
 - Neighbour search is offered, not automatic, so that no file is downloaded unless you ask.
 
-## 9. Known limits
+## 9. v0.7: street numbers everywhere, Copy AI prompt
+
+- **What was wrong:** search only knew house numbers that volunteers had put into OpenStreetMap: about 1,400 at the NJ Shore, so "150 Norwood Ave" found number 128 or just the street.
+- **Fix:** the build also reads the **US Census** address ranges (TIGER/Line ADDRFEAT, free and public domain): the first and last house number on each side of every block. `graph/tiger.py` downloads them per county and matches street names ("N Clark St" = "North Clark Street"); `search-worker.js` places the typed number on its block and side and marks it "Address (approximate)". A number that OpenStreetMap has still wins. It all stays in the search file on the phone; nothing is looked up online.
+- **Same street name in several towns:** every town's match is listed, nearest first, with its ZIP code; typing the ZIP picks that town.
+- **Copy AI prompt** in the menu: instructions to paste into any AI so it can answer with search, place and route links for this site. The area list in it comes from `regions.json`.
+- **Tests:** `tests/unit/tiger_test.py` (made-up Census and OSM files through the real build to search results), the prompt's example links are parsed in the unit tests, and the menu item is tested in the browser.
+
+## 10. Known limits
 
 - **14 cities and areas** for search and directions (the map itself works everywhere). Directions inside one city or area, or across two neighbouring areas (the second area's file is downloaded when the trip needs it); longer trips need a routing server (optional, in `router/`).
-- **NJ Shore house numbers:** OpenStreetMap has few of them there, so many addresses find only the street.
+- **Approximate addresses:** where OpenStreetMap has no house number, the position is estimated from the Census block range (right block and side, possibly some houses off).
 - **No tracking with the screen off:** no website can do it, on Android or iPhone. It picks up again the moment the screen comes on.
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 10. Later options
+## 11. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

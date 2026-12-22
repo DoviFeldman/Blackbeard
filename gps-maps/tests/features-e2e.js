@@ -265,6 +265,15 @@ function readGraph(id) {
       pl && pl.kind === "place" && Math.abs(pl.lat - placeLL[0]) < 2e-6 && Math.abs(pl.lon - placeLL[1]) < 2e-6 && pl.name === placeName &&
       placeUrl.indexOf(new URL(BASE).origin) === 0 && /Link to this place copied/.test(tt), placeUrl + " | " + tt);
     await shot("F01-place-card-copy.png");
+    // menu > Copy AI prompt
+    await page.click("#menuBtn");
+    await page.waitForTimeout(400);
+    await shot("F09-menu-ai-prompt.png");
+    await page.click("#miAiPrompt");
+    await page.waitForTimeout(300);
+    const aiPrompt = await lastClip();
+    check("menu: Copy AI prompt copies the instructions with this site's links and the areas", /#via=/.test(aiPrompt) && /#place=/.test(aiPrompt) && /#q=/.test(aiPrompt) &&
+      aiPrompt.indexOf(new URL(BASE).origin) > 0 && /nj-shore/.test(aiPrompt) && /My request: $/.test(aiPrompt) && /AI prompt copied/.test(await toastText()), aiPrompt.length + " characters");
     // the copied link opens the site with that place selected
     const p2 = await context.newPage();
     watch(p2);

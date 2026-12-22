@@ -47,6 +47,10 @@ jobs:
         run: node gps-maps/tests/unit/route-link.test.js
       - name: router-worker.js merge (two areas joined), areas, stops
         run: node gps-maps/tests/unit/router-merge.test.js
+      - name: House-number ranges (Census file to search result)
+        run: |
+          pip install -q "osmium>=4,<5" "pyshp>=2.3,<4"
+          python3 gps-maps/tests/unit/tiger_test.py
       - name: Syntax of the web app and tools
         run: for f in gps-maps/web/*.js gps-maps/tools/*.js gps-maps/tests/*.js; do node --check "$f" || exit 1; done
       - name: Link schema is valid JSON
