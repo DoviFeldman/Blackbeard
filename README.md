@@ -17,20 +17,20 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 | City / area | What is covered | Search file | Directions file | Downloaded in total |
 |---|---|---|---|---|
-| **Chicago** | Chicago with Evanston, Oak Park and Cicero | 3.9 MB | 6.7 MB | 10.7 MB |
-| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.1 MB | 0.7 MB | 0.8 MB |
-| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.4 MB | 2.0 MB | 4.5 MB |
-| **Miami area:** Miami (Miami-Dade) | Miami Beach, South Beach, Downtown, Brickell, Wynwood, Little Havana, Coral Gables, Coconut Grove, Key Biscayne, Hialeah, Doral, North Miami, Aventura, Kendall | 2.7 MB | 5.0 MB | 7.7 MB |
-| **Miami area:** Fort Lauderdale + Boca Raton | Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar, Boca Raton, Delray Beach, Boynton Beach | 1.3 MB | 5.3 MB | 6.6 MB |
-| **Tucson** | Tucson with South Tucson, Marana, Oro Valley, Catalina Foothills, Tanque Verde, Davis-Monthan and the airport | 1.0 MB | 3.4 MB | 4.5 MB |
-| **Phoenix area:** Phoenix (Phoenix, Glendale, Peoria) | Downtown, Sky Harbor, Arcadia, North Phoenix, Ahwatukee, Glendale, Peoria, west Tempe | 3.9 MB | 5.6 MB | 9.5 MB |
-| **Phoenix area:** East Valley (Scottsdale–Mesa) | Scottsdale, Tempe, Mesa, Chandler, Gilbert, Sky Harbor Airport | 3.6 MB | 5.2 MB | 8.9 MB |
-| **Los Angeles area:** LA Central & South Bay | Downtown LA, Hollywood, West Hollywood, Beverly Hills, Koreatown, Silver Lake, Santa Monica, Venice, Westwood, Culver City, Inglewood, LAX, South LA, Torrance, the Beach Cities, Palos Verdes, San Pedro, Carson, Compton, Long Beach | 2.5 MB | 7.4 MB | 9.9 MB |
-| **Los Angeles area:** LA Valley & Pasadena | San Fernando Valley (Van Nuys, North Hollywood, Studio City, Encino, Sherman Oaks, Northridge), Burbank, Glendale, Universal City, Pasadena, Alhambra, East LA, San Gabriel Valley, Whittier | 2.0 MB | 7.6 MB | 9.6 MB |
-| **Los Angeles area:** Orange County (Anaheim–Irvine) | Anaheim (Disneyland), Santa Ana, Orange, Irvine, Huntington Beach, Costa Mesa, Newport Beach, Fullerton, Garden Grove, east Long Beach | 3.8 MB | 6.0 MB | 9.8 MB |
-| **San Francisco + Oakland** | San Francisco, north Daly City, Treasure Island, Oakland, Berkeley, Emeryville, Alameda, Piedmont | 2.1 MB | 2.8 MB | 4.9 MB |
-| **Portland** | Portland with Beaverton, east Hillsboro, Tigard, Lake Oswego, Milwaukie, Happy Valley, Gresham | 3.0 MB | 4.4 MB | 7.3 MB |
-| **Seattle + Bellevue** | Seattle, Shoreline, Lake Forest Park, north Burien, Tukwila, west Renton, Mercer Island, Bellevue, Kirkland, west Redmond | 2.8 MB | 4.9 MB | 7.7 MB |
+| **Chicago** | Chicago with Evanston, Oak Park and Cicero | 5.2 MB | 6.7 MB | 11.9 MB |
+| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.3 MB | 0.7 MB | 1.0 MB |
+| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.7 MB | 2.0 MB | 4.7 MB |
+| **Miami area:** Miami (Miami-Dade) | Miami Beach, South Beach, Downtown, Brickell, Wynwood, Little Havana, Coral Gables, Coconut Grove, Key Biscayne, Hialeah, Doral, North Miami, Aventura, Kendall | 3.5 MB | 5.0 MB | 8.5 MB |
+| **Miami area:** Fort Lauderdale + Boca Raton | Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar, Boca Raton, Delray Beach, Boynton Beach | 2.4 MB | 5.3 MB | 7.6 MB |
+| **Tucson** | Tucson with South Tucson, Marana, Oro Valley, Catalina Foothills, Tanque Verde, Davis-Monthan and the airport | 1.6 MB | 3.4 MB | 5.1 MB |
+| **Phoenix area:** Phoenix (Phoenix, Glendale, Peoria) | Downtown, Sky Harbor, Arcadia, North Phoenix, Ahwatukee, Glendale, Peoria, west Tempe | 5.1 MB | 5.6 MB | 10.7 MB |
+| **Phoenix area:** East Valley (Scottsdale–Mesa) | Scottsdale, Tempe, Mesa, Chandler, Gilbert, Sky Harbor Airport | 4.8 MB | 5.2 MB | 10.0 MB |
+| **Los Angeles area:** LA Central & South Bay | Downtown LA, Hollywood, West Hollywood, Beverly Hills, Koreatown, Silver Lake, Santa Monica, Venice, Westwood, Culver City, Inglewood, LAX, South LA, Torrance, the Beach Cities, Palos Verdes, San Pedro, Carson, Compton, Long Beach | 3.9 MB | 7.4 MB | 11.3 MB |
+| **Los Angeles area:** LA Valley & Pasadena | San Fernando Valley (Van Nuys, North Hollywood, Studio City, Encino, Sherman Oaks, Northridge), Burbank, Glendale, Universal City, Pasadena, Alhambra, East LA, San Gabriel Valley, Whittier | 3.5 MB | 7.6 MB | 11.1 MB |
+| **Los Angeles area:** Orange County (Anaheim–Irvine) | Anaheim (Disneyland), Santa Ana, Orange, Irvine, Huntington Beach, Costa Mesa, Newport Beach, Fullerton, Garden Grove, east Long Beach | 5.0 MB | 6.0 MB | 11.0 MB |
+| **San Francisco + Oakland** | San Francisco, north Daly City, Treasure Island, Oakland, Berkeley, Emeryville, Alameda, Piedmont | 2.5 MB | 2.8 MB | 5.3 MB |
+| **Portland** | Portland with Beaverton, east Hillsboro, Tigard, Lake Oswego, Milwaukie, Happy Valley, Gresham | 3.8 MB | 4.4 MB | 8.2 MB |
+| **Seattle + Bellevue** | Seattle, Shoreline, Lake Forest Park, north Burien, Tukwila, west Renton, Mercer Island, Bellevue, Kirkland, west Redmond | 3.4 MB | 4.9 MB | 8.4 MB |
 
 (Sizes as built by GitHub Actions in December 2026; they change a little every week with the map data.)
 
@@ -63,7 +63,7 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 For people on Android who would rather install an app than give the browser access to their location: **[download the APK](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)** (menu ☰ → *Download Android app (APK)* shows it only on Android phones).
 
-- It is the same website inside a small app, with **every city built in** (works offline in the covered cities, about 105 MB), location straight from the phone's **GPS chip** (no Google Play Services), and a home-screen GPS widget.
+- It is the same website inside a small app, with **every city built in** (works offline in the covered cities, about 120 MB), location straight from the phone's **GPS chip** (no Google Play Services), and a home-screen GPS widget.
 - Install: open the downloaded file and allow "Install unknown apps" for your browser once. **Updates:** download it again and open it; it installs over the old one and keeps your settings.
 - The link always gives the newest build: every change to the app on `main` rebuilds it, tests it on an Android emulator (including installing it over the previous version) and replaces the file in the release.
 - It is signed with a fixed key that is public on purpose ([`gps-maps/android/ci/gps-maps-ci.keystore`](gps-maps/android/ci/gps-maps-ci.keystore), like Android's own debug key), so every build can update the previous one. It proves nothing about who built it; the repository owner can switch to a private key with repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`). An app installed before December 2026 was signed with a different key: uninstall it once, then install the new one.
@@ -214,7 +214,7 @@ You need a free GitHub account. You don't need to install anything.
    | `extracts` | One or more download links; the first that works and covers the box is used. Cities with the same first link share one download in the build. |
 | `group` | Optional. The metro name for split areas ("Los Angeles area"). |
 
-5. **How big may the area be?** Aim for about 10 MB per city (search + directions; Chicago with suburbs is 10.7 MB): a city or a metro area is fine, a whole state is too big for phones. The build warns above 15 MB per city and stops above 30 MB. For a big metro, add several overlapping areas (a few km of overlap) with the same `"group"` name, like the Los Angeles area in `regions.json`: the app picks the area you are in, lists the neighbours first in the City menu, and names the group once in messages.
+5. **How big may the area be?** Aim for about 10 MB per city (search + directions; Chicago with suburbs is 11.9 MB): a city or a metro area is fine, a whole state is too big for phones. The build warns above 15 MB per city and stops above 30 MB. For a big metro, add several overlapping areas (a few km of overlap) with the same `"group"` name, like the Los Angeles area in `regions.json`: the app picks the area you are in, lists the neighbours first in the City menu, and names the group once in messages.
 6. **Optional: test searches.** Add `gps-maps/tests/regions/boston.json` (copy [`nyc.json`](gps-maps/tests/regions/nyc.json) and change the places). It holds a few routes and searches that must work, the browser test's positions, and ~20 benchmark searches compared with Photon. Without it the build still works and does a basic route check.
 7. **Turn on the website:** in your fork, **Settings → Pages → Source: GitHub Actions**.
 8. **Run it:** **Actions → "GPS Maps Pages" → Run workflow** (the first time, press *I understand my workflows, go ahead and enable them*). It builds every city, tests the site, publishes it at `https://<you>.github.io/No-Account-No-App-No-Tracking-Maps/` and checks the live site. It also runs by itself every Monday with fresh map data.

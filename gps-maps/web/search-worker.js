@@ -268,6 +268,8 @@
     }
     return extra;
   }
+  // the street's own direction: "N Main St", "4th Ave S"
+  function dirOf(t) { var l = t[t.length - 1]; return DIRS[t[0]] && t.length > 1 ? t[0] : DIRS[l] ? l : ""; }
   function core(qt) { for (var i = 0; i < qt.length; i++) if (!DIRS[qt[i]] && !TYPES[qt[i]]) return true; return false; }
   function search(q, o, limit) {
     if (!IDX) throw new Error("search index not loaded");
@@ -307,16 +309,23 @@
         for (k = 0; k < est.length; k++) {
           var e = est[k], ez = IDX.pc[e[2]];
           if (exact >= 0 && dist(e[0], e[1], st.alon[exact] / 1e5, st.alat[exact] / 1e5) < 600) continue;
-          res.push({ name: hn + " " + short(st.name), sub: "Address (approximate)" + (ez ? ", " + ez : ""), lon: e[0], lat: e[1],
+          res.push({ est: 1, zip: ez, dir: dirOf(st.toks), name: hn + " " + short(st.name), sub: "Address (approximate)" + (ez ? ", " + ez : ""), lon: e[0], lat: e[1],
             kind: "address", w: 1.5, tier: (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && ez && ez !== qz ? 0.5 : 0) });
         }
         var idx = exact >= 0 ? exact : (nd <= 60 ? near : -1);
         if (idx < 0) continue;
         var zip = IDX.pc[st.apc[idx]];
-        res.push({ name: st.hns[idx] + " " + short(st.name), sub: (exact >= 0 ? "Address" : "Nearest number on this street") + (zip ? ", " + zip : ""),
+        res.push({ exact: exact >= 0, zip: zip, dir: dirOf(st.toks), name: st.hns[idx] + " " + short(st.name), sub: (exact >= 0 ? "Address" : "Nearest number on this street") + (zip ? ", " + zip : ""),
           lon: st.alon[idx] / 1e5, lat: st.alat[idx] / 1e5, kind: "address", tier: (exact >= 0 ? 0 : 2) + (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && zip && zip !== qz ? 0.5 : 0) });
       }
     }
+    // the same address under another spelling of the street ("S Lake Shore Dr" in the Census, "S DuSable
+    // Lake Shore Dr" on the map), or a rough estimate in the same ZIP code: the mapped one only. "100 N Main St" and "100 S Main St" stay two.
+    var exacts = res.filter(function (r) { return r.exact; });
+    res = res.filter(function (r) {
+      return !r.est || !exacts.some(function (x) { return !(r.dir && x.dir && r.dir !== x.dir) &&
+        ((r.zip && r.zip === x.zip) || dist(r.lon, r.lat, x.lon, x.lat) < 1000); });
+    });
     // a number together with words that are a street name also counts as an address
     if (!addressLike && /\d/.test(qn)) {
       var words = qt.filter(function (t) { return !/^\d+(-\d+)?[a-z]?$/.test(t); });
