@@ -12,7 +12,7 @@ const PMTILES = "gpsmaps-pmtiles"; // whole region .pmtiles files (written by ap
 const DATA = "gpsmaps-data";       // road graphs + local search indexes of the cities you used
 
 const SHELL_FILES = [
-  "./", "index.html", "style.css", "app.js", "config.js", "boot.js", "router-worker.js", "search-worker.js", "route-link.js", "manifest.webmanifest",
+  "./", "index.html", "style.css", "themes.css", "app.js", "themes.js", "water-worker.js", "config.js", "boot.js", "router-worker.js", "search-worker.js", "route-link.js", "manifest.webmanifest",
   "regions.json",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/pmtiles.js", "vendor/basemaps.js", "vendor/fflate.min.js",
   "vendor/legacy/maplibre-gl.js", "vendor/legacy/maplibre-gl.css",

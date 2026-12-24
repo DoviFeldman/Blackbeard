@@ -155,6 +155,13 @@ jobs:
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/_site" >/dev/null 2>&1 &
           sleep 1
           BASE_URL="http://localhost:8765/" OUT="out/features-$REGION-$DEVICE" node features-e2e.js
+      - name: Themes (every theme draws the map and the route, switching, saved choice)
+        working-directory: gps-maps/tests
+        env:
+          REGION: ${{ matrix.home }}
+          DEVICE: ${{ matrix.device }}
+          PW_CHANNEL: chromium
+        run: BASE_URL="http://localhost:8765/" OUT="out/features-$REGION-$DEVICE" node themes-e2e.js
       - name: Screenshots to log
         if: always()
         env:

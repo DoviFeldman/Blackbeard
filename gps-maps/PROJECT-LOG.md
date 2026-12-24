@@ -240,7 +240,17 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - **Copy AI prompt** in the menu: instructions to paste into any AI so it can answer with search, place and route links for this site. The area list in it comes from `regions.json`.
 - **Tests:** `tests/unit/tiger_test.py` (made-up Census and OSM files through the real build to search results), the prompt's example links are parsed in the unit tests, and the menu item is tested in the browser.
 
-## 10. Known limits
+## 10. v0.8: themes
+
+- **Themes** at the bottom of the menu: 12 new looks (Admiralty, Moonwater, Woodblock, Field Guide, Sashiko, Two-Ink, Prairie Glass, Porcelain, Noir, Engraver, One-Bit, Blank). Tap one and the map and the app change at once, also with a route on the screen or while navigating. **Original** is still the default and looks as before.
+- **Same app:** the same buttons and features. Moonwater, Sashiko, Porcelain and Blank have the search bar at the bottom, near the thumb; it moves up while you type.
+- **Privacy:** no new servers. The fonts are in the site and download only when a theme uses them; the choice stays on the phone. New tabs open in it, and tabs that are already open change with it.
+- **Rings along the shore** (Admiralty, Engraver and others) are drawn on the phone from the shape of the water, in every city. They are decoration, **not real depths**.
+- **Learned:** Chromium leaves out the whole map when a solid, exactly square scrolling panel lies over it. The square themes therefore have a 1px corner.
+- **Tests:** `tests/themes-e2e.js` looks at the pixels on the screen in every theme with a route open, and checks switching, the saved choice and that only the site and the map tiles are contacted.
+- **Limit:** old Android WebViews keep the original look; the Themes item is hidden there.
+
+## 11. Known limits
 
 - **14 cities and areas** for search and directions (the map itself works everywhere). Directions inside one city or area, or across two neighbouring areas (the second area's file is downloaded when the trip needs it); longer trips need a routing server (optional, in `router/`).
 - **Approximate addresses:** where OpenStreetMap has no house number, the position is estimated from the Census block range (right block and side, possibly some houses off).
@@ -248,7 +258,7 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 11. Later options
+## 12. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

@@ -30,6 +30,10 @@ opens a route between two `lat,lon` points (mode: `quiet`, `fastest` or `bike`).
   available. Nothing city-specific is downloaded at start: the search file on the first tap in
   the search box, the road graph on the first route. The service worker caches only the files of
   cities you used.
+* **Themes**: Menu › **Themes** (the last item) changes the look of the map and the app: Original
+  plus Admiralty, Moonwater, Woodblock, Field Guide, Sashiko, Two-Ink, Prairie Glass, Porcelain,
+  Noir, Engraver, One-Bit and Blank. Buttons and features stay the same. The choice is kept on
+  the phone (`localStorage`). Old WebViews (MapLibre 1.15) only have the original look.
 * **Search** runs on the phone: `graph/build_search.py` turns the city's OSM extract into
   `data/<city>-search.gms` (gzipped addresses, streets, intersections and named places), which is
   downloaded the first time you tap the search box and cached. Results are nearest first with the
@@ -280,6 +284,9 @@ web/                 PWA (no build step). vendor/ = MapLibre GL 5 (+1.15 in lega
   regions.json       the cities: id, name, bbox, optional polygon, centre, OSM extract URLs
   router-worker.js   in-browser router (A* on data/<city>-graph.gmg, built by CI)
   search-worker.js   in-browser search (data/<city>-search.gms, built by CI)
+  themes.js, themes.css  the themes: colours, map style, icons, page styles
+  water-worker.js    draws the rings along the shore for some themes (decoration, not real depths)
+  assets/ui-fonts/   fonts of the themes (OFL), downloaded only when a theme uses them
   route-link.js      route/place/via links: encode, decode, path helpers (also used by tools/route-cli.js)
   route-link.schema.json  JSON schema of the #r= route payload
 tools/route-cli.js   command line: search, route, alternatives, compare, check, link, gpx (see ../AI-ROUTES.md)
@@ -287,6 +294,7 @@ graph/               region_tool.py (download + cut), build_graph.py, build_sear
 tests/regions/       per-city test and benchmark fixtures
 tests/e2e.js         Playwright browser test
 tests/links-e2e.js   Playwright test of route/via/place links, sharing, joining a shared route
+tests/themes-e2e.js  Playwright test of the themes
 tests/route-cli-test.js  route-cli against a real city graph, example links
 tests/unit/          unit tests (node tests/unit/route-link.test.js)
   assets/            bundled glyphs (Noto Sans, Latin/Greek/Cyrillic) + sprites for PMTiles style

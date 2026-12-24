@@ -1,0 +1,303 @@
+/* Theme fonts (latin). A font is only downloaded when a theme that uses it is on. Licences: assets/ui-fonts/LICENSES.txt */
+@font-face { font-family: "Libre Caslon Text"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/libre-caslon-text-400.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 700; font-display: swap; src: url(assets/ui-fonts/libre-caslon-text-700.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/im-fell-english-400.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/instrument-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 600; font-display: swap; src: url(assets/ui-fonts/instrument-sans-600.woff2) format("woff2"); }
+@font-face { font-family: "Marcellus"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/marcellus-400.woff2) format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; font-weight: 500; font-display: swap; src: url(assets/ui-fonts/shippori-mincho-500.woff2) format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; font-weight: 700; font-display: swap; src: url(assets/ui-fonts/shippori-mincho-700.woff2) format("woff2"); }
+@font-face { font-family: "Nunito Sans"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/nunito-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "Nunito Sans"; font-weight: 600; font-display: swap; src: url(assets/ui-fonts/nunito-sans-600.woff2) format("woff2"); }
+@font-face { font-family: "Young Serif"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/young-serif-400.woff2) format("woff2"); }
+@font-face { font-family: "Zen Maru Gothic"; font-weight: 500; font-display: swap; src: url(assets/ui-fonts/zen-maru-gothic-500.woff2) format("woff2"); }
+@font-face { font-family: "Zen Maru Gothic"; font-weight: 700; font-display: swap; src: url(assets/ui-fonts/zen-maru-gothic-700.woff2) format("woff2"); }
+@font-face { font-family: "Familjen Grotesk"; font-weight: 500; font-display: swap; src: url(assets/ui-fonts/familjen-grotesk-500.woff2) format("woff2"); }
+@font-face { font-family: "Familjen Grotesk"; font-weight: 700; font-display: swap; src: url(assets/ui-fonts/familjen-grotesk-700.woff2) format("woff2"); }
+@font-face { font-family: "Dela Gothic One"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/dela-gothic-one-400.woff2) format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-weight: 300; font-display: swap; src: url(assets/ui-fonts/josefin-sans-300.woff2) format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/josefin-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-weight: 600; font-display: swap; src: url(assets/ui-fonts/josefin-sans-600.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 300; font-display: swap; src: url(assets/ui-fonts/hanken-grotesk-300.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/hanken-grotesk-400.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 600; font-display: swap; src: url(assets/ui-fonts/hanken-grotesk-600.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Display"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/libre-caslon-display-400.woff2) format("woff2"); }
+@font-face { font-family: "Bodoni Moda"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/bodoni-moda-400.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-display: swap; src: url(assets/ui-fonts/cormorant-garamond-600.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 700; font-display: swap; src: url(assets/ui-fonts/cormorant-garamond-700.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English SC"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/im-fell-english-sc-400.woff2) format("woff2"); }
+@font-face { font-family: "Jersey Pixel"; font-weight: 400; font-display: swap; src: url(assets/ui-fonts/jersey-15-400.woff2) format("woff2"); }
+
+/* ---------- the picker (every look, the original too) ---------- */
+svg.gi { display: none; }
+.themesheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 14px rgba(0,0,0,.25);
+  padding: 12px 0 calc(12px + var(--safe-bottom)); }
+.theme-head { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 10px; }
+.theme-head h3 { margin: 0; font-size: 18px; font-weight: 500; }
+.theme-list { display: flex; overflow-x: auto; padding: 3px 13px 6px; position: relative; -webkit-overflow-scrolling: touch; }
+.theme-opt { flex: none; width: 98px; margin: 0 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: center; }
+.theme-opt svg { display: block; width: 92px; height: 84px; margin: 3px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
+.theme-opt.active svg { box-shadow: 0 0 0 3px var(--acc, var(--blue)); }
+.theme-opt span { display: block; padding: 5px 0 2px; white-space: nowrap; }
+.theme-opt.active span { font-weight: 700; }
+@media (min-width: 1000px) { .theme-list { justify-content: center; } }
+
+/* ---------- shared by all themes ----------
+ * Each theme sets: --ink --mut (text), --card --fld (surfaces), --line, --acc --onacc (main buttons),
+ * --nav --onnav (next-turn banner), --sel --onsel (chosen mode), --r --pr --ir --br --fr --sr (corners of
+ * bar, panels, fields, buttons, round buttons, bottom sheet), --sh (shadow or frame), --sw (icon stroke).
+ */
+.themed { --mx: 14px; }
+body.themed { --text: var(--ink); --muted: var(--mut); --blue: var(--acc); --shadow: var(--sh); font-family: var(--f), sans-serif; color: var(--ink); }
+.themed button, .themed input, .themed select { font-family: inherit; color: inherit; }
+.themed #map { background: var(--land); }
+.themed svg:not(.gi) { display: none; }
+.themed svg.pin, .themed #headingBtn svg, .themed .drag svg, .themed .theme-opt svg { display: block; }
+.themed svg.share-ic { display: inline-block; }
+.themed svg.gi { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: var(--sw, 2); stroke-linecap: var(--cap, round); stroke-linejoin: var(--cap, round); flex: none; }
+.themed .ch, .themed .mode .long, .themed .grip { display: none; }
+.themed button:focus-visible, .themed a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.themed .card { background: var(--card); color: var(--ink); border-radius: var(--pr, var(--r)); box-shadow: var(--sh); }
+.themed .icon-btn { color: var(--ink); }
+.themed .icon-btn:active, .themed .results li:active, .themed .results li:hover, .themed .drawer-item:active { background: var(--fld); }
+.themed input::placeholder { color: var(--mut); opacity: 1; }
+
+.themed .searchbar { left: calc(var(--mx) + var(--safe-left)); right: calc(var(--mx) + var(--safe-right)); height: 54px; padding: 0 5px; border-radius: var(--r); }
+.themed .searchbar input { font-size: 17px; padding-left: 4px; }
+.themed .results { left: calc(var(--mx) + var(--safe-left)); right: calc(var(--mx) + var(--safe-right)); top: calc(78px + var(--safe-top)); border-radius: min(var(--r), 18px); }
+.themed .results .r-name { font-size: 16px; }
+.themed .results .r-more .r-name, .themed .results .r-region .r-name, .themed .results .r-online { color: var(--acc2, var(--acc)); }
+.themed .results .r-online { border-color: var(--line); }
+
+.themed .dirpanel { left: calc(var(--px, 10px) + var(--safe-left)); right: calc(var(--px, 10px) + var(--safe-right)); padding: 10px 4px 12px; border-radius: var(--pr, var(--r)); }
+.themed .dirfield { height: 42px; padding: 0 13px; background: var(--fld); border-radius: var(--ir, 10px); }
+.themed .dirfield input { font-size: 16px; color: var(--ink); }
+.themed .dirfield.dragging { background: var(--card); }
+.themed .dot-from, .themed .dot-to { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--ink); transform: none; background: none; }
+.themed .dot-to { background: var(--acc); border-color: var(--acc); }
+.themed .dot-stop { background: var(--card); border-color: var(--ink); color: var(--ink); }
+.themed .stop-mk { background: var(--rc); border-color: var(--route); color: var(--route); font-family: var(--f), sans-serif; }
+.themed .modes { flex-wrap: nowrap; margin: 10px 6px 0; }
+.themed .mode { flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; margin: 0 3px; padding: 0 4px; border: 0; background: none; color: var(--mut); border-radius: var(--ir, 10px); font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.themed .mode svg.gi { width: 21px; height: 21px; margin-right: 6px; }
+.themed .mode.active { background: var(--sel); color: var(--onsel); font-weight: 600; }
+.themed .dirresults { top: calc(118px + var(--safe-top)); }
+
+.themed #fabs { right: calc(var(--fx, 14px) + var(--safe-right)); }
+.themed #fabs > * + * { margin-top: var(--fg, 12px); }
+.themed .fab, .themed .fab.small { width: 52px; height: 52px; border-radius: var(--fr, 50%); background: var(--card); color: var(--ink); box-shadow: var(--sh); }
+.themed .fab.primary { width: 60px; height: 60px; background: var(--acc); color: var(--onacc); }
+.themed .fab.active { color: var(--acc2, var(--acc)); }
+.themed.navigating .nav-only { width: 52px; height: 52px; }
+.themed.sheet-open #fabs .fab { width: 46px; height: 46px; }
+.themed.sheet-open #fabs > * + * { margin-top: min(var(--fg, 12px), 13px); }
+
+/* A scrolling panel that is solid and exactly square makes Chromium leave out the map behind it
+   (the whole map goes blank), so the square themes still have a 1px corner here. */
+.themed .sheet { background: var(--card); color: var(--ink); border-radius: var(--sr, 26px 26px 0 0); box-shadow: var(--sh); padding: 20px 22px calc(16px + var(--safe-bottom)); }
+.themed .sheet h2, .themed .drawer-title, .themed .dialog-card h3, .themed .theme-head h3 { font-family: var(--fd), serif; font-weight: var(--fw, 400); font-size: 25px; line-height: 1.15; color: var(--big, var(--ink)); }
+.themed .sheet .sub { font-size: 15px; margin: 6px 0 14px; }
+.themed .route-time { font: var(--fw, 400) var(--big1, 42px)/1 var(--fd), serif; color: var(--big, var(--ink)); }
+.themed .sheet .route-time { font-size: var(--big1, 42px); color: var(--big, var(--ink)); }
+.themed .sheet .route-dist { font-size: 18px; margin-left: 10px; }
+.themed .btn { min-height: 44px; border: var(--bd, 1.5px solid var(--line)); background: var(--card); color: var(--ink); border-radius: var(--br, 25px); padding: 0 18px; font-size: 15.5px; font-weight: 600; }
+.themed .btn.primary { background: var(--acc); color: var(--onacc); border-color: var(--acc); }
+.themed .route-actions { gap: 9px; }
+.themed .route-actions .btn { height: 50px; margin: 0; padding: 0 20px; }
+.themed .route-actions .primary { flex: 1; display: flex; align-items: center; justify-content: center; }
+.themed .route-actions .primary svg.gi { width: 21px; height: 21px; margin-right: 8px; }
+.themed .route-actions #routeShare { width: 50px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.themed .steps { border-top: 0; }
+.themed .steps li { min-height: 46px; padding: 6px 0; border-bottom: 0; border-top: 1px solid var(--line); font-size: 16px; }
+.themed .steps .ic { margin-right: 11px; color: var(--acc2, var(--acc)); }
+.themed .steps .d { font-size: 15px; }
+.themed .navsteps { border-radius: min(var(--pr, var(--r)), 20px); padding: 0; }
+.themed .navsteps li { padding: 6px 14px; }
+.themed .steps li.current { background: var(--fld); font-weight: 600; }
+.themed .steps li.done { color: var(--mut); opacity: .6; }
+
+.themed .navbanner { left: calc(var(--px, 10px) + var(--safe-left)); right: calc(var(--px, 10px) + var(--safe-right)); background: var(--nav); color: var(--onnav); border-radius: var(--pr, var(--r)); box-shadow: var(--sh); padding: 17px 18px; }
+.themed .navbanner.off { filter: grayscale(.8); }
+.themed .nb-icon { width: 58px; margin-right: 15px; }
+.themed .nb-icon svg.gi { width: 58px; height: 58px; stroke-width: var(--bsw, 2); }
+.themed .nb-dist { font: var(--fw, 400) var(--big2, 42px)/1 var(--fd), serif; }
+.themed .nb-text { font-size: 19px; line-height: 1.25; margin-top: 5px; }
+.themed .navbar { background: var(--card); color: var(--ink); border-radius: var(--sr, 26px 26px 0 0); box-shadow: var(--sh); padding: 14px calc(14px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
+.themed .nv-time { font: var(--fw, 400) var(--big3, 31px)/1 var(--fd), serif; color: var(--big, var(--ink)); }
+.themed .nv-sub { font-size: 15.5px; margin-top: 5px; }
+.themed .nav-end { width: 48px; height: 48px; border-radius: var(--fr, 50%); background: var(--acc); color: var(--onacc); }
+.themed.navigating #fabs { bottom: calc(124px + var(--safe-bottom)); }
+.themed.navigating .maplibregl-ctrl-bottom-left { margin-bottom: calc(100px + var(--safe-bottom)); }
+.themed .pill { bottom: calc(124px + var(--safe-bottom)); background: var(--card); color: var(--ink); border-radius: var(--br, 25px); box-shadow: var(--sh); height: 46px; padding: 0 18px 0 13px; font-weight: 600; }
+.themed .pill svg.gi { width: 20px; height: 20px; }
+
+/* your position, the pin */
+.themed .puck-dot { background: var(--route); border-color: var(--rc); }
+.themed .puck.stale .puck-dot { background: var(--mut); }
+.themed .puck-cone { background: radial-gradient(circle at 50% 50%, var(--route) 0, transparent 62%); opacity: .65; }
+.themed.navigating .puck.has-heading:not(.stale)::before { content: ""; position: absolute; left: -18px; top: -18px; width: 58px; height: 58px; border-radius: 50%; background: var(--rc); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.themed.navigating .puck.has-heading:not(.stale) .puck-dot { display: none; }
+.themed.navigating .puck.has-heading:not(.stale) .puck-cone { background: var(--route); opacity: 1; -webkit-clip-path: polygon(50% 20%, 71% 74%, 50% 63%, 29% 74%); clip-path: polygon(50% 20%, 71% 74%, 50% 63%, 29% 74%); }
+.themed .pin path { fill: var(--pin, var(--acc)); stroke: var(--rc); stroke-width: 2; }
+.themed .pin circle { fill: var(--rc); }
+
+/* menu, dialogs, small things */
+.themed .drawer, .themed .themesheet { background: var(--card); color: var(--ink); }
+.themed .drawer { box-shadow: 0 0 30px rgba(0,0,0,.35); overflow-y: auto; border-radius: 0 1px 1px 0; }
+.themed .drawer-item { font-size: 16.5px; font-weight: 500; flex: none; }
+.themed .themesheet { border-radius: var(--sr, 26px 26px 0 0); box-shadow: 0 -3px 20px rgba(0,0,0,.35); }
+.themed .dialog-card { border-radius: min(var(--pr, var(--r)), 22px); }
+.themed .dialog-card input, .themed .dialog-card select { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); border-radius: min(var(--ir, 10px), 12px); }
+.themed .region-opt { background: var(--card); border: 1.5px solid var(--line); border-radius: min(var(--ir, 10px), 14px); }
+.themed .region-opt.active { background: var(--fld); border-color: var(--acc); }
+.themed .toast { background: var(--ink); color: var(--card); border-radius: min(var(--br, 12px), 14px); font-weight: 500; }
+.themed .loadpill .spin { border-color: var(--line); border-top-color: var(--acc); }
+.themed .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib { background-color: var(--card); color: var(--mut); border-radius: min(var(--r), 12px); }
+.themed .maplibregl-ctrl-attrib a { color: var(--mut); }
+.themed .maplibregl-ctrl-attrib-button { background-color: var(--card); }
+.t-dark:not(.t-stitch) .maplibregl-ctrl-attrib-button { filter: invert(1); background-color: transparent; }
+.themed .maplibregl-ctrl-scale { background: var(--card); color: var(--mut); border-color: var(--mut); font-family: var(--f), sans-serif; opacity: .85; }
+
+/* search at the bottom, near the thumb; at the top while typing or while a card is open */
+.t-bottom:not(.search-on):not(.sheet-open) .searchbar { top: auto; bottom: calc(24px + var(--safe-bottom)); }
+.t-bottom:not(.search-on):not(.sheet-open):not(.navigating) #fabs { bottom: calc(94px + var(--safe-bottom)); }
+.t-bottom:not(.sheet-open):not(.navigating) .maplibregl-ctrl-bottom-left { margin-bottom: calc(82px + var(--safe-bottom)); }
+@media (min-width: 700px) { .themed .sheet, .themed .navbar { right: auto; width: 480px; } .themed.navigating #fabs, .themed.sheet-open #fabs { bottom: calc(28px + var(--safe-bottom)); } }
+
+/* ---------- Admiralty ---------- */
+.t-chart { --ink: #2f3026; --mut: #5f5d48; --card: #fdf6dc; --fld: #f3e6b9; --line: #d9c68c; --acc: #b31570; --onacc: #fff; --nav: #0f4a5c; --onnav: #fff6d8; --sel: #0f4a5c; --onsel: #fff6d8; --r: 3px; --ir: 2px; --br: 2px; --sr: 1px 1px 0 0; --sw: 1.6; --big: #0f4a5c;
+  --sh: 0 0 0 1.2px #2f3026, 0 0 0 4px #fdf6dc, 0 0 0 5px #2f3026, 0 6px 14px rgba(40,40,20,.35); --mx: 18px; --px: 16px; --fx: 20px; --fg: 16px; }
+.t-chart .searchbar, .t-chart .dirpanel, .t-chart .navbanner { margin-top: 4px; }
+.t-chart .searchbar input { font-family: "IM Fell English", serif; font-size: 21px; }
+.t-chart #locateBtn { width: 74px; height: 74px; }
+.t-chart #locateBtn svg.gi { width: 66px; height: 66px; }
+.t-chart.sheet-open #locateBtn { width: 54px !important; height: 54px !important; }
+.t-chart.sheet-open #locateBtn svg.gi { width: 48px; height: 48px; }
+.t-chart .sheet, .t-chart .navbar { border-top: 5px solid; border-image: repeating-linear-gradient(90deg, #2f3026 0 26px, #fdf6dc 26px 52px) 5; box-shadow: 0 -1.5px 0 #2f3026, 0 -8px 18px rgba(40,40,20,.25); }
+
+/* ---------- Moonwater ---------- */
+.t-moon { --ink: #e9f0dc; --mut: #a3bdb0; --card: #122728; --fld: #1c3839; --line: #29494a; --acc: #f1efc6; --onacc: #10211f; --nav: #1d4442; --onnav: #f6f3cf; --sel: #2b5552; --onsel: #f6f3cf; --r: 27px; --ir: 21px; --pr: 30px; --sw: 1.7; --big: #f6f3cf; --acc2: #9cc9b8;
+  --sh: 0 0 0 1px #2c504f, 0 10px 30px rgba(0,0,0,.5); color-scheme: dark; }
+.t-moon .btn.primary, .t-moon .fab.primary, .t-moon .nav-end { box-shadow: 0 0 26px rgba(241,239,198,.32); }
+
+/* ---------- Woodblock ---------- */
+.t-wood { --ink: #182942; --mut: #56657a; --card: #f5f2ea; --fld: #e4e4de; --line: #c9ccca; --acc: #d0351e; --onacc: #fff8ee; --nav: #16335b; --onnav: #f5f2ea; --sel: #16335b; --onsel: #f5f2ea; --r: 4px; --ir: 3px; --br: 4px; --sr: 1px 1px 0 0; --fr: 4px; --big: #182942; --fw: 700;
+  --sh: 3px 3px 0 #182942, 0 0 0 1.6px #182942; --fx: 17px; font-weight: 500; }
+.t-wood .searchbar input, .t-wood .dirfield input { font-weight: 500; }
+.t-wood .fab.primary { border-radius: 50%; width: 70px; height: 70px; box-shadow: none; }
+.t-wood .navbanner { background: linear-gradient(#0f2547, #2f6093); }
+.t-wood .sheet, .t-wood .navbar { box-shadow: 0 -1.6px 0 #182942; }
+
+/* ---------- Field Guide ---------- */
+.t-field { --ink: #1f3a28; --mut: #55705a; --card: #fbfdf4; --fld: #e8efd8; --line: #d5e0c2; --acc: #7a1f5c; --onacc: #fff; --nav: #24452f; --onnav: #f3f9e2; --sel: #24452f; --onsel: #f3f9e2; --r: 14px; --ir: 9px; --br: 12px; --fr: 16px; --sr: 22px 22px 0 0; --sw: 1.9; --acc2: #4d8a45;
+  --sh: 0 0 0 1px #c5d2b2, 0 6px 16px rgba(30,60,35,.2); }
+
+/* ---------- Sashiko ---------- */
+.t-stitch { --ink: #1f3354; --mut: #54658a; --card: #f4f1e9; --fld: #e5e2d8; --line: #cfcdc6; --acc: #d93724; --onacc: #fff; --nav: #d93724; --onnav: #fff; --sel: #27406a; --onsel: #f4f1e9; --r: 16px; --ir: 9px; --br: 12px; --fr: 16px; --sr: 1px 1px 0 0; --sh: 0 5px 12px rgba(0,0,0,.4); --sw: 2.4; --fw: 700; font-weight: 500; }
+.t-stitch .searchbar, .t-stitch .dirpanel, .t-stitch .fab, .t-stitch .navbanner { outline: 2px dashed #27406a; outline-offset: -6px; }
+.t-stitch .fab.primary, .t-stitch .navbanner { outline-color: #ffe3dc; }
+.t-stitch .searchbar { padding: 0 9px; }
+.t-stitch .dirpanel { padding: 14px 10px 16px; }
+.t-stitch .navbanner { padding: 21px 22px; }
+.t-stitch .sheet, .t-stitch .navbar, .t-stitch .themesheet { background: linear-gradient(90deg, #27406a 60%, transparent 0) 0 7px/14px 2.2px repeat-x #f4f1e9; }
+.t-stitch .steps li { border-top: 2px dashed #cfcdc6; }
+
+/* ---------- Two-Ink ---------- */
+.t-riso { --ink: #1f3bb8; --mut: #4a5fc0; --card: #fdfcf8; --fld: #ffdbe4; --line: #1f3bb8; --acc: #1f3bb8; --onacc: #fff; --nav: #1f3bb8; --onnav: #fff; --sel: #ffd91a; --onsel: #1f3bb8; --r: 1px; --ir: 1px; --br: 0px; --fr: 50%; --sr: 1px 1px 0 0; --sw: 2.7; --cap: butt; --bsw: 3.2; --big1: 36px; --big2: 38px; --big3: 27px;
+  --sh: 5px 5px 0 #ff5c86, 0 0 0 2.5px #1f3bb8; --mx: 17px; --px: 14px; --fx: 20px; --fg: 15px; font-weight: 500; }
+.t-riso .searchbar input, .t-riso .dirfield input { font-weight: 500; }
+.t-riso .route-time, .t-riso .nv-time { text-shadow: 2.5px 2px 0 #ff8fab; }
+.t-riso .nb-dist { text-shadow: 3px 2px 0 #ff5c86; }
+.t-riso .sheet h2, .t-riso .drawer-title, .t-riso .dialog-card h3, .t-riso .theme-head h3 { font-size: 21px; }
+.t-riso .sheet, .t-riso .navbar { box-shadow: 0 -2.5px 0 #1f3bb8, 0 -9px 0 #ff5c86; }
+.t-riso .steps li { border-top-width: 1.5px; }
+.t-riso .fab.primary { background: #ffd91a; color: #1f3bb8; }
+.t-riso .btn.primary { font-weight: 700; }
+
+/* ---------- Prairie Glass ---------- */
+.t-glass { --ink: #22221c; --mut: #5b5a45; --card: #faf5de; --fld: #ece5c2; --line: #cfc79d; --acc: #a51c1c; --onacc: #fff3cf; --nav: #22301f; --onnav: #f7e9b4; --sel: #d79a1e; --onsel: #22221c; --r: 1px; --ir: 1px; --br: 0px; --fr: 0; --sr: 1px 1px 0 0; --sw: 1.8; --cap: butt; --big: #22301f; --bd: 1.5px solid #22221c; --fg: 9px;
+  --sh: 0 0 0 3px #22221c, 0 6px 14px rgba(30,30,10,.35);
+  --panes: linear-gradient(90deg, #d79a1e 0 9%, #22221c 9% 10%, #f0dc9a 10% 32%, #22221c 32% 33%, #7fa650 33% 41%, #22221c 41% 42%, #a51c1c 42% 46%, #22221c 46% 47%, #f0dc9a 47% 53%, #22221c 53% 54%, #a51c1c 54% 58%, #22221c 58% 59%, #7fa650 59% 67%, #22221c 67% 68%, #f0dc9a 68% 90%, #22221c 90% 91%, #d79a1e 91%); }
+/* (this font sits high in its line) */
+.t-glass .searchbar input, .t-glass .dirfield input, .t-glass .mode, .t-glass .btn, .t-glass .nb-dist, .t-glass .route-time, .t-glass .nv-time { padding-top: 4px; }
+.t-glass #routeShare { padding-top: 0 !important; }
+.t-glass .searchbar::after, .t-glass .navbanner::after { content: ""; position: absolute; left: 0; right: 0; bottom: -13px; height: 10px; box-shadow: 0 0 0 3px #22221c; background: var(--panes); }
+.t-glass .results:not(.dirresults) { top: calc(88px + var(--safe-top)); }
+.t-glass .sheet, .t-glass .navbar { border-top: 13px solid; border-image: var(--panes) 13; box-shadow: 0 -3px 0 #22221c, inset 0 3px 0 #22221c; }
+.t-glass #layersBtn { background: #d79a1e; }
+.t-glass #locateBtn { background: #a9c97c; color: #22221c; }
+
+/* ---------- Porcelain ---------- */
+.t-china { --ink: #14235c; --mut: #5d6a98; --card: #fff; --fld: #f1f4fc; --line: #dde4f5; --acc: #1233a6; --onacc: #fff; --nav: #fff; --onnav: #1233a6; --sel: #1233a6; --onsel: #fff; --r: 28px; --pr: 30px; --ir: 21px; --sr: 34px 34px 0 0; --sw: 1.5; --big: #1233a6; --big1: 56px; --big2: 50px; --big3: 36px;
+  --sh: 0 1px 2px rgba(18,51,166,.14), 0 12px 32px rgba(18,51,166,.2); }
+
+/* ---------- Noir ---------- */
+.t-noir { --ink: #fff; --mut: #b4b4b4; --card: #000; --fld: #1c1c1c; --line: #3a3a3a; --acc: #fff; --onacc: #000; --nav: #fff; --onnav: #000; --sel: #fff; --onsel: #000; --r: 1px; --ir: 1px; --br: 0px; --fr: 50%; --sr: 1px 1px 0 0; --sw: 1.5; --bsw: 1.6; --big1: 58px; --big2: 52px; --big3: 36px;
+  --sh: 0 0 0 1px #fff, 0 14px 34px #000; color-scheme: dark; }
+.t-noir .sheet, .t-noir .navbar { box-shadow: 0 -1px 0 #fff; }
+
+/* ---------- Engraver ---------- */
+.t-engr { --ink: #000; --mut: #333; --card: #fff; --fld: #fff; --line: #aaa; --acc: #000; --onacc: #fff; --nav: #fff; --onnav: #000; --sel: #000; --onsel: #fff; --r: 1px; --ir: 1px; --br: 0px; --sr: 1px 1px 0 0; --sw: 1.5; --bsw: 1.7; --bd: 1.5px solid #000;
+  --sh: 0 0 0 1px #000, 0 0 0 4px #fff, 0 0 0 6.5px #000; --mx: 20px; --px: 18px; --fx: 22px; --fg: 20px; font-weight: 600; }
+.t-engr .searchbar, .t-engr .dirpanel, .t-engr .navbanner { margin-top: 6px; }
+.t-engr .searchbar input, .t-engr .dirfield input { font-size: 19px; font-weight: 600; }
+.t-engr .steps li, .t-engr .results .r-name { font-size: 19px; }
+.t-engr .sheet .sub, .t-engr .mode, .t-engr .btn, .t-engr .nv-sub, .t-engr .steps .d, .t-engr .drawer-item { font-size: 17.5px; }
+.t-engr .results .r-sub, .t-engr .results .r-dist, .t-engr .region-opt .ro-sub, .t-engr .drawer-status, .t-engr .theme-opt, .t-engr .dlg-note, .t-engr .toast { font-size: 15.5px; }
+.t-engr .privacy-card p, .t-engr .dialog-card label { font-size: 16.5px; }
+.t-engr .nb-text { font-size: 22px; }
+.t-engr .dirfield { border-bottom: 1px solid #000; }
+.t-engr .steps li.current, .t-engr .region-opt.active { background: #eee; }
+.t-engr .results li:hover, .t-engr .results li:active { background: #eee; }
+.t-engr .sheet, .t-engr .navbar { box-shadow: 0 0 0 1.5px #000; border-top: 15px solid transparent; background: radial-gradient(circle at 7px 7px, transparent 3.2px, #000 3.7px 4.7px, transparent 5.2px) 0 0/14px 14px repeat-x, #fff; background-origin: border-box; background-clip: border-box; }
+
+/* ---------- One-Bit ---------- */
+.t-bit { --ink: #000; --mut: #000; --card: #fff; --fld: #fff; --line: #000; --acc: #000; --onacc: #fff; --nav: #fff; --onnav: #000; --sel: #000; --onsel: #fff; --r: 1px; --ir: 1px; --br: 9px; --fr: 9px; --sr: 1px 1px 0 0; --sw: 2.4; --cap: butt; --bsw: 3; --bd: 2px solid #000; --big1: 58px; --big2: 60px; --big3: 42px;
+  --sh: 0 0 0 2px #000, 4px 4px 0 2px #000; --px: 14px; --fx: 20px; --fg: 16px; }
+.t-bit .searchbar input, .t-bit .dirfield input { font-size: 23px; }
+.t-bit .mode, .t-bit .mode.active, .t-bit .btn, .t-bit .drawer-item, .t-bit .pill { font-size: 21px; font-weight: 400; }
+.t-bit .sheet .sub, .t-bit .nv-sub, .t-bit .results .r-sub, .t-bit .results .r-dist, .t-bit .updatebar, .t-bit .toast, .t-bit .loadpill { font-size: 19px; font-weight: 400; }
+.t-bit .steps li, .t-bit .steps .d, .t-bit .sheet .route-dist, .t-bit .results .r-name, .t-bit .region-opt .ro-name { font-size: 21px; font-weight: 400; }
+.t-bit .region-opt .ro-sub, .t-bit .drawer-status, .t-bit .dlg-note, .t-bit .theme-opt, .t-bit .dialog-card label { font-size: 17px; }
+.t-bit .privacy-card p { font-size: 18.5px; line-height: 1.25; }
+.t-bit .sheet h2, .t-bit .drawer-title, .t-bit .dialog-card h3, .t-bit .theme-head h3 { font-size: 32px; line-height: .95; }
+.t-bit .nb-text { font-size: 26px; line-height: 1.05; }
+.t-bit .route-time, .t-bit .nb-dist, .t-bit .nv-time { line-height: .8; }
+.t-bit .dirfield { border: 2px solid #000; }
+.t-bit .dot-from, .t-bit .dot-to { border-radius: 0; }
+.t-bit .steps li { border-top: 2px dotted #000; }
+.t-bit .steps li.current { font-weight: 400; }
+.t-bit .steps li.current, .t-bit .region-opt.active, .t-bit .results li:hover, .t-bit .results li:active { background: #000; color: #fff; }
+.t-bit .steps li.current *, .t-bit .region-opt.active *, .t-bit .results li:hover *, .t-bit .results li:active * { color: #fff; }
+.t-bit .dirpanel, .t-bit .navbanner, .t-bit .sheet, .t-bit .navbar { padding-top: 38px; }
+.t-bit .dirpanel::before, .t-bit .navbanner::before, .t-bit .sheet::before, .t-bit .navbar::before { position: absolute; top: 0; left: 0; right: 0; height: 28px; border-bottom: 2px solid #000; font: 400 20px/26px var(--f); text-align: center; content: "Directions";
+  background: linear-gradient(#fff, #fff) 50% 50%/116px 100% no-repeat, repeating-linear-gradient(#fff 0 3px, #000 3px 5px) 0 1px; }
+.t-bit .navbanner::before { content: "Next turn"; }
+.t-bit .sheet::before { content: "On the map"; }
+.t-bit .navbar::before { content: "Time left"; }
+.t-bit .dirresults { top: calc(146px + var(--safe-top)); }
+.t-bit .sheet, .t-bit .navbar { box-shadow: 0 -2px 0 #000; }
+.t-bit.navigating #fabs, .t-bit .pill { bottom: calc(146px + var(--safe-bottom)); }
+.t-bit.navigating .maplibregl-ctrl-bottom-left { margin-bottom: calc(124px + var(--safe-bottom)); }
+
+/* ---------- Blank ---------- */
+.t-blank { --ink: #000; --mut: #666; --card: #fff; --fld: #fff; --line: #e4e4e4; --acc: #000; --onacc: #fff; --nav: #fff; --onnav: #000; --sel: #fff; --onsel: #000; --r: 1px; --ir: 1px; --br: 26px; --sr: 1px 1px 0 0; --sh: 0 0 0 1.5px #000; --sw: 1.4; --bsw: 1.4; --fw: 300; --big1: 74px; --big2: 74px; --big3: 44px; --mx: 0px; --px: 0px; }
+.t-blank .route-time, .t-blank .nb-dist, .t-blank .nv-time { letter-spacing: -.055em; }
+.t-blank .searchbar { top: 0; height: calc(64px + var(--safe-top)); padding: var(--safe-top) 14px 0; box-shadow: 0 1.5px 0 #000; }
+.t-blank .searchbar input { font-size: 22px; font-weight: 300; }
+.t-blank.t-bottom:not(.search-on):not(.sheet-open) .searchbar { bottom: 0; height: calc(76px + var(--safe-bottom)); padding: 0 14px var(--safe-bottom); box-shadow: 0 -1.5px 0 #000; }
+.t-blank .results:not(.dirresults) { top: calc(65px + var(--safe-top)); }
+.t-blank .dirpanel, .t-blank .navbanner { top: 0; padding-top: calc(12px + var(--safe-top)); box-shadow: 0 1.5px 0 #000; }
+.t-blank .dirpanel { padding-left: 8px; padding-right: 8px; }
+.t-blank .navbanner { padding-left: 24px; padding-right: 24px; }
+.t-blank .dirfield { height: 46px; margin-top: 0 !important; }
+.t-blank .dirfield input { font-size: 18px; }
+.t-blank .dirinputs > .dirfield + #stopRows + .dirfield, .t-blank .stop-row { border-top: 1px solid #e4e4e4; }
+.t-blank .mode { font-weight: 500; }
+.t-blank .mode.active { box-shadow: inset 0 -5px 0 #000; }
+.t-blank .sheet, .t-blank .navbar { box-shadow: 0 -1.5px 0 #000; }
+.t-blank .steps li.current, .t-blank .region-opt.active, .t-blank .results li:hover, .t-blank .results li:active { background: #f1f1f1; }
+@media (min-width: 700px) { .t-blank .searchbar, .t-blank .dirpanel, .t-blank .navbanner, .t-blank .sheet, .t-blank .navbar { box-shadow: 0 0 0 1.5px #000 !important; } }
+
+/* the round buttons would peek out from behind the strip */
+.theme-open #fabs { visibility: hidden; }

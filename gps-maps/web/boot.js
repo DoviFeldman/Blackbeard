@@ -20,6 +20,8 @@
   });
   var legacy = /[?&#]legacy=1/.test(location.search + location.hash) || !modernJs() || !webgl2();
   window.GPSMAPS_LEGACY = legacy;
+  // the chosen theme, before the first paint (the old engine only has the original look)
+  if (!legacy && window.GpsThemes) window.GpsThemes.applyPage(window.GpsThemes.saved());
   (function diag() {
     var gl = null, info = "none";
     try { gl = document.createElement("canvas").getContext("webgl") || document.createElement("canvas").getContext("experimental-webgl"); } catch (e) { /* ignore */ }

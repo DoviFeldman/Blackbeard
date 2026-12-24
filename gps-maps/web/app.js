@@ -42,6 +42,9 @@
   function absUrl(u) { return new URL(u, location.href).href; }
   function routerBase() { return CFG.routerUrl ? absUrl(String(CFG.routerUrl).replace(/\/+$/, "") + "/") : ""; }
   const LEGACY = !!window.GPSMAPS_LEGACY;
+  // themes.js; the old engine (old WebViews) only has the original look
+  const Themes = LEGACY ? null : (window.GpsThemes || null);
+  const turnIcon = Themes ? Themes.turnIcon : (ch) => ch;
 
   // ---------- UI helpers ----------
   let toastTimer = null;
@@ -138,7 +141,11 @@
     }
   }
 
+  const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  let ringsOk = false; // rings along the shore (themes.js) available
+
   function pmtilesStyle(sourceUrl) {
+    if (theme()) return Themes.mapStyle(theme(), { schema: "pm", source: { type: "vector", url: sourceUrl, attribution: '<a href="https://protomaps.com">Protomaps</a> ' + OSM_ATTR } });
     return {
       version: 8,
       // (concatenate: new URL() would percent-encode the {tokens})
@@ -183,6 +190,7 @@
       } catch (e) { console.info("server PMTiles not available, using online tiles", e.message); }
     }
     mapMode = "online";
+    if (theme()) return Themes.mapStyle(theme(), { schema: "omt", source: { type: "vector", url: CFG.onlineTiles }, rings: ringsOk });
     return CFG.onlineStyle;
   }
 
@@ -322,7 +330,8 @@
   let headingUp = localStorage.getItem("gpsmaps.headingUp") !== "0";
 
   async function init() {
-    const style = await chooseStyle();
+    if (Themes) ringsOk = Themes.registerRings(maplibregl, absUrl(CFG.onlineTiles));
+    const style = (await Promise.all([chooseStyle(), theme() ? Themes.fonts(theme()) : null]))[0];
     map = new maplibregl.Map({
       container: "map",
       style,
@@ -341,6 +350,8 @@
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
     map.addControl(new maplibregl.ScaleControl({ unit: imperial() ? "imperial" : "metric" }), "bottom-left");
 
+    map.on("style.load", () => { if (theme()) Themes.addImages(map, theme()); });
+    map.on("pitch", tiltBuildings);
     map.on("load", () => {
       addOverlayLayers();
       if (myLoc) updateAccuracy();
@@ -407,6 +418,7 @@
   // Diagnostics for CI: are tiles loaded, and does the canvas actually contain a map?
   let lastRenderMsg = "";
   function logRenderState() {
+    if (!map.getStyle()) return; // the theme is being switched
     const src = Object.keys(map.getStyle().sources).filter((k) => map.getSource(k).type === "vector")[0];
     let n = -1, painted = -1;
     try { n = src ? map.querySourceFeatures(src, { sourceLayer: "transportation" }).length : -1; } catch (err) { /* ignore */ }
@@ -446,13 +458,30 @@
 
   function emptyFC() { return { type: "FeatureCollection", features: [] }; }
 
+  // GeoJSON of the route, the travelled part and the position circle. Kept, so that it can be put
+  // back after a change of theme (a new map style starts empty).
+  const overlay = { "route-done": null, "route": null, "route-ends": null, "me-acc": null };
+  function setOverlay(id, data) {
+    overlay[id] = data;
+    const s = map && map.getSource(id);
+    if (s) s.setData(data);
+  }
+
   function addOverlayLayers() {
+    if (map.getSource("route")) return;
+    if (theme()) {
+      Object.keys(overlay).forEach((id) => map.addSource(id, { type: "geojson", data: overlay[id] || emptyFC() }));
+      // under the names, over everything else
+      const first = map.getStyle().layers.filter((l) => l.type === "symbol")[0];
+      Themes.overlayLayers(theme()).forEach((l) => map.addLayer(l, first && first.id));
+      return;
+    }
     // the part of the route already travelled in navigation (grey, below the blue line)
-    map.addSource("route-done", { type: "geojson", data: emptyFC() });
+    map.addSource("route-done", { type: "geojson", data: overlay["route-done"] || emptyFC() });
     map.addLayer({ id: "route-done", type: "line", source: "route-done",
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#9aa0a6", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 4, 16, 9, 19, 15] } });
-    map.addSource("route", { type: "geojson", data: emptyFC() });
+    map.addSource("route", { type: "geojson", data: overlay["route"] || emptyFC() });
     map.addLayer({ id: "route-casing", type: "line", source: "route",
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#1557b0", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 5, 16, 12, 19, 20] } });
@@ -460,16 +489,72 @@
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#4285f4", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 16, 8, 19, 14] } });
 
-    map.addSource("route-ends", { type: "geojson", data: emptyFC() });
+    map.addSource("route-ends", { type: "geojson", data: overlay["route-ends"] || emptyFC() });
     map.addLayer({ id: "route-start", type: "circle", source: "route-ends",
       paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#202124", "circle-stroke-width": 2.5 } });
 
-    map.addSource("me-acc", { type: "geojson", data: emptyFC() });
+    map.addSource("me-acc", { type: "geojson", data: overlay["me-acc"] || emptyFC() });
     map.addLayer({ id: "me-acc", type: "fill", source: "me-acc",
       paint: { "fill-color": "#4285f4", "fill-opacity": 0.15, "fill-outline-color": "#4285f4" } });
     // the location dot itself is a DOM marker (see ensurePuck): it moves smoothly between
     // fixes without re-uploading GeoJSON every frame
   }
+
+  // ---------- themes ----------
+  function theme() { return Themes ? Themes.current() : ""; }
+  // themes: 3D buildings only while the map is tilted (navigation); flat, they would lean over the streets
+  function tiltBuildings() {
+    if (!theme() || !map.getLayer("gm-bld-3d")) return;
+    const v = map.getPitch() > 10 ? "visible" : "none";
+    if (map.getLayoutProperty("gm-bld-3d", "visibility") !== v) map.setLayoutProperty("gm-bld-3d", "visibility", v);
+  }
+  let themeSeq = 0;
+  async function setTheme(id) {
+    if (!Themes || id === theme()) return;
+    const my = ++themeSeq;
+    Themes.save(id);
+    Themes.applyPage(id);
+    updateDrawerStatus();
+    if (!$("sheet").classList.contains("hidden")) measureSheet();
+    const style = (await Promise.all([chooseStyle(), Themes.fonts(id)]))[0];
+    if (my !== themeSeq || !map) return;
+    map.once("style.load", () => { addOverlayLayers(); tiltBuildings(); console.log("GPSMAPS theme " + (theme() || "original")); });
+    map.setStyle(style, { diff: false });
+  }
+  // the same look in every open tab: follow a change made in another one ("storage"), also when
+  // coming back to a tab that was asleep or restored with the Back button
+  function followTheme() {
+    if (!Themes || Themes.saved() === theme()) return;
+    setTheme(Themes.saved());
+    if (!$("themeSheet").classList.contains("hidden")) openThemes();
+  }
+  window.addEventListener("storage", followTheme);
+  window.addEventListener("pageshow", followTheme);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) followTheme(); });
+  function openThemes() {
+    closeDrawer();
+    const box = $("themeList");
+    box.innerHTML = "";
+    [Themes.ORIGINAL].concat(Themes.LIST).forEach((t) => {
+      const b = document.createElement("button");
+      b.className = "theme-opt";
+      b.setAttribute("role", "radio");
+      b.setAttribute("data-theme", t.id);
+      b.innerHTML = Themes.preview(t) + "<span>" + esc(t.name) + "</span>";
+      b.onclick = () => { setTheme(t.id); mark(); };
+      box.appendChild(b);
+    });
+    const mark = () => Array.prototype.forEach.call(box.children, (b) => {
+      const on = b.getAttribute("data-theme") === theme();
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      if (on) box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2;
+    });
+    $("themeSheet").classList.remove("hidden");
+    document.body.classList.add("theme-open");
+    mark();
+  }
+  function closeThemes() { $("themeSheet").classList.add("hidden"); document.body.classList.remove("theme-open"); }
 
   // ---------- geometry ----------
   const D2R = Math.PI / 180;
@@ -537,9 +622,9 @@
     if (puck) puck.setLngLat([lon, lat]);
   }
   function updateAccuracy() {
-    if (!map || !myLoc || !map.getSource("me-acc")) return;
+    if (!map || !myLoc) return;
     const show = myLoc.acc > 5 && !nav.active;
-    map.getSource("me-acc").setData(show ? circlePolygon(myLoc.lon, myLoc.lat, myLoc.acc) : emptyFC());
+    setOverlay("me-acc", show ? circlePolygon(myLoc.lon, myLoc.lat, myLoc.acc) : emptyFC());
   }
   function cancelAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
 
@@ -1205,6 +1290,10 @@
     $("sheetBody").innerHTML = html;
     $("sheet").classList.remove("hidden");
     document.body.classList.add("sheet-open");
+    if (theme()) Themes.icons(theme()); // the sheet's own icons
+    measureSheet();
+  }
+  function measureSheet() {
     requestAnimationFrame(() => document.body.style.setProperty("--sheet-h", Math.min($("sheet").offsetHeight, window.innerHeight * 0.5) + "px"));
   }
   function closeSheet() {
@@ -1575,9 +1664,9 @@
     $("dirPanel").classList.add("hidden");
     $("dirResults").classList.add("hidden");
     $("topbar").classList.remove("hidden");
-    if (map.getSource("route")) map.getSource("route").setData(emptyFC());
-    if (map.getSource("route-ends")) map.getSource("route-ends").setData(emptyFC());
-    if (map.getSource("route-done")) map.getSource("route-done").setData(emptyFC());
+    setOverlay("route", emptyFC());
+    setOverlay("route-ends", emptyFC());
+    setOverlay("route-done", emptyFC());
     closeSheet();
   }
 
@@ -1638,7 +1727,7 @@
 
   function stepsHtml(path) {
     return (path.instructions || []).map((i, k) =>
-      '<li data-step="' + k + '"' + (i.sign === 5 ? ' class="via"' : "") + '><span class="ic">' + (SIGN_ICON[String(i.sign)] || "↑") + '</span><span class="t">' + esc(i.text) +
+      '<li data-step="' + k + '"' + (i.sign === 5 ? ' class="via"' : "") + '><span class="ic">' + turnIcon(SIGN_ICON[String(i.sign)] || "↑") + '</span><span class="t">' + esc(i.text) +
       '</span><span class="d">' + (i.distance > 0 ? fmtDist(i.distance) : "") + "</span></li>").join("");
   }
 
@@ -1646,11 +1735,11 @@
     currentPath = path;
     const sh = path.shared || null;
     const line = { type: "Feature", geometry: path.points, properties: {} };
-    map.getSource("route").setData(line);
-    if (map.getSource("route-done")) map.getSource("route-done").setData(emptyFC());
+    setOverlay("route", line);
+    setOverlay("route-done", emptyFC());
     const ends = [{ type: "Feature", geometry: { type: "Point", coordinates: path.points.coordinates[0] || a }, properties: {} }];
     if (sh) (sh.waypoints || []).slice(1, -1).filter((w) => !w.name).forEach((w) => ends.push({ type: "Feature", geometry: { type: "Point", coordinates: [w.lon, w.lat] }, properties: {} }));
-    map.getSource("route-ends").setData({ type: "FeatureCollection", features: ends });
+    setOverlay("route-ends", { type: "FeatureCollection", features: ends });
     drawStopMarkers(path.stops || []);
     if (routeTo && !routeTo.mine) setPlaceMarker(b[0], b[1]);
     setFollow(false);
@@ -1849,14 +1938,15 @@
     nav.lastLine = nav.along;
     const c = nav.coords, p = [s.lon, s.lat];
     const done = c.slice(0, s.i + 1); done.push(p);
-    map.getSource("route").setData(lineFeature([p].concat(c.slice(s.i + 1))));
-    map.getSource("route-done").setData(lineFeature(done));
+    setOverlay("route", lineFeature([p].concat(c.slice(s.i + 1))));
+    setOverlay("route-done", lineFeature(done));
   }
 
   function navRenderUI() {
     const st = nav.steps[nav.step] || {};
     $("navBanner").classList.toggle("off", nav.offRoute || nav.rerouting);
-    $("nbIcon").textContent = nav.rerouting ? "⟳" : (SIGN_ICON[String(st.sign)] || "↑");
+    const icon = nav.rerouting ? "⟳" : (SIGN_ICON[String(st.sign)] || "↑");
+    if ($("nbIcon").textContent !== icon || !$("nbIcon").firstElementChild) $("nbIcon").innerHTML = turnIcon(icon);
     $("nbText").textContent = nav.rerouting ? "Rerouting…" : (st.text || "");
     $("nbDist").textContent = nav.rerouting ? "" : fmtDist(Math.max(0, (nav.stepPos[nav.step] || 0) - nav.along));
     $("nvTime").textContent = fmtTime(nav.remainingTime);
@@ -1886,8 +1976,8 @@
       nav.reroutes++;
       currentPath = path;
       navLoadPath(path);
-      map.getSource("route").setData(lineFeature(path.points.coordinates));
-      map.getSource("route-done").setData(emptyFC());
+      setOverlay("route", lineFeature(path.points.coordinates));
+      setOverlay("route-done", emptyFC());
       console.log("GPSMAPS nav reroute ok #" + nav.reroutes + " distance=" + Math.round(path.distance) + "m steps=" + nav.steps.length +
         (left.length ? " through " + left.length + " stops left" : ""));
       nav.rerouting = false;
@@ -1929,8 +2019,8 @@
       currentPath = path;
       navLoadPath(path);
       nav.shared = { base: b, joinIdx: path.joinIdx, joinAlong, progress: sh.progress };
-      map.getSource("route").setData(lineFeature(path.points.coordinates));
-      map.getSource("route-done").setData(emptyFC());
+      setOverlay("route", lineFeature(path.points.coordinates));
+      setOverlay("route-done", emptyFC());
       console.log("GPSMAPS nav reroute ok #" + nav.reroutes + " (rejoin the shared route at " + Math.round(joinAlong) + " m of " +
         Math.round(b.total) + " m) distance=" + Math.round(path.distance) + "m steps=" + nav.steps.length);
       nav.rerouting = false;
@@ -1978,7 +2068,7 @@
     navLoadPath(path);
     nav.shared = sh;
     if (seg) nav.seg = seg;
-    if (path !== (sh && sh.base.path)) map.getSource("route").setData(lineFeature(c));
+    if (path !== (sh && sh.base.path)) setOverlay("route", lineFeature(c));
     document.body.classList.add("navigating");
     closeSheet();
     ["dirPanel", "dirResults", "topbar", "searchResults"].forEach((id) => $(id).classList.add("hidden"));
@@ -2348,6 +2438,8 @@
   function updateDrawerStatus() {
     const loc = myLoc ? myLoc.lat.toFixed(5) + ", " + myLoc.lon.toFixed(5) + " ±" + Math.round(myLoc.acc || 0) + " m (" + myLoc.source + ")" : "no fix yet";
     const router = CFG.routerUrl ? "GraphHopper " + routerBase() : Router.status();
+    const t = Themes && Themes.get(theme());
+    $("miTheme").textContent = "Themes: " + (t ? t.name : "Original");
     $("miRegion").textContent = "City: " + (Regions.active ? Regions.active.name : "none here") + (Regions.pinned ? "" : " (automatic)");
     $("drawerStatus").innerHTML = "City: " + esc(Regions.active ? Regions.active.name : "outside the covered cities") +
       "<br>Map: " + esc(mapMode) + "<br>Routing: " + esc(router) + "<br>Search: " + esc(LocalSearch.status()) +
@@ -2485,6 +2577,14 @@
     $("drawerScrim").onclick = closeDrawer;
     $("miOffline").onclick = downloadOffline;
     $("miSettings").onclick = openSettings;
+    $("miTheme").classList.toggle("hidden", !Themes);
+    $("miTheme").onclick = openThemes;
+    $("themeClose").onclick = closeThemes;
+    // themes with the search bar at the bottom: at the top while typing or while a card is open
+    const lift = () => document.body.classList.toggle("search-on", document.activeElement === $("searchInput") || !$("searchResults").classList.contains("hidden"));
+    $("searchInput").addEventListener("focus", lift);
+    $("searchInput").addEventListener("blur", () => setTimeout(lift, 150));
+    if (window.MutationObserver) new MutationObserver(lift).observe($("searchResults"), { attributes: true, attributeFilter: ["class"] });
     $("miRegion").onclick = openRegions;
     $("regionClose").onclick = () => $("regionDlg").classList.add("hidden");
     $("miAbout").onclick = () => {
@@ -2556,6 +2656,7 @@
     }).catch((e) => console.warn("SW registration failed: " + e.message));
   }
 
+  if (Themes) Themes.applyPage(Themes.saved()); // (boot.js did it already; this adds the icons of the page)
   wire();
   updateInstallItem();
   updateApkItem();

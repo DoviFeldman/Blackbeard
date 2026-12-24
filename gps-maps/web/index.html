@@ -16,6 +16,7 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="themes.css">
 </head>
 <body>
   <div id="map"></div>
@@ -55,8 +56,8 @@
       </div>
     </div>
     <div class="modes" id="modes" role="radiogroup" aria-label="Route type">
-      <button class="mode" data-mode="quiet" role="radio">Quiet &amp; straight</button>
-      <button class="mode" data-mode="fastest" role="radio">Fastest</button>
+      <button class="mode" data-mode="quiet" role="radio">Quiet<span class="long"> &amp; straight</span></button>
+      <button class="mode" data-mode="fastest" role="radio">Fast<span class="long">est</span></button>
       <button class="mode" data-mode="bike" role="radio">Bike</button>
       <button class="mode" data-mode="walk" role="radio">Walk</button>
     </div>
@@ -65,7 +66,7 @@
 
   <!-- Navigation: next manoeuvre on top, time/distance left at the bottom -->
   <div id="navBanner" class="navbanner hidden" role="status" aria-live="polite">
-    <div class="nb-icon" id="nbIcon">↑</div>
+    <div class="nb-icon" id="nbIcon"></div>
     <div class="nb-main"><div class="nb-dist" id="nbDist"></div><div class="nb-text" id="nbText"></div></div>
   </div>
   <ul id="navSteps" class="card steps navsteps hidden"></ul>
@@ -122,6 +123,7 @@
     <button class="drawer-item" id="miAbout">About &amp; attribution</button>
     <button class="drawer-item" id="miPrivacy">Privacy</button>
     <a class="drawer-item" id="miSource" href="https://anonymous.4open.science/r/No-Account-No-App-No-Tracking-Maps-1CF7/" target="_blank" rel="noopener noreferrer">Download the source code</a>
+    <button class="drawer-item" id="miTheme">Themes</button>
     <div id="drawerStatus" class="drawer-status"></div>
   </nav>
 
@@ -156,6 +158,12 @@
         <button id="setSave" class="btn primary">Save</button>
       </div>
     </div>
+  </div>
+
+  <!-- Themes: a strip at the bottom, so that the map shows each one as you tap it -->
+  <div id="themeSheet" class="themesheet hidden" role="dialog" aria-label="Themes">
+    <div class="theme-head"><h3>Themes</h3><button id="themeClose" class="btn primary">Done</button></div>
+    <div id="themeList" class="theme-list" role="radiogroup" aria-label="Theme"></div>
   </div>
 
   <!-- City picker: which city's search and directions data to use -->
@@ -228,6 +236,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="config.js"></script>
+  <script src="themes.js"></script>
   <script src="boot.js"></script>
 </body>
 </html>
