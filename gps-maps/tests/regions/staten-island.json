@@ -51,8 +51,8 @@
     "place": ["Snug Harbor", "snug harbor"],
     "chain": ["Dunkin", "dunkin"],
     "addresses": [
-      ["2655 Richmond Ave", "^\\d+ .*(richmond)"],
-      ["10 Richmond Ter", "^\\d+ .*(richmond)"]
+      ["2655 Richmond Ave", "^[\\d-]+ .*(richmond)"],
+      ["10 Richmond Ter", "^[\\d-]+ .*(richmond)"]
     ],
     "landmarks": [
       ["Staten Island Mall", 40.582, -74.165, 700],
@@ -99,7 +99,7 @@
         [40.62088, -74.07558]
       ],
       "mode": "quiet",
-      "far": [40.659, -74.087]
+      "far": [40.625, -74.09]
     },
     "offroad": [
       [40.48925, -74.277],

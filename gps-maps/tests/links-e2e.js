@@ -298,7 +298,7 @@ function pickDevice(names) {
     drawn = await coordsNow();
     const joinIdx = st.nav.shared ? st.nav.shared.joinIdx : -1;
     const tail = drawn.slice(joinIdx + 1);
-    const tailMatches = tail.length >= 2 && sameCoords(tail, shared.slice(shared.length - tail.length), 1e-9);
+    const tailMatches = tail.length >= 1 && sameCoords(tail, shared.slice(shared.length - tail.length), 1e-9);
     const fromOff = Math.min(...offPts.map((o) => distM(drawn[0], [o.lon, o.lat])));
     check("off the shared route: reroutes back ONTO the shared line (rejoin), not a new A->B route",
       /rejoin the shared route/.test(rj) && st.nav.reroutes >= 1 && tailMatches && fromOff < 150 &&

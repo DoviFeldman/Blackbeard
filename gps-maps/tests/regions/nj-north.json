@@ -51,8 +51,8 @@
     "place": ["Liberty State Park", "^liberty state park$"],
     "chain": ["Dunkin", "dunkin"],
     "addresses": [
-      ["920 Broad St Newark", "^\\d+ .*(broad)"],
-      ["280 Grove St Jersey City", "^\\d+ .*(grove)"]
+      ["920 Broad St Newark", "^[\\d-]+ .*(broad)"],
+      ["280 Grove St Jersey City", "^[\\d-]+ .*(grove)"]
     ],
     "landmarks": [
       ["Newark Liberty International Airport", 40.6895, -74.1745, 2500],
@@ -105,8 +105,8 @@
       "far": [40.76, -74.0444]
     },
     "offroad": [
-      [40.65717, -74.05979],
-      [40.66917, -74.04779]
+      [40.68535, -74.17359],
+      [40.69735, -74.16159]
     ]
   }
 }

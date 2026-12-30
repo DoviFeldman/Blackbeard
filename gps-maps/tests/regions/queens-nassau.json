@@ -51,8 +51,8 @@
     "place": ["Citi Field", "^citi field$"],
     "chain": ["Starbucks", "starbucks"],
     "addresses": [
-      ["120-55 Queens Blvd", "^\\d+ .*(queens)"],
-      ["136-20 Roosevelt Ave", "^\\d+ .*(roosevelt)"]
+      ["120-55 Queens Blvd", "^[\\d-]+ .*(queens)"],
+      ["136-20 Roosevelt Ave", "^[\\d-]+ .*(roosevelt)"]
     ],
     "landmarks": [
       ["Citi Field", 40.7571, -73.8458, 500],

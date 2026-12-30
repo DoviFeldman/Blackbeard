@@ -51,8 +51,8 @@
     "place": ["Muhlenberg College", "^muhlenberg college$"],
     "chain": ["Wawa", "wawa"],
     "addresses": [
-      ["701 Hamilton St Allentown", "^\\d+ .*(hamilton)"],
-      ["100 E 3rd St Bethlehem", "^\\d+ .*(3rd)"]
+      ["701 Hamilton St Allentown", "^[\\d-]+ .*(hamilton)"],
+      ["100 E 3rd St Bethlehem", "^[\\d-]+ .*(3rd)"]
     ],
     "landmarks": [
       ["Lehigh University", 40.606, -75.378, 1500],
@@ -101,7 +101,7 @@
         [40.60386, -75.44176]
       ],
       "mode": "quiet",
-      "far": [40.5863, -75.4834]
+      "far": [40.62, -75.487]
     },
     "offroad": [
       [40.90257, -75.77299],

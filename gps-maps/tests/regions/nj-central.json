@@ -51,8 +51,8 @@
     "place": ["Rutgers Gardens", "rutgers gardens"],
     "chain": ["Dunkin", "dunkin"],
     "addresses": [
-      ["100 Nassau St Princeton", "^\\d+ .*(nassau)"],
-      ["55 Parsonage Rd Edison", "^\\d+ .*(parsonage)"]
+      ["100 Nassau St Princeton", "^[\\d-]+ .*(nassau)"],
+      ["55 Parsonage Rd Edison", "^[\\d-]+ .*(parsonage)"]
     ],
     "landmarks": [
       ["Princeton University", 40.344, -74.656, 1200],
@@ -104,8 +104,8 @@
       "far": [40.5123, -74.456]
     },
     "offroad": [
-      [40.31356, -74.52604],
-      [40.32556, -74.51404]
+      [40.55431, -74.92504],
+      [40.56631, -74.91304]
     ]
   }
 }

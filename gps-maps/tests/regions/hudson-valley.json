@@ -16,8 +16,8 @@
     "from": [-73.9204, 41.2901],
     "checks": [
       [
-        "Dunkin",
-        "^Dunkin",
+        "Walgreens",
+        "^Walgreens",
         {
           "minN": 2
         }
@@ -49,10 +49,10 @@
     "here": [41.2901, -73.9204],
     "fresh": [41.28898, -73.9187],
     "place": ["Blue Mountain Reservation", "blue mountain reservation"],
-    "chain": ["Dunkin", "dunkin"],
+    "chain": ["Walgreens", "walgreens"],
     "addresses": [
-      ["400 E Main St Mount Kisco", "^\\d+ .*(main)"],
-      ["498 Red Apple Ct Central Valley", "^\\d+ .*(red apple)"]
+      ["400 E Main St Mount Kisco", "^[\\d-]+ .*(main)"],
+      ["498 Red Apple Ct Central Valley", "^[\\d-]+ .*(red apple)"]
     ],
     "landmarks": [
       ["Woodbury Common Premium Outlets", 41.316, -74.126, 900],
@@ -74,12 +74,11 @@
       ["498 Red Apple Ct Central Valley", "red apple", 498]
     ],
     "chains": [
-      ["Dunkin", "home", "dunkin"],
-      ["Dunkin", "second", "dunkin"],
+      ["Walgreens", "home", "walgreens"],
+      ["Walgreens", "second", "walgreens"],
       ["Starbucks", "home", "starbucks"],
       ["McDonald's", "home", "mcdonald"],
-      ["CVS", "second", "cvs"],
-      ["Walgreens", "second", "walgreens"]
+      ["CVS", "second", "cvs"]
     ],
     "places": [
       ["Woodbury Common Premium Outlets", 41.316, -74.126, 900],
@@ -97,7 +96,7 @@
         [41.27377, -73.89395]
       ],
       "mode": "quiet",
-      "far": [41.3061, -73.9324]
+      "far": [41.275, -73.935]
     },
     "offroad": [
       [41.46508, -73.79728],
