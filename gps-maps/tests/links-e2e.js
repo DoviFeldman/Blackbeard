@@ -352,7 +352,15 @@ function pickDevice(names) {
     st = await state();
     check("waiting 60 m from the road at the start: not off route, no reroute", st.nav.active && st.nav.reroutes === 0, "reroutes " + st.nav.reroutes);
     // straying on the way there: the new way still goes to the start of the shared route
-    const far2 = offset(away, awaySide(drawn, g0[0]), 150);
+    // (a point well away from the whole way: it may bend back past a fixed one)
+    const way = await coordsNow();
+    const offWay = (p) => RL.nearestOnLine(way, p[0], p[1]).d;
+    let far2 = null;
+    for (const m of [150, 200, 250, 300]) for (let b = 0; b < 360; b += 30) {
+      const p = offset(away, b, m);
+      if (!far2 || offWay(p) > offWay(far2)) far2 = p;
+      if (offWay(far2) > 130) break;
+    }
     mark = logs.length;
     await evalq((c) => window.__geo.pushSeq(c, 60), still(far2, 5));
     const strayed = await waitLog(/GPSMAPS nav (reroute ok|rejoin failed)/, 30000, mark).catch((e) => e.message);
