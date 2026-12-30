@@ -1833,7 +1833,7 @@
     nav.total = nav.cum[n - 1];
     nav.stepPos = nav.steps.map((st) => nav.cum[Math.min(n - 1, Math.max(0, (st.interval || [0])[0]))]);
     nav.step = Math.min(1, Math.max(0, nav.steps.length - 1));
-    nav.seg = 0; nav.along = 0; nav.offCount = 0; nav.offRoute = false; nav.lastLine = -1;
+    nav.seg = 0; nav.along = 0; nav.offCount = 0; nav.offRoute = false; nav.lastLine = -1; nav.startOff = null;
     nav.remaining = nav.total; nav.remainingTime = path.time || 0;
     navStopsAlong();
     $("navSteps").innerHTML = stepsHtml(path);
@@ -1903,7 +1903,12 @@
   function navOnFix(loc, jump, sinceLast) {
     if (!nav.coords) return;
     const s = navSnap(loc.lon, loc.lat);
-    const offLimit = Math.max(35, Math.min(60, loc.acc || 0));
+    let offLimit = Math.max(35, Math.min(60, loc.acc || 0));
+    // starting in a park or a big parking lot: the route begins at the nearest road, so being that
+    // far from it is not "off route" until the road is reached (or you move away from it)
+    if (nav.startOff == null) nav.startOff = s.along < 30 && s.d <= 300 ? s.d : 0;
+    if (s.d <= offLimit) nav.startOff = 0;
+    else if (nav.startOff) offLimit = Math.max(offLimit, nav.startOff + 25);
     let lon = loc.lon, lat = loc.lat, bearing = loc.heading;
     if (s.d > offLimit) {
       if (!nav.offCount) nav.offSince = loc.ts;
@@ -2025,7 +2030,9 @@
     try {
       const a = [loc.lon, loc.lat];
       const near = RouteLink.nearestOnLine(b.coords, loc.lon, loc.lat, { cum: b.cum, fromAlong: Math.max(0, (sh.progress || 0) - 30) });
-      const target = Math.min(b.total, near.along + 30);
+      // still on the way to the chosen start (or nearest point) of the shared route: keep going there
+      const approach = !!sh.approach && nav.along < nav.cum[Math.min(sh.joinIdx, nav.cum.length - 1)] - 1;
+      const target = approach ? sh.joinAlong : Math.min(b.total, near.along + 30);
       let path, joinAlong = target;
       if (b.total - target < 40) {
         path = await routeLeg(a, b.coords[b.coords.length - 1], b.path.shared.mode);
@@ -2041,7 +2048,7 @@
       path.shared = b.path.shared;
       currentPath = path;
       navLoadPath(path);
-      nav.shared = { base: b, joinIdx: path.joinIdx, joinAlong, progress: sh.progress };
+      nav.shared = { base: b, joinIdx: path.joinIdx, joinAlong, progress: sh.progress, approach };
       setOverlay("route", lineFeature(path.points.coordinates));
       setOverlay("route-done", emptyFC());
       console.log("GPSMAPS nav reroute ok #" + nav.reroutes + " (rejoin the shared route at " + Math.round(joinAlong) + " m of " +
@@ -2142,7 +2149,7 @@
       path.shared = b.path.shared;
       path.stops = b.path.stops;
       path.sharedBase = null;
-      beginNav(path, { base: b, joinIdx: path.joinIdx, joinAlong: at.along, progress: at.along }, how + ": " + Math.round(appr.distance) + " m to the route, joining at " + Math.round(at.along) + " m");
+      beginNav(path, { base: b, joinIdx: path.joinIdx, joinAlong: at.along, progress: at.along, approach: true }, how + ": " + Math.round(appr.distance) + " m to the route, joining at " + Math.round(at.along) + " m");
     } catch (e) {
       console.warn("GPSMAPS route to the shared route failed: " + e.message);
       openSheet('<h2>No route</h2><div class="sub">' + esc(e.message) + "</div>");

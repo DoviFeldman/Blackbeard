@@ -257,6 +257,7 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - **Long car trips** (Deal to Baltimore, 176 miles): directions of both ends plus one 4 MB file, `northeast-roads`, with only the main roads of the whole region. The roads are split at the edge of every area so the files meet there. Joining takes 1 to 2 seconds, the route under half a second.
 - **Towns in search:** "100 E County Line Rd Lakewood" or "Wawa Jackson" looks in that town first, a town's own name finds the town, and results show the town with the ZIP code. "Fort McHenry Baltimore" from New Jersey offers to search the Baltimore area.
 - **Fixed on the way, in every city:** a route could fail with "No route found" when it started next to a one-way road that leads into a park or parking lot and not out. It now starts from the nearest road you can leave by.
+- **Fixed in navigation:** starting from a spot well away from the road (a park, a big parking lot) counted as "off route" at once, and on a shared route that could skip the start you chose to go to. Both now wait until you reach the road, and a new way still leads to the chosen start.
 - **Android app:** the new areas are not inside the APK (it would be 200 MB bigger). The app downloads one from the website when first used and renews it every two weeks.
 - **Tests:** data for each new area, `far-area-test.js` and `far-e2e.js` for the long trips.
 - **Limits:** far trips are for cars only, with up to four areas; between the areas only main roads are known.

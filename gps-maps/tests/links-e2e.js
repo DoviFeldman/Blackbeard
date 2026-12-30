@@ -333,6 +333,45 @@ function pickDevice(names) {
     const gsTail = drawn.slice(st.nav.shared.joinIdx);
     check("'Go to start': routes you to the start, then the whole shared line follows", /go to start/.test(gs) && distM(drawn[0], far) < 80 &&
       sameCoords(gsTail, shared, 1e-9) && st.nav.shared.joinAlong === 0, gs + "; approach " + st.nav.shared.joinIdx + " points, then " + gsTail.length + " shared points");
+    // standing 60 m from the road where the way starts: not "off route"
+    const g0 = sample(drawn, 0, 30, 5), away = offset(g0[0].p, awaySide(drawn, g0[0]), 60);
+    let gts = Date.now() + 900000;
+    const still = (p, n) => Array.from({ length: n }, () => ({ lat: p[1], lon: p[0], acc: 6, speed: 0, ts: (gts += 2500) }));
+    mark = logs.length;
+    await page.click("#navEnd");
+    await evalq((p) => window.__geo.push(p), still(away, 1)[0]);
+    await page.waitForTimeout(400);
+    mark = await openLink("#" + frag + "&t=away");
+    await waitLog(/GPSMAPS shared route shown/, 60000, mark);
+    await page.click("#startNav");
+    await page.waitForSelector("#goStart", { timeout: 5000 });
+    await page.click("#goStart");
+    await waitLog(/GPSMAPS nav start shared/, 30000, mark);
+    await evalq((c) => window.__geo.pushSeq(c, 60), still(away, 6));
+    await page.waitForTimeout(500);
+    st = await state();
+    check("waiting 60 m from the road at the start: not off route, no reroute", st.nav.active && st.nav.reroutes === 0, "reroutes " + st.nav.reroutes);
+    // straying on the way there: the new way still goes to the start of the shared route
+    const far2 = offset(away, awaySide(drawn, g0[0]), 150);
+    mark = logs.length;
+    await evalq((c) => window.__geo.pushSeq(c, 60), still(far2, 5));
+    const strayed = await waitLog(/GPSMAPS nav (reroute ok|rejoin failed)/, 30000, mark).catch((e) => e.message);
+    st = await state();
+    check("straying on the way to the start: the new way still leads to the start", /rejoin the shared route at 0 m/.test(strayed) && st.nav.shared.joinAlong === 0, strayed);
+    await page.click("#navEnd");
+    await evalq((p) => window.__geo.push(p), { lat: far[1], lon: far[0], acc: 6 });
+    await page.waitForTimeout(400);
+    mark = await openLink("#" + frag + "&t=far1");
+    await waitLog(/GPSMAPS shared route shown/, 60000, mark);
+    await page.click("#startNav");
+    await page.waitForSelector("#goStart", { timeout: 5000 });
+    await page.click("#goStart");
+    await waitLog(/GPSMAPS nav start shared/, 30000, mark);
+    await page.waitForTimeout(300);
+    drawn = await coordsNow();
+    st = await state();
+    // two fixes at the far point, 4 s apart: what made this fail now and then on slow machines
+    await evalq((c) => window.__geo.pushSeq(c, 60), [0, 4000, 8000].map((d) => ({ lat: far[1], lon: far[0], acc: 6, speed: 0, ts: (gts += d) })));
     const gInfo = RL.lineInfo(drawn);
     const drive = sample(drawn, 3, gInfo.cum[st.nav.shared.joinIdx] + 300, 13);
     await walk(drive, 13, 1000);
