@@ -232,7 +232,7 @@ function pickDevice(names) {
   }
   console.log("device: " + results.deviceName + " (" + browserType.name() + ")" + (LEGACY ? " legacy engine" : "") + ", city: " + REGION);
   const launch = browserType === pw.chromium
-    ? { channel: process.env.PW_CHANNEL || undefined, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--force-gpu-mem-available-mb=2048"] }
+    ? { channel: process.env.PW_CHANNEL || undefined, executablePath: process.env.CHROME_PATH || undefined, args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--force-gpu-mem-available-mb=2048"] }
     : {};
   const browser = await browserType.launch(launch);
   const context = await browser.newContext(Object.assign({}, ctxOpts, {

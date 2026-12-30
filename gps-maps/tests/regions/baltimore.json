@@ -47,7 +47,7 @@
   },
   "e2e": {
     "here": [39.2904, -76.6122],
-    "fresh": [39.29041, -76.6122],
+    "fresh": [39.29205, -76.61251],
     "place": ["Fort McHenry National Monument and Historic Shrine", "fort mchenry"],
     "chain": ["Royal Farms", "royal farms"],
     "addresses": [
@@ -96,8 +96,8 @@
     "e2e": {
       "via": [
         [39.2904, -76.6122],
-        [39.29041, -76.6122],
-        [39.29041, -76.6122]
+        [39.30373, -76.6133],
+        [39.3172, -76.61418]
       ],
       "mode": "quiet",
       "far": [39.2744, -76.6242]
