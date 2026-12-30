@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the annapolis region (Annapolis + Columbia): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Annapolis -> Severna Park",
+      [-76.4952, 38.9784],
+      [-76.5452, 39.0704]
+    ],
+    [
+      "Bowie -> Columbia",
+      [-76.7302, 38.9427],
+      [-76.861, 39.2037]
+    ]
+  ],
+  "search": {
+    "from": [-76.4952, 38.9784],
+    "checks": [
+      [
+        "Royal Farms",
+        "^Royal Farms",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Quiet Waters Park",
+        "(?:Quiet Waters Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Main St Annapolis",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "2002 Annapolis Mall Rd Annapolis",
+        "^2002\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [38.9784, -76.4952],
+    "fresh": [38.97831, -76.4952],
+    "place": ["Quiet Waters Park", "quiet waters park"],
+    "chain": ["Royal Farms", "royal farms"],
+    "addresses": [
+      ["100 Main St Annapolis", "^\\d+ .*(main)"],
+      ["2002 Annapolis Mall Rd Annapolis", "^\\d+ .*(annapolis mall)"]
+    ],
+    "landmarks": [
+      ["United States Naval Academy", 38.983, -76.484, 900],
+      ["Maryland State House", 38.9788, -76.4909, 400],
+      ["The Mall in Columbia", 39.215, -76.861, 700]
+    ],
+    "farRoute": "38.9784,-76.4952;39.0704,-76.5452;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [38.9784, -76.4952, "Annapolis"],
+      "second": [38.9427, -76.7302, "Bowie"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Main St Annapolis", "main", 100],
+      ["2002 Annapolis Mall Rd Annapolis", "annapolis mall", 2002],
+      ["10300 Little Patuxent Pkwy Columbia", "little patuxent", 10300],
+      ["100 Crain Hwy Glen Burnie", "crain", 100]
+    ],
+    "chains": [
+      ["Royal Farms", "home", "royal farms"],
+      ["Royal Farms", "second", "royal farms"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["United States Naval Academy", 38.983, -76.484, 900],
+      ["Maryland State House", 38.9788, -76.4909, 400],
+      ["The Mall in Columbia", 39.215, -76.861, 700],
+      ["Arundel Mills", 39.156, -76.725, 900],
+      ["Bowie State University", 39.019, -76.758, 900],
+      ["Sandy Point State Park", 39.013, -76.401, 1500]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [38.9784, -76.4952],
+        [38.97831, -76.4952],
+        [38.97831, -76.4952]
+      ],
+      "mode": "quiet",
+      "far": [38.9624, -76.5072]
+    },
+    "offroad": [
+      [39.06628, -76.80459],
+      [39.07828, -76.79259]
+    ]
+  }
+}

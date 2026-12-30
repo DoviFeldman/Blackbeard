@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the nj-central region (Central Jersey (Edison, New Brunswick, Princeton)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "New Brunswick -> Princeton",
+      [-74.444, 40.4963],
+      [-74.659, 40.3503]
+    ],
+    [
+      "Edison -> Trenton",
+      [-74.4121, 40.5187],
+      [-74.7597, 40.2206]
+    ]
+  ],
+  "search": {
+    "from": [-74.444, 40.4963],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Rutgers Gardens",
+        "(?:Rutgers Gardens)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Nassau St Princeton",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "55 Parsonage Rd Edison",
+        "^55\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.4963, -74.444],
+    "fresh": [40.49627, -74.44419],
+    "place": ["Rutgers Gardens", "rutgers gardens"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["100 Nassau St Princeton", "^\\d+ .*(nassau)"],
+      ["55 Parsonage Rd Edison", "^\\d+ .*(parsonage)"]
+    ],
+    "landmarks": [
+      ["Princeton University", 40.344, -74.656, 1200],
+      ["Menlo Park Mall", 40.548, -74.338, 600],
+      ["Bridgewater Commons", 40.587, -74.618, 700]
+    ],
+    "farRoute": "40.4963,-74.444;40.3503,-74.659;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.4963, -74.444, "New Brunswick"],
+      "second": [40.5187, -74.4121, "Edison"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Nassau St Princeton", "nassau", 100],
+      ["55 Parsonage Rd Edison", "parsonage", 55],
+      ["125 W State St Trenton", "state", 125],
+      ["400 Commons Way Bridgewater", "commons", 400]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Princeton University", 40.344, -74.656, 1200],
+      ["Menlo Park Mall", 40.548, -74.338, 600],
+      ["Bridgewater Commons", 40.587, -74.618, 700],
+      ["New Jersey State House", 40.2204, -74.7699, 500],
+      ["Quaker Bridge Mall", 40.29, -74.682, 700],
+      ["Princeton Junction", 40.3164, -74.6233, 1000]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.4963, -74.444],
+        [40.49627, -74.44419],
+        [40.49627, -74.44419]
+      ],
+      "mode": "quiet",
+      "far": [40.5123, -74.456]
+    },
+    "offroad": [
+      [40.31356, -74.52604],
+      [40.32556, -74.51404]
+    ]
+  }
+}

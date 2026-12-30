@@ -94,7 +94,7 @@ body.themed { --text: var(--ink); --muted: var(--mut); --blue: var(--acc); --sha
 
 /* A scrolling panel that is solid and exactly square makes Chromium leave out the map behind it
    (the whole map goes blank), so the square themes still have a 1px corner here. */
-.themed .sheet { background: var(--card); color: var(--ink); border-radius: var(--sr, 26px 26px 0 0); box-shadow: var(--sh); padding: 20px 22px calc(16px + var(--safe-bottom)); }
+.themed .sheet { background: var(--card); background: color-mix(in srgb, var(--card) 99.6%, transparent); color: var(--ink); border-radius: var(--sr, 26px 26px 0 0); box-shadow: var(--sh); padding: 20px 22px calc(16px + var(--safe-bottom)); }
 .themed .sheet h2, .themed .drawer-title, .themed .dialog-card h3, .themed .theme-head h3 { font-family: var(--fd), serif; font-weight: var(--fw, 400); font-size: 25px; line-height: 1.15; color: var(--big, var(--ink)); }
 .themed .sheet .sub { font-size: 15px; margin: 6px 0 14px; }
 .themed .route-time { font: var(--fw, 400) var(--big1, 42px)/1 var(--fd), serif; color: var(--big, var(--ink)); }

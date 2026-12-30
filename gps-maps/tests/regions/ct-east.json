@@ -1,0 +1,109 @@
+{
+  "about": "Test data for the ct-east region (Connecticut East (New London, Norwich, Mystic)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "New London -> Norwich",
+      [-72.0995, 41.3557],
+      [-72.0759, 41.5243]
+    ],
+    [
+      "Norwich -> Storrs",
+      [-72.0759, 41.5243],
+      [-72.2495, 41.8084]
+    ]
+  ],
+  "search": {
+    "from": [-72.0995, 41.3557],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Connecticut College",
+        "(?:Connecticut College)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 State St New London",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "55 Coogan Blvd Mystic",
+        "^55\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.3557, -72.0995],
+    "fresh": [41.3557, -72.09952],
+    "place": ["Connecticut College", "^connecticut college$"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["100 State St New London", "^\\d+ .*(state)"],
+      ["55 Coogan Blvd Mystic", "^\\d+ .*(coogan)"]
+    ],
+    "landmarks": [
+      ["Mystic Aquarium", 41.373, -71.953, 500],
+      ["Mystic Seaport", 41.362, -71.966, 600],
+      ["Mohegan Sun", 41.491, -72.089, 900]
+    ],
+    "farRoute": "41.3557,-72.0995;41.5243,-72.0759;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.3557, -72.0995, "New London"],
+      "second": [41.5243, -72.0759, "Norwich"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 State St New London", "state", 100],
+      ["55 Coogan Blvd Mystic", "coogan", 55],
+      ["1 Mohegan Sun Blvd Uncasville", "mohegan sun", 1],
+      ["100 Main St Norwich", "main", 100]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Mystic Aquarium", 41.373, -71.953, 500],
+      ["Mystic Seaport", 41.362, -71.966, 600],
+      ["Mohegan Sun", 41.491, -72.089, 900],
+      ["University of Connecticut", 41.807, -72.252, 2000]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.3557, -72.0995],
+        [41.3557, -72.09952],
+        [41.3557, -72.09952]
+      ],
+      "mode": "quiet",
+      "far": [41.3397, -72.1115]
+    },
+    "offroad": [
+      [41.262, -72.464],
+      [41.274, -72.452]
+    ]
+  }
+}

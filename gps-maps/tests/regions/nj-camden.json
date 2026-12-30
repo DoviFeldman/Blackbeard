@@ -1,0 +1,109 @@
+{
+  "about": "Test data for the nj-camden region (South Jersey (Cherry Hill, Camden)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Haddonfield -> Moorestown",
+      [-75.033, 39.8976],
+      [-74.948, 39.969]
+    ],
+    [
+      "Camden -> Glassboro",
+      [-75.119, 39.9448],
+      [-75.1118, 39.7029]
+    ]
+  ],
+  "search": {
+    "from": [-75.033, 39.8976],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Cherry Hill Mall",
+        "(?:Cherry Hill Mall)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "2000 Route 38 Cherry Hill",
+        "^2000\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "520 Market St Camden",
+        "^520\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [39.8976, -75.033],
+    "fresh": [39.89755, -75.03296],
+    "place": ["Cherry Hill Mall", "^cherry hill mall$"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["2000 Route 38 Cherry Hill", "^\\d+ .*(38)"],
+      ["520 Market St Camden", "^\\d+ .*(market)"]
+    ],
+    "landmarks": [
+      ["Adventure Aquarium", 39.9447, -75.1312, 400],
+      ["Rowan University", 39.71, -75.119, 1500],
+      ["Battleship New Jersey", 39.9393, -75.1329, 400]
+    ],
+    "farRoute": "39.8976,-75.033;39.969,-74.948;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [39.8976, -75.033, "Haddonfield"],
+      "second": [39.9448, -75.119, "Camden"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["2000 Route 38 Cherry Hill", "38", 2000],
+      ["520 Market St Camden", "market", 520],
+      ["100 Kings Hwy E Haddonfield", "kings", 100],
+      ["201 Mullica Hill Rd Glassboro", "mullica hill", 201]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Adventure Aquarium", 39.9447, -75.1312, 400],
+      ["Rowan University", 39.71, -75.119, 1500],
+      ["Battleship New Jersey", 39.9393, -75.1329, 400],
+      ["Moorestown Mall", 39.943, -74.96, 600]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [39.8976, -75.033],
+        [39.89755, -75.03296],
+        [39.89755, -75.03296]
+      ],
+      "mode": "quiet",
+      "far": [39.8816, -75.045]
+    },
+    "offroad": [
+      [39.88537, -75.14467],
+      [39.89737, -75.13267]
+    ]
+  }
+}

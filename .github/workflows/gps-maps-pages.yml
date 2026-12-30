@@ -99,6 +99,8 @@ jobs:
           - { home: miami, other: fort-lauderdale }
           - { home: la-central, other: la-north }
           - { home: phoenix, other: phoenix-east }
+          - { home: nj-shore, other: nj-central }
+          - { home: baltimore, other: annapolis }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -115,6 +117,45 @@ jobs:
       - name: Join the graphs, route across, stops, links, check
         run: node gps-maps/tests/cross-area-test.js "${{ matrix.home }}" gps-maps/web/data
 
+  # Trips between areas that do not touch (Deal to Baltimore), over the main-roads file
+  far-area:
+    name: Far trips (router, route-cli, browser)
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Router and route-cli
+        run: node gps-maps/tests/far-area-test.js _site/data
+      - uses: actions/cache@v4
+        with:
+          path: ~/pw-debs
+          key: pw-debs-${{ runner.os }}-chromium-v1
+      - name: Install Playwright
+        run: bash gps-maps/tests/install-playwright.sh chromium
+      - name: In the browser
+        working-directory: gps-maps/tests
+        env:
+          PW_CHANNEL: chromium
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/_site" >/dev/null 2>&1 &
+          sleep 1
+          DEVICE=android OUT=out/far-android node far-e2e.js
+          DEVICE=desktop OUT=out/far-desktop node far-e2e.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-far
+          path: gps-maps/tests/out/
+          if-no-files-found: warn
+
   # Place link copy, stops, Share route, navigation through a stop, trips into the next area
   # (its files downloaded only when needed) and search in the next area, in the browser
   features:
@@ -129,6 +170,7 @@ jobs:
           - { home: miami, device: android }
           - { home: la-central, device: desktop }
           - { home: phoenix, device: android }
+          - { home: nj-shore, device: android }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -325,7 +367,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: [site, e2e, unit, route-links, cross-area, features]
+    needs: [site, e2e, unit, route-links, cross-area, far-area, features]
     # the github-pages environment only accepts the default branch; other branches stop after the tests
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -395,6 +437,7 @@ jobs:
             curl -fsS -o /dev/null -w "$r graph %{http_code} %{size_download} bytes\n" "${URL}data/$r-graph.gmg"
             curl -fsS -o /dev/null -w "$r search %{http_code} %{size_download} bytes\n" "${URL}data/$r-search.gms"
           done
+          curl -fsS -o /dev/null -w "northeast-roads graph %{http_code} %{size_download} bytes\n" "${URL}data/northeast-roads-graph.gmg"
           curl -fsS "${URL}data/manifest.json"
           curl -fsS "${URL}manifest.webmanifest" | python3 -c "import json,sys; m=json.load(sys.stdin); print('manifest', m['name'], m['start_url'], m['display'])"
           # the live site must be this deploy (the service worker carries the commit id)
@@ -477,6 +520,12 @@ jobs:
           key: pw-debs-${{ runner.os }}-chromium-v1
       - name: Install Playwright
         run: bash gps-maps/tests/install-playwright.sh chromium
+      - name: A far trip on the live site
+        working-directory: gps-maps/tests
+        env:
+          PW_CHANNEL: chromium
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: BASE_URL="$URL" DEVICE=android OUT=out-live/far node far-e2e.js
       - name: Features on the live site
         working-directory: gps-maps/tests
         env:

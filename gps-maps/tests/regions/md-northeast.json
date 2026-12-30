@@ -1,0 +1,109 @@
+{
+  "about": "Test data for the md-northeast region (Maryland Northeast (Bel Air, Aberdeen)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Bel Air -> Aberdeen",
+      [-76.3483, 39.5359],
+      [-76.1641, 39.5096]
+    ],
+    [
+      "White Marsh -> Havre de Grace",
+      [-76.4322, 39.3837],
+      [-76.0916, 39.5493]
+    ]
+  ],
+  "search": {
+    "from": [-76.3483, 39.5359],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Harford Community College",
+        "(?:Harford Community College)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 S Main St Bel Air",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "696 Bel Air Rd Bel Air",
+        "^696\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [39.5359, -76.3483],
+    "fresh": [39.53583, -76.34822],
+    "place": ["Harford Community College", "harford community college"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["100 S Main St Bel Air", "^\\d+ .*(main)"],
+      ["696 Bel Air Rd Bel Air", "^\\d+ .*(bel air)"]
+    ],
+    "landmarks": [
+      ["Harford Mall", 39.529, -76.356, 700],
+      ["White Marsh Mall", 39.375, -76.465, 800],
+      ["Concord Point Lighthouse", 39.5408, -76.0848, 400]
+    ],
+    "farRoute": "39.5359,-76.3483;39.5096,-76.1641;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [39.5359, -76.3483, "Bel Air"],
+      "second": [39.3837, -76.4322, "White Marsh"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 S Main St Bel Air", "main", 100],
+      ["696 Bel Air Rd Bel Air", "bel air", 696],
+      ["100 N Union Ave Havre de Grace", "union", 100],
+      ["8200 Perry Hall Blvd White Marsh", "perry hall", 8200]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Harford Mall", 39.529, -76.356, 700],
+      ["White Marsh Mall", 39.375, -76.465, 800],
+      ["Concord Point Lighthouse", 39.5408, -76.0848, 400],
+      ["Ripken Stadium", 39.532, -76.189, 900]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [39.5359, -76.3483],
+        [39.53583, -76.34822],
+        [39.53583, -76.34822]
+      ],
+      "mode": "quiet",
+      "far": [39.5519, -76.3603]
+    },
+    "offroad": [
+      [39.57203, -76.00167],
+      [39.58403, -75.98967]
+    ]
+  }
+}

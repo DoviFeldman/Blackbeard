@@ -80,7 +80,8 @@ class UsageError extends Error {}
 function die(msg, code) { console.error("route-cli: " + msg); process.exit(code == null ? 2 : code); }
 
 // ---------- regions and data ----------
-const REGIONS = JSON.parse(fs.readFileSync(path.join(WEB, "regions.json"), "utf8")).regions;
+const RJ = JSON.parse(fs.readFileSync(path.join(WEB, "regions.json"), "utf8"));
+const REGIONS = RJ.regions, OVERVIEWS = RJ.overviews || [];   // overviews: main roads between far areas
 function pointInPolygon(lon, lat, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -119,7 +120,7 @@ function regionAt(lon, lat) {
   });
   return best;
 }
-function regionById(id) { return REGIONS.find((r) => r.id === id) || null; }
+function regionById(id) { return REGIONS.concat(OVERVIEWS).find((r) => r.id === id) || null; }
 
 let ARGS = {};
 function dataDir() { return path.resolve(ARGS.data || path.join(WEB, "data")); }
@@ -139,7 +140,7 @@ function router(which) {
       if (!fs.existsSync(f)) die("no road graph for " + id + " at " + f + " (download it: see AI-ROUTES.md, 'Get the city files')");
       if (i === 0) global.GPSRouter.load(readBuf(f));
       else {
-        const st = global.GPSRouter.merge(readBuf(f));
+        const st = global.GPSRouter.merge(readBuf(f), OVERVIEWS.some((o) => o.id === id));
         if (ARGS.verbose) console.error("joined " + id + ": " + st.joined + " shared junctions, " + st.duplicates + " shared road pieces, " + st.ms + " ms");
       }
     });
@@ -214,10 +215,10 @@ function regionForPoints(pts) {
     if (ids.some((r) => !r)) throw new UsageError("unknown region " + ARGS.region);
     return areaList(ids);
   }
-  const r = RL.areasForPoints(REGIONS, pts.map((p) => [p.lon, p.lat]));
-  if (r.areas.length) return areaList(r.areas);
+  const r = RL.areasForPoints(REGIONS, pts.map((p) => [p.lon, p.lat]), [], OVERVIEWS);
+  if (r.areas.length) return areaList(r.areas.concat(r.overview || []));   // the main roads last
   const e = r.ends || [];
-  if (e[0] && e[1]) throw new UsageError("the points are in " + e[0].id + " and " + e[1].id + ", which are not neighbouring areas (a route may use one area or two that overlap)");
+  if (e[0] && e[1]) throw new UsageError("the points are in " + e[0].id + " and " + e[1].id + ", which are not neighbouring areas (a route may use one area, two that overlap, or areas with the same \"overview\" in regions.json)");
   throw new UsageError("the points are not in a covered city (" + REGIONS.map((x) => x.id).join(", ") + ")");
 }
 function modeArg(m) {
@@ -229,8 +230,16 @@ function modeArg(m) {
 // ---------- routing and analysis ----------
 function routeThrough(reg, pts, mode) {
   const R = router(Array.isArray(reg) ? reg : [reg]);
+  if (Array.isArray(reg) && reg.some((x) => OVERVIEWS.indexOf(x) >= 0) && (mode === "bike" || mode === "walk")) throw new UsageError(mode + " routes work inside one area or two neighbouring areas only");
   const legs = [];
-  for (let i = 0; i < pts.length - 1; i++) legs.push(R.route([pts[i].lon, pts[i].lat], [pts[i + 1].lon, pts[i + 1].lat], mode));
+  try {
+    for (let i = 0; i < pts.length - 1; i++) legs.push(R.route([pts[i].lon, pts[i].lat], [pts[i + 1].lon, pts[i + 1].lat], mode));
+  } catch (e) {
+    // two neighbours whose roads do not meet inside them: over the main roads, as the app does
+    const ov = Array.isArray(reg) && reg.length === 2 && mode !== "bike" && mode !== "walk" && OVERVIEWS.find((o) => reg.every((a) => a.overview === o.id));
+    if (!ov || !/No route found|outside the routing area/.test(e.message)) throw e;
+    return routeThrough(areaList(reg.concat(ov)), pts, mode);
+  }
   const names = pts.map((p) => p.name || "");
   const p = legs.length === 1 ? legs[0] : RL.joinLegs(legs, names.map((n, i) => (i && i < pts.length - 1 ? n : "")), { stops: true });
   if (names[names.length - 1]) p.instructions[p.instructions.length - 1].text = "Arrive at " + names[names.length - 1];
@@ -304,8 +313,8 @@ async function checkLink(link) {
     res.info.title = r.title; res.info.points = coords.length; res.info.region = r.region;
     if (r.region && !regionById(r.region)) err("unknown region \"" + r.region + "\"");
     // the area(s) the line runs through (two neighbouring areas for a trip into the next area)
-    const ar = RL.areasForPoints(REGIONS, RL.samplePoints(coords, 200), r.region ? [r.region] : []);
-    reg = ar.areas.length ? areaList(ar.areas) : (regionById(r.region) || regionAt(coords[0][0], coords[0][1]));
+    const ar = RL.areasForLine(REGIONS, coords, r.region ? [r.region] : [], OVERVIEWS, waypoints.map((w) => [w.lon, w.lat]));
+    reg = ar.areas.length ? areaList(ar.areas.concat(ar.overview || [])) : (regionById(r.region) || regionAt(coords[0][0], coords[0][1]));
   } else if (parsed.kind === "via") {
     mode = parsed.mode;
     const pts = parsed.points.map((p, i) => ({ lat: p[0], lon: p[1], name: parsed.names[i] || "" }));
@@ -523,7 +532,7 @@ const COMMANDS = {
       } else {
         const r = await resolveRoute(it);
         mode = r.route.mode;
-        const ar = RL.areasForPoints(REGIONS, RL.samplePoints(r.route.coords, 200), r.route.region ? [r.route.region] : []);
+        const ar = RL.areasForLine(REGIONS, r.route.coords, r.route.region ? [r.route.region] : [], OVERVIEWS, (r.route.waypoints || []).map((w) => [w.lon, w.lat]));
         const reg = ar.areas.length ? ar.areas : (regionById(r.route.region) ? [regionById(r.route.region)] : null);
         if (!reg) throw new UsageError("not in a covered city: " + it.slice(0, 60));
         path = r.path || router(reg).describe(r.route.coords, mode, { waypoints: r.route.waypoints });

@@ -1,0 +1,112 @@
+{
+  "about": "Test data for the nj-north region (North Jersey (Newark, Jersey City, Passaic)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Hoboken -> Newark",
+      [-74.0324, 40.744],
+      [-74.1724, 40.7357]
+    ],
+    [
+      "Elizabeth -> Paterson",
+      [-74.2107, 40.664],
+      [-74.1718, 40.9168]
+    ]
+  ],
+  "search": {
+    "from": [-74.0324, 40.744],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Liberty State Park",
+        "(?:Liberty State Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "920 Broad St Newark",
+        "^920\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "280 Grove St Jersey City",
+        "^280\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.744, -74.0324],
+    "fresh": [40.74406, -74.03238],
+    "place": ["Liberty State Park", "^liberty state park$"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["920 Broad St Newark", "^\\d+ .*(broad)"],
+      ["280 Grove St Jersey City", "^\\d+ .*(grove)"]
+    ],
+    "landmarks": [
+      ["Newark Liberty International Airport", 40.6895, -74.1745, 2500],
+      ["Prudential Center", 40.7336, -74.1711, 400],
+      ["MetLife Stadium", 40.8135, -74.0745, 700]
+    ],
+    "farRoute": "40.744,-74.0324;40.7357,-74.1724;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.744, -74.0324, "Hoboken"],
+      "second": [40.664, -74.2107, "Elizabeth"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["920 Broad St Newark", "broad", 920],
+      ["280 Grove St Jersey City", "grove", 280],
+      ["155 Market St Paterson", "market", 155],
+      ["1 Main St Hackensack", "main", 1],
+      ["50 Main St West Orange", "main", 50]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Newark Liberty International Airport", 40.6895, -74.1745, 2500],
+      ["Prudential Center", 40.7336, -74.1711, 400],
+      ["MetLife Stadium", 40.8135, -74.0745, 700],
+      ["American Dream", 40.809, -74.068, 800],
+      ["Newark Penn Station", 40.7347, -74.1642, 400],
+      ["Stevens Institute of Technology", 40.745, -74.025, 700]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.744, -74.0324],
+        [40.74406, -74.03238],
+        [40.74406, -74.03238]
+      ],
+      "mode": "quiet",
+      "far": [40.76, -74.0444]
+    },
+    "offroad": [
+      [40.65717, -74.05979],
+      [40.66917, -74.04779]
+    ]
+  }
+}

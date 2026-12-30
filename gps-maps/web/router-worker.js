@@ -14,7 +14,8 @@
  *
  * Worker messages in:  {type:"load", buffer}            -> {type:"loaded", stats}
  *                      {type:"merge", id, buffer}     -> {type:"merge", id, ok, stats|error}
- *                                                    (joins a neighbouring area's graph, see merge())
+ *                                                    (joins another area's graph, see merge();
+ *                                                    overview: true = the main roads between areas)
  *                      {type:"route", id, from, to, mode} -> {type:"route", id, ok, path|error}
  *                      {type:"describe", id, coords, mode, opts} -> {type:"describe", id, ok, path|error}
  */
@@ -101,6 +102,8 @@
   function load(buffer) {
     var t0 = Date.now();
     var g = parse(buffer);
+    g.boxes = [g.bbox];
+    g.ovStart = Infinity;
     finish(g);
     G = g;
     modeCache = {};
@@ -115,10 +118,25 @@
   // vertices in either graph (two nodes on top of each other, e.g. a bridge over a road) is left
   // unjoined, so bridges never connect to the road below. A road piece that is in both graphs
   // (same two junctions, same length) is kept once.
-  function merge(buffer) {
+  // overview = true: the buffer is a main-roads graph of a large region ("overviews" in regions.json:
+  // motorways, trunk and primary roads), joined last, so a trip between areas that do not touch
+  // runs over it. Its builder splits every road where it leaves an area's box, exactly where that
+  // area's own graph ends, so the roads continue there; its pieces inside the loaded areas are
+  // dropped (those areas have all the roads). Areas joined before it may be far apart.
+  function merge(buffer, overview) {
     if (!G) throw new Error("routing data not loaded");
+    if (G.ovStart < Infinity) throw new Error("no area can be joined after the main roads");
     var t0 = Date.now();
     var a = G, b = parse(buffer);
+    var boxes = a.boxes.map(function (x) { return x.map(function (y) { return Math.round(y * 1e6); }); });
+    // the whole piece lies in one loaded area
+    function covered(e) {
+      return boxes.some(function (x) {
+        var all = true;
+        forEachPoint(b, e, function (lat, lon) { if (lon < x[0] || lon > x[2] || lat < x[1] || lat > x[3]) all = false; });
+        return all;
+      });
+    }
     var ib = [Math.max(a.bbox[0], b.bbox[0]) - 0.002, Math.max(a.bbox[1], b.bbox[1]) - 0.002,
       Math.min(a.bbox[2], b.bbox[2]) + 0.002, Math.min(a.bbox[3], b.bbox[3]) + 0.002];
     var x0 = Math.round(ib[0] * 1e6), y0 = Math.round(ib[1] * 1e6), x1 = Math.round(ib[2] * 1e6), y1 = Math.round(ib[3] * 1e6);
@@ -198,6 +216,7 @@
           if (Math.abs(a.eLen[list[k]] - b.eLen[e]) <= Math.max(1, 0.02 * b.eLen[e])) drop = true;
         }
       }
+      if (overview && !drop && (ra < a.nV || rb < a.nV) && covered(e)) drop = true;
       if (drop) { dup++; continue; }
       keep[e] = 1; nKeep++; nShapeB += b.eShape[e + 1] - b.eShape[e];
     }
@@ -217,7 +236,8 @@
       vLat: new Int32Array(nV), vLon: new Int32Array(nV), vFlags: new Uint8Array(nV),
       eA: new Uint32Array(nE), eB: new Uint32Array(nE), eLen: new Float32Array(nE), eName: new Uint32Array(nE),
       eShape: new Uint32Array(nE + 1), sLat: new Int32Array(nS), sLon: new Int32Array(nS),
-      eCls: new Uint8Array(nE), eFlags: new Uint8Array(nE), eSpeed: new Uint8Array(nE), names: names
+      eCls: new Uint8Array(nE), eFlags: new Uint8Array(nE), eSpeed: new Uint8Array(nE), names: names,
+      boxes: overview ? a.boxes : a.boxes.concat([b.bbox]), ovStart: overview ? a.nE : Infinity
     };
     g.vLat.set(a.vLat); g.vLon.set(a.vLon); g.vFlags.set(a.vFlags);
     for (v = 0; v < b.nV; v++) {
@@ -416,6 +436,8 @@
       var t = g.eLen[e] / (speed / 3.6);
       var f = P.factor[g.eCls[e]];
       if (P.vehicle === "car" && g.eSpeed[e] >= 70) f *= P.fastRoadFactor;
+      // the long stretch between two far areas: the fastest main roads, also in quiet mode
+      if (P.vehicle === "car" && e >= g.ovStart) f = PROFILES.fastest.factor[g.eCls[e]];
       if (P.vehicle !== "car" && g.eSpeed[e] >= 55 && g.eCls[e] < 9) f *= P.fastRoadFactor;
       time[e] = t;
       cost[e] = t * f;
@@ -519,10 +541,29 @@
     var tLat = Math.round(to[1] * 1e6), tLon = Math.round(to[0] * 1e6);
     var A = snap(fLat, fLon, M), comp = A && M.main[g.eA[A.e]], B = A && snap(tLat, tLon, M, comp);
     if (!A || A.dist > 1500) throw new Error("Start is outside the routing area");
-    if (!B || B.dist > 1500) throw new Error("Destination is outside the routing area");
+    if (!B || B.dist > 1500) {
+      // roads there, but none this mode can get to from the start (a bridge without a bike path)
+      var any = snap(tLat, tLon, M);
+      throw new Error(any && any.dist <= 1500 ? "No route found between these points" : "Destination is outside the routing area");
+    }
 
     var nS = g.nE * 2;
     var r = search(B);
+    // The nearest road can be one nobody can drive out of, though it touches the network (a one-way
+    // way into a park whose exit is not in the graph): start from the nearest road outside that pocket.
+    var trap = null;
+    for (var tries = 0; r.bestState < 0 && tries < 5; tries++) {
+      var n = 0, few = Math.min(2000, g.nE * 0.1);
+      for (var i = 0; i < nS && n <= few; i++) if (r.dist[i] < Infinity) n++;
+      if (n > few) break;
+      if (!trap) trap = new Uint8Array(g.nE);
+      for (i = 0; i < nS; i++) if (r.dist[i] < Infinity) trap[i >> 1] = 1;
+      trap[A.e] = 1;
+      var A2 = snap(fLat, fLon, M, comp, function (e) { return !trap[e]; });
+      if (!A2 || A2.dist > 1500) break;
+      A = A2;
+      r = search(B);
+    }
     if (r.bestState < 0) {
       // The nearest road can be one nobody can drive into, though it touches the network: a
       // one-way exit from a parking lot or garden whose inner aisles are not in the graph
@@ -966,7 +1007,7 @@
       var m = ev.data || {};
       try {
         if (m.type === "load") root.postMessage({ type: "loaded", stats: load(m.buffer) });
-        else if (m.type === "merge") root.postMessage({ type: "merge", id: m.id, ok: true, stats: merge(m.buffer) });
+        else if (m.type === "merge") root.postMessage({ type: "merge", id: m.id, ok: true, stats: merge(m.buffer, m.overview) });
         else if (m.type === "route") root.postMessage({ type: "route", id: m.id, ok: true, path: route(m.from, m.to, m.mode) });
         else if (m.type === "describe") root.postMessage({ type: "describe", id: m.id, ok: true, path: describe(m.coords, m.mode, m.opts) });
       } catch (err) {

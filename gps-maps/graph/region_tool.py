@@ -8,6 +8,7 @@
     python3 region_tool.py matrix                   JSON list of {region, group} (CI matrix)
     python3 region_tool.py fetch-group GROUP DIR    download the group's extract ONCE and cut every
                                                     region of it to DIR/<id>.osm.pbf
+    python3 region_tool.py not-in-apk               areas the Android app downloads when first used
     python3 region_tool.py manifest DATA_DIR        write DATA_DIR/manifest.json (file sizes)
 
 Regions are listed in web/regions.json. `fetch` tries the region's "extracts" URLs in order
@@ -31,13 +32,48 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REGIONS_FILE = os.path.join(HERE, "..", "web", "regions.json")
 
 
-def load_regions(path=REGIONS_FILE):
+def load_all(path=REGIONS_FILE):
     with open(path, encoding="utf-8") as f:
-        return json.load(f)["regions"]
+        return json.load(f)
+
+
+def with_sources(j, r):
+    """"source": "northeast" in an entry = its extracts are the "sources" entry of that name:
+    several state files, merged into one (areas that cross state lines, and areas in different
+    states whose road graphs are joined, must come from the same data)."""
+    if r.get("source"):
+        r = dict(r, extracts=j["sources"][r["source"]]["merge"])
+    return r
+
+
+def load_regions(path=REGIONS_FILE):
+    j = load_all(path)
+    return [with_sources(j, r) for r in j["regions"]]
+
+
+def load_overviews(path=REGIONS_FILE):
+    j = load_all(path)
+    return [with_sources(j, r) for r in j.get("overviews", [])]
+
+
+def is_overview(reg, path=REGIONS_FILE):
+    return bool(reg) and any(o["id"] == reg["id"] for o in load_overviews(path))
+
+
+def cut_boxes(reg, path=REGIONS_FILE):
+    """Boxes at whose edges the roads are split (build_graph.py), so that graphs join there even in
+    the middle of a long bridge: all areas of an overview, or the neighbours of one of its areas."""
+    if not reg:
+        return []
+    if is_overview(reg, path):
+        return [r["bbox"] for r in load_regions(path) if r.get("overview") == reg["id"]]
+    b = reg["bbox"]
+    return [r["bbox"] for r in load_regions(path) if reg.get("overview") and r.get("overview") == reg["overview"] and r["id"] != reg["id"]
+            and r["bbox"][0] < b[2] and b[0] < r["bbox"][2] and r["bbox"][1] < b[3] and b[1] < r["bbox"][3]]
 
 
 def get_region(rid, path=REGIONS_FILE):
-    for r in load_regions(path):
+    for r in load_regions(path) + load_overviews(path):
         if r["id"] == rid:
             return r
     raise SystemExit("unknown region %r (see %s)" % (rid, path))
@@ -122,6 +158,8 @@ def download(url, dest):
 
 def group_key(reg):
     """Regions with the same extract list share one download; the key is the first file's name."""
+    if reg.get("source"):
+        return reg["source"]
     first = reg["extracts"][0].rstrip("/").split("/")[-1].split("?")[0]
     key = first.replace("-latest.osm.pbf", "").replace(".osm.pbf", "").lower()
     return "".join(c if c.isalnum() or c == "-" else "-" for c in key) or "x"
@@ -129,7 +167,7 @@ def group_key(reg):
 
 def groups():
     out = {}
-    for r in load_regions():
+    for r in load_regions() + load_overviews():
         k = group_key(r)
         g = out.setdefault(k, {"group": k, "regions": [], "entries": []})
         g["regions"].append(r["id"])
@@ -164,9 +202,11 @@ def cut(reg, src, out):
 def fetch_group(key, out_dir):
     """Download the group's extract once (first source that covers every region of the group)
     and cut each region from it (needs the osmium tool)."""
-    regs = [r for r in load_regions() if group_key(r) == key]
+    regs = [r for r in load_regions() + load_overviews() if group_key(r) == key]
     if not regs:
         raise SystemExit("unknown group " + key)
+    if regs[0].get("source"):
+        return fetch_merged(key, regs, out_dir)
     union = {"id": key, "extracts": regs[0]["extracts"],
              "bbox": [min(r["bbox"][0] for r in regs), min(r["bbox"][1] for r in regs),
                       max(r["bbox"][2] for r in regs), max(r["bbox"][3] for r in regs)]}
@@ -187,10 +227,78 @@ def fetch_group(key, out_dir):
             os.remove(os.path.join(out_dir, f))
 
 
+# What the two builders read (build_graph.py, build_search.py); the rest (buildings without an
+# address, land use ...) is left out before the areas are cut, which makes everything faster.
+KEEP_TAGS = ["nwr/highway", "nwr/addr:housenumber", "nwr/name"]
+MAIN_ROADS = "w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link"
+
+
+def fetch_merged(key, regs, out_dir):
+    """Several state files -> one, reduced to KEEP_TAGS and cut into the areas in one pass."""
+    from concurrent.futures import ThreadPoolExecutor
+    os.makedirs(out_dir, exist_ok=True)
+    run = lambda *c: (print(" ".join(c), flush=True), subprocess.check_call(c))  # noqa: E731
+    box = ",".join(str(x) for x in (min(r["bbox"][0] for r in regs), min(r["bbox"][1] for r in regs),
+                                    max(r["bbox"][2] for r in regs), max(r["bbox"][3] for r in regs)))
+    with tempfile.TemporaryDirectory(dir=".") as td:
+        def one(u):
+            name = u.rstrip("/").split("/")[-1].replace("-latest.osm.pbf", "")
+            raw = os.path.join(td, name + ".osm.pbf")
+            for rnd in range(3):
+                if rnd:
+                    time.sleep(120)
+                if any(download(x, raw) for x in [u] + mirror_urls(u)):
+                    break
+            else:
+                raise SystemExit("could not download " + u)
+            stamp = subprocess.run(["osmium", "fileinfo", "-g", "header.option.osmosis_replication_timestamp", raw],
+                                   capture_output=True, text=True).stdout.strip()
+            slim, cutf = os.path.join(td, name + ".slim.osm.pbf"), os.path.join(td, name + ".cut.osm.pbf")
+            run("osmium", "tags-filter", "--overwrite", "-o", slim, raw, *KEEP_TAGS)
+            os.remove(raw)
+            run("osmium", "extract", "-s", "smart", "-S", "types=multipolygon,boundary", "--overwrite", "-b", box, "-o", cutf, slim)
+            os.remove(slim)
+            print("%s: data of %s, %.0f MB" % (name, stamp or "?", os.path.getsize(cutf) / 1e6), flush=True)
+            return cutf, stamp
+        with ThreadPoolExecutor(3) as pool:
+            parts = list(pool.map(one, regs[0]["extracts"]))
+        whole = os.path.join(td, "whole.osm.pbf")
+        run("osmium", "merge", "--overwrite", "-o", whole, *[p[0] for p in parts])
+        if len({p[1] for p in parts}) > 1:
+            # states from different days: an object on a border can be there in two versions; keep the newest
+            print("states of different days: keeping the newest version of every object")
+            newest = os.path.join(td, "newest.osm.pbf")
+            run("osmium", "time-filter", "--overwrite", "-F", "pbf,history=true", "-f", "pbf,history=false", "-o", newest, whole)
+            whole = newest
+        for p in parts:
+            os.remove(p[0])
+        # Small consecutive ids: "extract" keeps a bitmap per area up to the highest id, gigabytes
+        # with OpenStreetMap's own ids. Nothing reads the ids (areas are joined by position).
+        small = os.path.join(td, "small.osm.pbf")
+        run("osmium", "renumber", "--overwrite", "-o", small, whole)
+        os.remove(whole)
+        whole = small
+        over = {o["id"] for o in load_overviews()}
+        areas = [r for r in regs if r["id"] not in over]
+        for i in range(0, len(areas), 12):     # a dozen areas per pass
+            conf = os.path.join(td, "extracts.json")
+            with open(conf, "w") as f:
+                json.dump({"directory": out_dir, "extracts": [{"output": r["id"] + ".osm.pbf", "bbox": r["bbox"]} for r in areas[i:i + 12]]}, f)
+            run("osmium", "extract", "-s", "smart", "-S", "types=multipolygon,boundary", "--overwrite", "-c", conf)
+        for r in regs:
+            out = os.path.join(out_dir, r["id"] + ".osm.pbf")
+            if r["id"] in over:
+                run("osmium", "tags-filter", "--overwrite", "-o", out, whole, MAIN_ROADS)
+            with open(out + ".source", "w") as f:
+                f.write(" + ".join(u.split("/")[-1] for u in r["extracts"]) + " (Geofabrik)\n")
+            print("%s: %.1f MB" % (r["id"], os.path.getsize(out) / 1e6), flush=True)
+
+
 # openstreetmap.fr groups US states by census region (us-west, us-south, ...); not checked from
 # every runner, so a wrong guess just costs a quick 404 and the next source is tried
 US_REGION = {"california": "us-west", "oregon": "us-west", "washington": "us-west", "arizona": "us-west",
-             "florida": "us-south", "illinois": "us-midwest", "new-jersey": "us-northeast", "new-york": "us-northeast"}
+             "florida": "us-south", "illinois": "us-midwest", "new-jersey": "us-northeast", "new-york": "us-northeast",
+             "pennsylvania": "us-northeast", "connecticut": "us-northeast", "delaware": "us-south", "maryland": "us-south"}
 
 
 def mirror_urls(u):
@@ -273,7 +381,7 @@ def fetch(rid, out, reg=None, keep_whole=False):
 
 def manifest(data_dir):
     out = {"built": time.strftime("%Y-%m-%d", time.gmtime()), "regions": {}}
-    for reg in load_regions():
+    for reg in load_regions() + load_overviews():
         rid = reg["id"]
         ent = {}
         for kind, ext in (("graph", "gmg"), ("search", "gms")):
@@ -303,9 +411,12 @@ def main():
     elif cmd == "groups":
         print(json.dumps(groups()))
     elif cmd == "matrix":
-        print(json.dumps([{"region": r["id"], "group": group_key(r)} for r in load_regions()]))
+        print(json.dumps([{"region": r["id"], "group": group_key(r)} for r in load_regions()] +
+                         [{"region": o["id"], "group": group_key(o), "overview": True} for o in load_overviews()]))
     elif cmd == "fetch-group":
         fetch_group(sys.argv[2], sys.argv[3])
+    elif cmd == "not-in-apk":
+        print(" ".join(r["id"] for r in load_regions() + load_overviews() if r.get("apk") is False))
     elif cmd == "manifest":
         manifest(sys.argv[2])
     else:

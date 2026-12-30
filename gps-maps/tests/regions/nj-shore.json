@@ -1,74 +1,195 @@
 {
   "about": "Test data for the nj-shore region (Oakhurst, Deal, Asbury Park, Long Branch ...): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js.",
   "routes": [
-    ["Oakhurst -> Long Branch station", [-74.0185, 40.2626], [-73.9881, 40.2970]],
-    ["Deal -> Asbury Park", [-73.9960, 40.2530], [-74.0000, 40.2200]],
-    ["Eatontown -> Ocean Grove", [-74.0560, 40.2960], [-74.0083, 40.2117]]
+    [
+      "Oakhurst -> Long Branch station",
+      [-74.0185, 40.2626],
+      [-73.9881, 40.297]
+    ],
+    [
+      "Deal -> Asbury Park",
+      [-73.996, 40.253],
+      [-74, 40.22]
+    ],
+    [
+      "Eatontown -> Ocean Grove",
+      [-74.056, 40.296],
+      [-74.0083, 40.2117]
+    ],
+    [
+      "Lakewood -> Toms River",
+      [-74.217, 40.096],
+      [-74.1979, 39.9537]
+    ],
+    [
+      "Jackson -> Freehold",
+      [-74.359, 40.111],
+      [-74.2738, 40.2601]
+    ]
   ],
   "search": {
     "from": [-74.0185, 40.2626],
     "checks": [
-      ["Monmouth University", "^Monmouth University$", { "addr": false }],
-      ["Dunkin", "Dunkin", { "minN": 2 }],
+      [
+        "Monmouth University",
+        "^Monmouth University$",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "Dunkin",
+        "Dunkin",
+        {
+          "minN": 2
+        }
+      ],
       ["Norwood Ave", "^Norwood Avenue$"],
       ["Monmouth Rd", "^Monmouth Road$"],
       ["Route 35", "^(Route|Rt|RT|Rte|NJ|Nj|State Route|Highway|State Highway)[- ]35$"],
-      ["399 Monmouth Rd", "Monmouth Rd", { "addr": true }],
-      ["190 Norwood Ave", "Norwood Ave", { "addr": true }],
-      ["150 Norwood Ave", "^150 Norwood Ave$", { "addr": true, "sub": "^Address" }],
-      ["200 Monmouth Rd", "^200 Monmouth Rd$", { "addr": true, "sub": "^Address" }],
-      ["Asbury Park", "Asbury Park"]
+      [
+        "399 Monmouth Rd",
+        "Monmouth Rd",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "190 Norwood Ave",
+        "Norwood Ave",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "150 Norwood Ave",
+        "^150 Norwood Ave$",
+        {
+          "addr": true,
+          "sub": "^Address"
+        }
+      ],
+      [
+        "200 Monmouth Rd",
+        "^200 Monmouth Rd$",
+        {
+          "addr": true,
+          "sub": "^Address"
+        }
+      ],
+      ["Asbury Park", "Asbury Park"],
+      [
+        "100 E County Line Rd Lakewood",
+        "^100 E County Line R",
+        {
+          "addr": true
+        }
+      ]
     ]
   },
   "e2e": {
     "here": [40.2626, -74.0185],
-    "fresh": [40.2640, -74.0160],
+    "fresh": [40.264, -74.016],
     "place": ["Monmouth University", "^monmouth university$"],
     "chain": ["Dunkin", "dunkin"],
-    "addresses": [["399 Monmouth Rd", "Monmouth R(oa)?d"], ["190 Norwood Ave", "Norwood Ave"], ["Route 35", "35$"]],
-    "landmarks": [["Asbury Park Convention Hall", 40.2232, -74.0004, 400], ["Monmouth University", 40.2795, -74.0053, 800], ["Deal Casino", 40.2458, -73.9928, 1000], ["Ocean Township High School", 40.2665, -74.0310, 600]],
+    "addresses": [
+      ["399 Monmouth Rd", "Monmouth R(oa)?d"],
+      ["190 Norwood Ave", "Norwood Ave"],
+      ["Route 35", "35$"]
+    ],
+    "landmarks": [
+      ["Asbury Park Convention Hall", 40.2232, -74.0004, 400],
+      ["Monmouth University", 40.2795, -74.0053, 800],
+      ["Deal Casino", 40.2458, -73.9928, 1000],
+      ["Ocean Township High School", 40.2665, -74.031, 600],
+      ["Georgian Court University", 40.0975, -74.229, 900],
+      ["Six Flags Great Adventure", 40.137, -74.44, 1500],
+      ["Monmouth Battlefield State Park", 40.262, -74.321, 2500]
+    ],
     "farRoute": "40.2626,-74.0185;40.2970,-73.9881;quiet",
     "switchTo": "chicago"
   },
   "benchmark": {
     "positions": {
       "oakhurst": [40.2626, -74.0185, "Oakhurst"],
-      "asbury": [40.2200, -74.0120, "Asbury Park"],
-      "longbranch": [40.3000, -73.9900, "Long Branch"],
-      "eatontown": [40.2960, -74.0560, "Eatontown"]
+      "asbury": [40.22, -74.012, "Asbury Park"],
+      "longbranch": [40.3, -73.99, "Long Branch"],
+      "eatontown": [40.296, -74.056, "Eatontown"]
     },
     "addressFrom": "oakhurst",
     "placeFrom": "oakhurst",
     "addresses": [
-      ["399 Monmouth Rd", "monmouth", 399], ["190 Norwood Ave", "norwood", 190], ["550 W Park Ave", "park", 550],
-      ["913 Ocean Ave", "ocean", 913], ["400 Cedar Ave", "cedar", 400], ["344 Broadway", "broadway", 344],
-      ["1300 Ocean Ave", "ocean", 1300]
+      ["399 Monmouth Rd", "monmouth", 399],
+      ["190 Norwood Ave", "norwood", 190],
+      ["550 W Park Ave", "park", 550],
+      ["913 Ocean Ave", "ocean", 913],
+      ["400 Cedar Ave", "cedar", 400],
+      ["344 Broadway", "broadway", 344],
+      ["1300 Ocean Ave", "ocean", 1300],
+      ["100 E County Line Rd Lakewood", "county line", 100],
+      ["700 Hope Rd Eatontown", "hope", 700],
+      ["3710 Route 9 Freehold", "route 9|us 9|9", 3710],
+      ["500 River Ave Lakewood", "river", 500]
     ],
     "chains": [
-      ["Dunkin", "oakhurst", "dunkin"], ["Wawa", "eatontown", "wawa"], ["CVS", "asbury", "cvs"],
-      ["Starbucks", "longbranch", "starbucks"], ["Walgreens", "oakhurst", "walgreens"], ["ShopRite", "eatontown", "shoprite"],
+      ["Dunkin", "oakhurst", "dunkin"],
+      ["Wawa", "eatontown", "wawa"],
+      ["CVS", "asbury", "cvs"],
+      ["Starbucks", "longbranch", "starbucks"],
+      ["Walgreens", "oakhurst", "walgreens"],
+      ["ShopRite", "eatontown", "shoprite"],
       ["McDonald's", "asbury", "mcdonald"]
     ],
     "places": [
-      ["Monmouth University", 40.2795, -74.0053, 800], ["Convention Hall", 40.2232, -74.0004, 400],
-      ["Stone Pony", 40.2204, -73.9998, 400], ["Deal Casino", 40.2458, -73.9928, 700],
-      ["Monmouth Mall", 40.2873, -74.0553, 600], ["Ocean Grove Great Auditorium", 40.2117, -74.0083, 500],
-      ["Long Branch", 40.3043, -73.9924, 1500], ["Asbury Park station", 40.2160, -74.0145, 400],
-      ["Ocean Township High School", 40.2665, -74.0310, 600], ["Seven Presidents Oceanfront Park", 40.3180, -73.9763, 800],
-      ["Jersey Shore University Medical Center", 40.2079, -74.0420, 900], ["Asbury Park Boardwalk", 40.2210, -73.9990, 1300],
-      ["monmouth univercity", 40.2795, -74.0053, 800]
+      ["Monmouth University", 40.2795, -74.0053, 800],
+      ["Convention Hall", 40.2232, -74.0004, 400],
+      ["Stone Pony", 40.2204, -73.9998, 400],
+      ["Deal Casino", 40.2458, -73.9928, 700],
+      ["Monmouth Mall", 40.2873, -74.0553, 600],
+      ["Ocean Grove Great Auditorium", 40.2117, -74.0083, 500],
+      ["Long Branch", 40.3043, -73.9924, 1500],
+      ["Asbury Park station", 40.216, -74.0145, 400],
+      ["Ocean Township High School", 40.2665, -74.031, 600],
+      ["Seven Presidents Oceanfront Park", 40.318, -73.9763, 800],
+      ["Jersey Shore University Medical Center", 40.2079, -74.042, 900],
+      ["Asbury Park Boardwalk", 40.221, -73.999, 1300],
+      ["monmouth univercity", 40.2795, -74.0053, 800],
+      ["Georgian Court University", 40.0975, -74.229, 900],
+      ["Six Flags Great Adventure", 40.137, -74.44, 1500],
+      ["Monmouth Battlefield State Park", 40.262, -74.321, 2500],
+      ["Ocean County Mall", 39.984, -74.183, 800]
     ]
   },
   "links": {
     "about": "links-e2e.js (shared route test), route-cli-test.js (example links, check). Points are [lat, lon].",
-    "e2e": { "via": [[40.2626, -74.0185], [40.2530, -73.9960], [40.2200, -74.0000]], "mode": "quiet", "far": [40.2400, -74.0090] },
+    "e2e": {
+      "via": [
+        [40.2626, -74.0185],
+        [40.25225, -73.9962],
+        [40.22, -74]
+      ],
+      "mode": "quiet",
+      "far": [40.24, -74.009]
+    },
     "examples": [
-      { "title": "Ocean Avenue drive: Long Branch to Asbury Park",
+      {
+        "title": "Ocean Avenue drive: Long Branch to Asbury Park",
         "desc": "Along the ocean through Elberon, Deal, Allenhurst and Loch Arbour to Convention Hall.",
-        "mode": "fastest", "via": [[40.2985, -73.9830], [40.2700, -73.9860], [40.2310, -73.9975], [40.2235, -73.9995]],
+        "mode": "fastest",
+        "via": [
+          [40.2985, -73.983],
+          [40.27, -73.986],
+          [40.231, -73.9975],
+          [40.2235, -73.9995]
+        ],
         "names": ["Long Branch", "Elberon", "Loch Arbour", "Asbury Park"],
-        "expectRoad": "Ocean", "expectRoadMeters": 6000 }
+        "expectRoad": "Ocean",
+        "expectRoadMeters": 6000
+      }
     ],
-    "offroad": [[40.2700, -73.9800], [40.2700, -73.9650]]
+    "offroad": [
+      [40.27, -73.98],
+      [40.27, -73.965]
+    ]
   }
 }

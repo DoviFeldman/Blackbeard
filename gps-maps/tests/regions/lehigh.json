@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the lehigh region (Lehigh Valley (Allentown, Bethlehem, Easton)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Allentown -> Bethlehem",
+      [-75.4714, 40.6023],
+      [-75.3705, 40.6259]
+    ],
+    [
+      "Easton -> Jim Thorpe",
+      [-75.2099, 40.6911],
+      [-75.7324, 40.8759]
+    ]
+  ],
+  "search": {
+    "from": [-75.4714, 40.6023],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Muhlenberg College",
+        "(?:Muhlenberg College)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "701 Hamilton St Allentown",
+        "^701\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "100 E 3rd St Bethlehem",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.6023, -75.4714],
+    "fresh": [40.60231, -75.4714],
+    "place": ["Muhlenberg College", "^muhlenberg college$"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["701 Hamilton St Allentown", "^\\d+ .*(hamilton)"],
+      ["100 E 3rd St Bethlehem", "^\\d+ .*(3rd)"]
+    ],
+    "landmarks": [
+      ["Lehigh University", 40.606, -75.378, 1500],
+      ["Dorney Park", 40.579, -75.534, 1200],
+      ["Lafayette College", 40.698, -75.209, 800]
+    ],
+    "farRoute": "40.6023,-75.4714;40.6259,-75.3705;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.6023, -75.4714, "Allentown"],
+      "second": [40.6911, -75.2099, "Easton"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["701 Hamilton St Allentown", "hamilton", 701],
+      ["100 E 3rd St Bethlehem", "3rd", 100],
+      ["100 Northampton St Easton", "northampton", 100],
+      ["250 Lehigh Valley Mall Whitehall", "lehigh valley", 250]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Lehigh University", 40.606, -75.378, 1500],
+      ["Dorney Park", 40.579, -75.534, 1200],
+      ["Lafayette College", 40.698, -75.209, 800],
+      ["Lehigh Valley International Airport", 40.652, -75.44, 2000],
+      ["Crayola Experience", 40.691, -75.209, 400],
+      ["Lehigh Valley Mall", 40.633, -75.482, 700]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.6023, -75.4714],
+        [40.60231, -75.4714],
+        [40.60231, -75.4714]
+      ],
+      "mode": "quiet",
+      "far": [40.5863, -75.4834]
+    },
+    "offroad": [
+      [40.90257, -75.77299],
+      [40.91457, -75.76099]
+    ]
+  }
+}

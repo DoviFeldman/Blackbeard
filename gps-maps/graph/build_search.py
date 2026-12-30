@@ -29,6 +29,7 @@ address ("233 S Wacker Dr") when tagged.
 import argparse
 import gzip
 import json
+import math
 import re
 import sys
 
@@ -71,7 +72,7 @@ LABELS = {
     "car_rental": "Car rental", "charging_station": "EV charging", "nightclub": "Nightclub", "food_court": "Food court",
 }
 PLACE_KEYS = ("amenity", "shop", "leisure", "tourism", "railway", "public_transport", "aeroway", "historic",
-              "office", "craft", "healthcare", "place", "natural", "man_made", "building")
+              "office", "craft", "healthcare", "place", "natural", "man_made", "building", "landuse")
 MAN_MADE = {"bridge": "Bridge", "pier": "Pier", "lighthouse": "Lighthouse", "tower": "Tower", "obelisk": "Monument"}
 # "NJ 35", "US 9", "CR 16" -> also searchable as "Route 35" (the worker treats Route/Rte/Highway/NJ 35 alike)
 REF_RE = re.compile(r"^(?:US|CR|SR|[A-Z]{2})[ -]?(\d{1,3}[A-Z]?)$")
@@ -120,6 +121,10 @@ def label_for(tags):
             if v in MAN_MADE:
                 return MAN_MADE[v]
             continue
+        if k == "landuse":     # outlets and shopping centers are often mapped only as this
+            if v == "retail" and not tags.get("building"):
+                return "Shopping center"
+            continue
         if k == "building":
             return "Building"
         if k == "public_transport" and v == "station":
@@ -143,6 +148,8 @@ class Collector(osmium.SimpleHandler):
         self.pois = []
         self.cats = {}
         self.pcs = {}
+        self.pc_city = {}       # postcode index -> {addr:city: count}
+        self.towns = {}         # name -> [(rank, lon, lat), ...]
         self.seen_poi = set()
         self.node_street = {}   # node id -> street name, or a tuple of names where streets meet
         self.cross = {}         # (name a, name b, 200 m cell) -> (lon, lat) where two named streets meet
@@ -157,6 +164,16 @@ class Collector(osmium.SimpleHandler):
             s = self.streets[name] = {"pts": {}, "addr": {}}
         return s
 
+    def town(self, name, tags, lon, lat):
+        """Towns and their middle, for "100 Main St Freehold": place nodes, and townships and
+        boroughs that have only a boundary."""
+        rank = TOWNS.get(tags.get("place"))
+        if rank is None and tags.get("boundary") == "administrative" and tags.get("admin_level") in ("7", "8"):
+            rank = 3
+        if rank is not None:
+            name = re.sub(r"^(City|Town|Township|Borough|Village) of | (Township|Borough|City|Town)$", "", name) if rank == 3 else name
+            self.towns.setdefault(name, []).append((rank, round(lon * 1e5), round(lat * 1e5)))
+
     def handle(self, tags, lon, lat):
         if not self.inside(lon, lat):
             return
@@ -164,13 +181,21 @@ class Collector(osmium.SimpleHandler):
         if hn and st:
             pc = (tags.get("addr:postcode") or "")[:5]
             pci = self.pcs.setdefault(pc, len(self.pcs))
+            city = (tags.get("addr:city") or "").strip()
+            if city and pc:
+                c = self.pc_city.setdefault(pci, {})
+                c[city] = c.get(city, 0) + 1
             for h in re.split(r"[;,]", hn)[:4]:
                 h = h.strip()
                 if h and len(h) <= 10:
-                    self.street(st)["addr"].setdefault(h, (lat, lon, pci))
+                    # the same number on a street of the same name in another town is kept too
+                    same = self.street(st)["addr"].setdefault(h, [])
+                    if not any(abs(a[0] - lat) < 0.012 and abs(a[1] - lon) < 0.015 for a in same):
+                        same.append((lat, lon, pci))
         name = tags.get("name")
         if not name:
             return
+        self.town(name, tags, lon, lat)
         label = label_for(tags)
         if not label:
             return
@@ -267,6 +292,35 @@ def delta(vals):
     return out
 
 
+TOWNS = {"city": 0, "borough": 1, "town": 1, "village": 1, "hamlet": 2, "suburb": 4, "neighbourhood": 4}
+
+
+def postcode_towns(pc_city, pcs, streets, towns):
+    """The town name shown with each postcode: the most used addr:city, else the nearest town."""
+    mid = {}
+    for s in streets:
+        x = y = 0
+        for i in range(0, len(s[6]) if len(s) > 6 else 0, 9):
+            x, y = x + s[6][i + 4], y + s[6][i + 5]
+            m = mid.setdefault(s[6][i + 8], [0, 0, 0])
+            m[0] += x
+            m[1] += y
+            m[2] += 1
+            x, y = x + s[6][i + 6], y + s[6][i + 7]
+    near = [t for t in towns if t[3] in (0, 1, 3)] or towns
+    out = []
+    for i, pc in enumerate(pcs):
+        c = pc_city.get(i)
+        if not pc or not (c or mid.get(i)):
+            out.append("")
+        elif c and max(c.values()) >= 5 or not near or not mid.get(i):
+            out.append(max(c, key=c.get) if c else "")
+        else:
+            x, y = mid[i][0] / mid[i][2], mid[i][1] / mid[i][2]
+            out.append(min(near, key=lambda t: math.hypot((t[1] - x) * 0.76, t[2] - y))[0])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input")
@@ -304,7 +358,7 @@ def main():
         pts = sorted(s["pts"].values())
         if not pts and s["addr"]:   # street known only from addresses: sample its addresses
             cells = {}
-            for (lat, lon, _) in s["addr"].values():
+            for (lat, lon, _) in (a for l in s["addr"].values() for a in l):
                 cells.setdefault((round(lon / 0.0036), round(lat / 0.0027)), (lon, lat))
             pts = sorted(cells.values())
         flat = []
@@ -312,12 +366,12 @@ def main():
             flat += [round(lon * 1e5), round(lat * 1e5)]
         samples = delta(flat[0::2]), delta(flat[1::2])
         samples = [v for pair in zip(*samples) for v in pair]
-        hns = sorted(s["addr"], key=hn_key)
+        hns = [(h, a) for h in sorted(s["addr"], key=hn_key) for a in s["addr"][h]]
         naddr += len(hns)
-        streets.append([name, samples, ",".join(hns),
-                        delta([round(s["addr"][x][0] * 1e5) for x in hns]),
-                        delta([round(s["addr"][x][1] * 1e5) for x in hns]),
-                        [s["addr"][x][2] for x in hns]])
+        streets.append([name, samples, ",".join(h_ for h_, _ in hns),
+                        delta([round(a[0] * 1e5) for _, a in hns]),
+                        delta([round(a[1] * 1e5) for _, a in hns]),
+                        [a[2] for _, a in hns]])
         if name in ranges:
             streets[-1].append(tiger.encode(ranges[name], h.pcs))
     sidx = {name: i for i, name in enumerate(sorted(h.streets))}
@@ -327,7 +381,14 @@ def main():
     cats = [c for c, _ in sorted(h.cats.items(), key=lambda kv: kv[1])]
     pcs = [p for p, _ in sorted(h.pcs.items(), key=lambda kv: kv[1])]
     drop = sorted(set(w.lower() for w in (reg.get("placeWords") if reg else ["chicago", "il", "illinois"])))
-    data = {"v": 1, "region": reg["id"] if reg else "", "bbox": bbox, "drop": drop, "cats": cats, "pc": pcs, "streets": streets, "pois": h.pois, "x": cross}
+    towns = []
+    for name, l in h.towns.items():
+        used = []
+        for rank, x, y in sorted(l):    # a place node before the boundary of the same town
+            if not any(abs(x - u) < 6000 and abs(y - v) < 5000 for u, v in used):
+                used.append((x, y))
+                towns.append([name, x, y, rank])
+    data = {"towns": towns, "pcn": postcode_towns(h.pc_city, pcs, streets, towns), "v": 1, "region": reg["id"] if reg else "", "bbox": bbox, "drop": drop, "cats": cats, "pc": pcs, "streets": streets, "pois": h.pois, "x": cross}
     raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     with open(a.output, "wb") as f:
         f.write(gzip.compress(raw, 9, mtime=0))

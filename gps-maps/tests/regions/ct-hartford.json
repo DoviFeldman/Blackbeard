@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the ct-hartford region (Connecticut North (Hartford, Bristol, Torrington)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Hartford -> West Hartford",
+      [-72.6734, 41.7658],
+      [-72.742, 41.762]
+    ],
+    [
+      "Manchester -> Torrington",
+      [-72.5215, 41.7759],
+      [-73.1212, 41.8006]
+    ]
+  ],
+  "search": {
+    "from": [-72.6734, 41.7658],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Elizabeth Park",
+        "(?:Elizabeth Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Farmington Ave Hartford",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "500 Westfarms Mall Farmington",
+        "^500\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.7658, -72.6734],
+    "fresh": [41.7658, -72.6734],
+    "place": ["Elizabeth Park", "^elizabeth park"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["100 Farmington Ave Hartford", "^\\d+ .*(farmington)"],
+      ["500 Westfarms Mall Farmington", "^\\d+ .*(westfarms)"]
+    ],
+    "landmarks": [
+      ["Connecticut State Capitol", 41.7641, -72.6822, 400],
+      ["Bradley International Airport", 41.939, -72.683, 2500],
+      ["Mark Twain House", 41.767, -72.701, 500]
+    ],
+    "farRoute": "41.7658,-72.6734;41.762,-72.742;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.7658, -72.6734, "Hartford"],
+      "second": [41.7759, -72.5215, "Manchester"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Farmington Ave Hartford", "farmington", 100],
+      ["500 Westfarms Mall Farmington", "westfarms", 500],
+      ["1000 Main St East Hartford", "main", 1000],
+      ["200 N Main St Bristol", "main", 200]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Connecticut State Capitol", 41.7641, -72.6822, 400],
+      ["Bradley International Airport", 41.939, -72.683, 2500],
+      ["Mark Twain House", 41.767, -72.701, 500],
+      ["Westfarms", 41.723, -72.764, 800],
+      ["Lake Compounce", 41.642, -72.923, 1200]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.7658, -72.6734],
+        [41.7658, -72.6734],
+        [41.7658, -72.6734]
+      ],
+      "mode": "quiet",
+      "far": [41.7818, -72.6854]
+    },
+    "offroad": [
+      [41.60535, -72.45509],
+      [41.61735, -72.44309]
+    ]
+  }
+}

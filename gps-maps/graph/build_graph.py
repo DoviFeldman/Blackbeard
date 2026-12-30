@@ -3,7 +3,10 @@
 
     python3 build_graph.py INPUT.osm.pbf OUTPUT.gmg [--region ID] [--bbox W,S,E,N]
 
---region takes the bbox (and polygon, if any) of that entry in web/regions.json.
+--region takes the bbox (and polygon, if any) of that entry in web/regions.json. The id of one of
+its "overviews" builds that region's main-roads graph instead: only motorways, trunk and primary
+roads, split wherever they leave the box of an area (there the area's own graph ends), so that
+the router can join it to the areas at both ends of a long trip.
 Keeps drivable roads and bike-friendly ways inside the bbox (with a polygon: every way
 that has a node inside it, clipped to the bbox), collapses chains of
 degree-2 nodes into one edge (with the intermediate points kept as shape), and writes
@@ -38,7 +41,7 @@ from array import array
 
 import osmium
 
-from region_tool import area_args, area_from_args
+from region_tool import area_args, area_from_args, cut_boxes, is_overview
 
 # Road classes (index = value stored in eCls). Keep in sync with web/router-worker.js.
 CLASSES = [
@@ -85,8 +88,11 @@ def parse_speed(v):
 
 
 class Collector(osmium.SimpleHandler):
-    def __init__(self, bbox, area=None):
+    def __init__(self, bbox, area=None, boxes=None, overview=False):
         super().__init__()
+        self.boxes = [[int(round(x * 1e6)) for x in b] for b in boxes or []]
+        self.overview = overview
+        self.cuts = set()       # nodes where a road leaves an area's box
         self.w, self.s, self.e, self.n = bbox
         self.clip = area if area is not None and area.poly else None
         self.ways = []          # (cls, flags, speed, name, [(nid, lat_e6, lon_e6), ...])
@@ -115,6 +121,8 @@ class Collector(osmium.SimpleHandler):
                 walk_only = True
             base = "path"
         if base not in CLS:
+            return
+        if self.overview and CLS[base] > CLS["primary"]:
             return
         if base == "service" and t.get("service") in SKIP_SERVICE:
             return
@@ -193,6 +201,19 @@ class Collector(osmium.SimpleHandler):
                 run = []
         if len(run) > 1:
             self.ways.append((CLS[base], flags, int(round(speed)), name, run))
+        if self.boxes:
+            last = None
+            for nd in w.nodes:
+                if not nd.location.valid():
+                    continue
+                nid, lat, lon = nd.ref, int(round(nd.location.lat * 1e6)), int(round(nd.location.lon * 1e6))
+                ins = {i for i, (w0, s0, e0, n0) in enumerate(self.boxes) if w0 <= lon <= e0 and s0 <= lat <= n0}
+                if last is not None:
+                    if last[1] - ins:
+                        self.cuts.add(last[0])
+                    if ins - last[1]:
+                        self.cuts.add(nid)
+                last = (nid, ins)
 
 
 def seg_len(lat1, lon1, lat2, lon2):
@@ -203,11 +224,11 @@ def seg_len(lat1, lon1, lat2, lon2):
     return 6371008.8 * math.hypot(x, y)
 
 
-def build(ways, signals):
+def build(ways, signals, cuts=()):
     # A node becomes a graph vertex if it is a way endpoint, shared by several ways,
     # or appears twice in one way (loops).
     use = {}
-    ends = set()
+    ends = set(cuts)
     for _, _, _, _, nodes in ways:
         ends.add(nodes[0][0])
         ends.add(nodes[-1][0])
@@ -460,6 +481,43 @@ def compact(g):
     return nv[0], nv[1], nv[2], oa, ob, olen, oname, oshape, oslat, oslon, ocls, oflags, ospeed, names
 
 
+def thin_shapes(g, tol=4.0):
+    """Drop shape points that lie within tol metres of the line without them (Douglas-Peucker);
+    lengths stay those of the full shape. For the main-roads graph of a whole region."""
+    vlat, vlon, vflags, ea, eb, elen, ename, eshape, slat, slon, *rest = g
+    k = math.pi / 180e6 * 6371008.8
+    nshape, nlat, nlon = array("I"), array("i"), array("i")
+    for e in range(len(ea)):
+        s0, s1 = eshape[e], eshape[e + 1]
+        nshape.append(len(nlat))
+        if s1 == s0:
+            continue
+        cos = math.cos(vlat[ea[e]] * math.pi / 180e6)
+        ys = [vlat[ea[e]], *slat[s0:s1], vlat[eb[e]]]
+        xs = [vlon[ea[e]], *slon[s0:s1], vlon[eb[e]]]
+        keep, todo = set(), [(0, len(ys) - 1)]
+        while todo:
+            a, b = todo.pop()
+            if b - a < 2:
+                continue
+            dx, dy = (xs[b] - xs[a]) * cos * k, (ys[b] - ys[a]) * k
+            l2, far, fi = dx * dx + dy * dy, -1.0, a
+            for i in range(a + 1, b):
+                px, py = (xs[i] - xs[a]) * cos * k, (ys[i] - ys[a]) * k
+                t = 0 if l2 == 0 else max(0.0, min(1.0, (px * dx + py * dy) / l2))
+                d = math.hypot(px - t * dx, py - t * dy)
+                if d > far:
+                    far, fi = d, i
+            if far > tol:
+                keep.add(fi)
+                todo += [(a, fi), (fi, b)]
+        for i in sorted(keep):
+            nlat.append(ys[i])
+            nlon.append(xs[i])
+    nshape.append(len(nlat))
+    return (vlat, vlon, vflags, ea, eb, elen, ename, nshape, nlat, nlon, *rest)
+
+
 def write(path, g, bbox):
     vlat, vlon, vflags, ea, eb, elen, ename, eshape, slat, slon, ecls, eflags, espeed, names = g
     if sys.byteorder != "little":
@@ -483,14 +541,17 @@ def main():
     # Default (no --region/--bbox): Chicago plus a margin (Evanston, Oak Park, Cicero ...).
     area_args(ap)
     args = ap.parse_args()
-    _, bbox, area = area_from_args(args)
+    reg, bbox, area = area_from_args(args)
+    boxes, overview = cut_boxes(reg, args.regions_file), is_overview(reg, args.regions_file)
     t0 = time.time()
-    h = Collector(bbox, area)
+    h = Collector(bbox, area, boxes, overview)
     h.apply_file(args.input, locations=True, idx="flex_mem")
     print(f"read {len(h.ways)} way pieces, {len(h.signals)} signals in {time.time() - t0:.1f}s")
-    g, joined = connect_walk(build(h.ways, h.signals))
+    g, joined = connect_walk(build(h.ways, h.signals, h.cuts))
     print(f"joined walk-only paths to the street network with {joined} short connectors")
     g = compact(g)
+    if overview:
+        g = thin_shapes(g)
     print(f"graph: {len(g[0])} vertices, {len(g[3])} edges, {len(g[8])} shape points, "
           f"{len(g[13])} names")
     write(args.output, g, bbox)

@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the westchester region (Bronx + southern Westchester): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "White Plains -> New Rochelle",
+      [-73.7629, 41.034],
+      [-73.7824, 40.9115]
+    ],
+    [
+      "Yonkers -> Bronx",
+      [-73.8988, 40.9312],
+      [-73.8648, 40.8448]
+    ]
+  ],
+  "search": {
+    "from": [-73.7629, 41.034],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Saxon Woods Park",
+        "(?:Saxon Woods Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Main St White Plains",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "900 Grand Concourse Bronx",
+        "^900\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.034, -73.7629],
+    "fresh": [41.03408, -73.76299],
+    "place": ["Saxon Woods Park", "saxon woods park"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["100 Main St White Plains", "^\\d+ .*(main)"],
+      ["900 Grand Concourse Bronx", "^\\d+ .*(grand concourse)"]
+    ],
+    "landmarks": [
+      ["Yankee Stadium", 40.8296, -73.9262, 500],
+      ["Bronx Zoo", 40.8506, -73.877, 1200],
+      ["The Westchester", 41.032, -73.758, 500]
+    ],
+    "farRoute": "41.034,-73.7629;40.9115,-73.7824;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.034, -73.7629, "White Plains"],
+      "second": [40.9312, -73.8988, "Yonkers"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Main St White Plains", "main", 100],
+      ["900 Grand Concourse Bronx", "grand concourse", 900],
+      ["40 S Broadway Yonkers", "broadway", 40],
+      ["500 Main St New Rochelle", "main", 500]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Yankee Stadium", 40.8296, -73.9262, 500],
+      ["Bronx Zoo", 40.8506, -73.877, 1200],
+      ["The Westchester", 41.032, -73.758, 500],
+      ["Westchester County Airport", 41.067, -73.7076, 1500],
+      ["Fordham University", 40.861, -73.885, 900],
+      ["Playland", 40.966, -73.674, 900]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.034, -73.7629],
+        [41.03408, -73.76299],
+        [41.03408, -73.76299]
+      ],
+      "mode": "quiet",
+      "far": [41.05, -73.7749]
+    },
+    "offroad": [
+      [40.95851, -73.66281],
+      [40.97051, -73.65081]
+    ]
+  }
+}

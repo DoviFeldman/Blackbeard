@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the ct-newhaven region (Connecticut South (New Haven, Waterbury)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "New Haven -> Hamden",
+      [-72.9279, 41.3083],
+      [-72.9026, 41.3839]
+    ],
+    [
+      "Waterbury -> Middletown",
+      [-73.0515, 41.5582],
+      [-72.6506, 41.5623]
+    ]
+  ],
+  "search": {
+    "from": [-72.9279, 41.3083],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "East Rock Park",
+        "(?:East Rock Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "1000 Chapel St New Haven",
+        "^1000\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "470 Lewis Ave Meriden",
+        "^470\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.3083, -72.9279],
+    "fresh": [41.30831, -72.92791],
+    "place": ["East Rock Park", "^east rock park$"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["1000 Chapel St New Haven", "^\\d+ .*(chapel)"],
+      ["470 Lewis Ave Meriden", "^\\d+ .*(lewis)"]
+    ],
+    "landmarks": [
+      ["Yale University", 41.314, -72.927, 1500],
+      ["Yale Bowl", 41.3132, -72.9604, 500],
+      ["Quinnipiac University", 41.419, -72.894, 1000]
+    ],
+    "farRoute": "41.3083,-72.9279;41.3839,-72.9026;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.3083, -72.9279, "New Haven"],
+      "second": [41.5582, -73.0515, "Waterbury"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["1000 Chapel St New Haven", "chapel", 1000],
+      ["470 Lewis Ave Meriden", "lewis", 470],
+      ["495 Union St Waterbury", "union", 495],
+      ["45 Wyllys Ave Middletown", "wyllys", 45]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Yale University", 41.314, -72.927, 1500],
+      ["Yale Bowl", 41.3132, -72.9604, 500],
+      ["Quinnipiac University", 41.419, -72.894, 1000],
+      ["Wesleyan University", 41.556, -72.657, 800],
+      ["Hammonasset Beach State Park", 41.268, -72.556, 2000],
+      ["Tweed New Haven Airport", 41.264, -72.887, 1500]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.3083, -72.9279],
+        [41.30831, -72.92791],
+        [41.30831, -72.92791]
+      ],
+      "mode": "quiet",
+      "far": [41.2923, -72.9399]
+    },
+    "offroad": [
+      [41.25954, -72.47372],
+      [41.27154, -72.46172]
+    ]
+  }
+}

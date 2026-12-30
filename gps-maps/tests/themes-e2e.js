@@ -25,7 +25,7 @@ function check(name, ok, detail) {
 
 (async () => {
   const browser = await pw.chromium.launch({
-    channel: process.env.PW_CHANNEL || undefined,
+    channel: process.env.PW_CHANNEL || undefined, executablePath: process.env.CHROME_PATH || undefined,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
   });
   const context = await browser.newContext({

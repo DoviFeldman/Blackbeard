@@ -9,7 +9,7 @@ It has GPS location, search and turn-by-turn navigation, and it prefers quiet, s
 
 (On a phone: open the link, allow location, then menu ☰ → *Install app / Add to Home Screen* if you want an icon.)
 
-**Android app (APK), if you prefer an app to giving the browser your location:** https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk (also in the app on Android: menu ☰ → *Download Android app (APK)*). Same map, search and directions, all cities built in, location from the phone's GPS chip only (no Google Play Services). See [Android app](#android-app).
+**Android app (APK), if you prefer an app to giving the browser your location:** https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk (also in the app on Android: menu ☰ → *Download Android app (APK)*). Same map, search and directions, most cities built in, location from the phone's GPS chip only (no Google Play Services). See [Android app](#android-app).
 
 ## Cities
 
@@ -18,8 +18,31 @@ The map itself works everywhere. **Search and directions** work in these cities,
 | City / area | What is covered | Search file | Directions file | Downloaded in total |
 |---|---|---|---|---|
 | **Chicago** | Chicago with Evanston, Oak Park and Cicero | 5.2 MB | 6.7 MB | 11.9 MB |
-| **NJ Shore (Oakhurst–Deal)** | Ocean Township (Oakhurst, Wanamassa), Deal, Interlaken, Allenhurst, Loch Arbour, Asbury Park, Ocean Grove, Neptune, Long Branch, Elberon, West Long Branch, Eatontown, Monmouth Beach | 0.3 MB | 0.7 MB | 1.0 MB |
-| **New York (Manhattan + Brooklyn)** | All of Manhattan (with Roosevelt and Governors Island) and all of Brooklyn | 2.7 MB | 2.0 MB | 4.7 MB |
+| **New Jersey:** NJ Shore (Deal, Lakewood, Toms River) | Deal, Oakhurst, Long Branch, Asbury Park, Red Bank, Middletown, Freehold, Howell, Lakewood, Jackson, Brick, Toms River, Point Pleasant, Seaside Heights, Barnegat, Manahawkin | 3.1 MB | 6.5 MB | 9.6 MB |
+| **New York area:** New York (Manhattan + Brooklyn) | Manhattan and Brooklyn, with western Queens and the south Bronx | 4.5 MB | 4.0 MB | 8.5 MB |
+| **New York area:** Staten Island + Perth Amboy | St. George, New Dorp, Great Kills, Tottenville; in New Jersey: Perth Amboy, Carteret, Linden, Bayonne | 1.2 MB | 1.4 MB | 2.5 MB |
+| **New Jersey:** South Jersey Shore (Atlantic City, Cape May) | Atlantic City, Ocean City, Cape May, Wildwood, Vineland, Millville, Bridgeton, Hammonton, Egg Harbor, Long Beach Island | 2.1 MB | 4.3 MB | 6.4 MB |
+| **New Jersey:** South Jersey (Cherry Hill, Camden) | Camden, Cherry Hill, Mount Laurel, Moorestown, Marlton, Voorhees, Glassboro, Burlington, Medford | 4.5 MB | 6.3 MB | 10.8 MB |
+| **New Jersey:** Central Jersey (Edison, New Brunswick, Princeton) | New Brunswick, Edison, Woodbridge, Perth Amboy, Princeton, Trenton, Hightstown, East Windsor, Somerville, Bridgewater, Plainfield | 3.4 MB | 7.2 MB | 10.6 MB |
+| **New Jersey:** North Jersey (Newark, Jersey City, Passaic) | Newark, Jersey City, Hoboken, Elizabeth, Union, Livingston, Montclair, Clifton, Passaic, Paterson, Hackensack, Teaneck, Fort Lee, Englewood | 4.6 MB | 7.0 MB | 11.6 MB |
+| **New Jersey:** Bergen + Rockland (Paramus, Wayne, Monsey) | Paramus, Ridgewood, Mahwah, Wayne, Fair Lawn, Bergenfield; in New York: Monsey, Spring Valley, Nyack, Suffern, New City | 2.6 MB | 4.3 MB | 6.9 MB |
+| **New Jersey:** Northwest Jersey (Morristown, Dover, Newton) | Morristown, Parsippany, Dover, Randolph, Denville, Sparta, Newton, Hackettstown, Flemington, Clinton, Phillipsburg | 3.5 MB | 8.1 MB | 11.6 MB |
+| **New York area:** Queens + western Nassau | Flushing, Jamaica, Forest Hills, Far Rockaway, JFK and LaGuardia airports, Great Neck, Five Towns, Garden City, Hempstead, Mineola | 4.9 MB | 4.1 MB | 9.0 MB |
+| **New York area:** Bronx + southern Westchester | The Bronx, Yonkers, Mount Vernon, New Rochelle, Scarsdale, White Plains, Tarrytown, Rye, Port Chester | 3.3 MB | 4.0 MB | 7.2 MB |
+| **New York area:** Hudson Valley (Peekskill, Monroe, Brewster) | Peekskill, Mount Kisco, Yorktown, Carmel, Brewster, West Point, Newburgh, Monroe, Kiryas Joel, Harriman | 3.3 MB | 5.1 MB | 8.4 MB |
+| **Connecticut:** Connecticut Southwest (Stamford, Bridgeport, Danbury) | Greenwich, Stamford, Norwalk, Westport, Fairfield, Bridgeport, Stratford, Danbury, Ridgefield, Newtown | 3.9 MB | 6.0 MB | 9.9 MB |
+| **Connecticut:** Connecticut South (New Haven, Waterbury) | New Haven, West Haven, Hamden, Milford, Branford, Guilford, Meriden, Wallingford, Middletown, Waterbury, Old Saybrook | 4.2 MB | 5.8 MB | 10.0 MB |
+| **Connecticut:** Connecticut North (Hartford, Bristol, Torrington) | Hartford, West Hartford, East Hartford, Manchester, New Britain, Bristol, Farmington, Simsbury, Windsor, Enfield, Torrington, Litchfield, New Milford | 4.6 MB | 6.2 MB | 10.8 MB |
+| **Connecticut:** Connecticut East (New London, Norwich, Mystic) | New London, Groton, Mystic, Norwich, Uncasville, Willimantic, Storrs, Putnam, Danielson | 2.5 MB | 3.5 MB | 6.1 MB |
+| **Philadelphia area:** Philadelphia | Center City, South Philadelphia, University City, Northeast Philadelphia, Germantown, airport, Bala Cynwyd, Ardmore, Upper Darby | 4.7 MB | 5.9 MB | 10.7 MB |
+| **Philadelphia area:** Philadelphia West (King of Prussia, West Chester) | King of Prussia, Wayne, Bryn Mawr, Conshohocken, Norristown, Phoenixville, Media, Chester, West Chester, Exton, Downingtown | 3.1 MB | 6.6 MB | 9.7 MB |
+| **Philadelphia area:** Philadelphia North (Bucks, Montgomery County) | Bensalem, Levittown, Langhorne, Newtown, Doylestown, Willow Grove, Abington, Lansdale, Ambler, New Hope, Quakertown | 3.3 MB | 6.6 MB | 10.0 MB |
+| **Delaware + Maryland:** Delaware (Wilmington, Newark, Dover) | Wilmington, Newark, New Castle, Christiana, Bear, Middletown, Smyrna, Dover; in Maryland: Elkton, Chesapeake City; in New Jersey: Salem, Pennsville | 2.2 MB | 4.9 MB | 7.1 MB |
+| **Delaware + Maryland:** Maryland Northeast (Bel Air, Aberdeen) | Bel Air, Aberdeen, Edgewood, Havre de Grace, Perryville, Rising Sun, Elkton, White Marsh, Hunt Valley | 2.7 MB | 4.2 MB | 6.8 MB |
+| **Delaware + Maryland:** Baltimore | Inner Harbor, Fells Point, Mount Washington, Pikesville, Owings Mills, Reisterstown, Towson, Catonsville, Dundalk, Ellicott City, BWI airport | 4.7 MB | 5.7 MB | 10.5 MB |
+| **Delaware + Maryland:** Annapolis + Columbia | Annapolis, Columbia, Laurel, Bowie, Severna Park, Glen Burnie, Odenton, Crofton, Kent Island | 4.1 MB | 5.7 MB | 9.8 MB |
+| **Eastern Pennsylvania:** Lehigh Valley (Allentown, Bethlehem, Easton) | Allentown, Bethlehem, Easton, Nazareth, Emmaus, Kutztown, Lehighton, Jim Thorpe, Palmerton | 3.0 MB | 4.6 MB | 7.6 MB |
+| **Eastern Pennsylvania:** Wilkes-Barre, Scranton + Poconos | Wilkes-Barre, Kingston, Nanticoke, Hazleton, Pittston, Scranton, Dunmore, Clarks Summit, Carbondale, Honesdale, Mount Pocono, Stroudsburg, Hawley | 3.1 MB | 5.9 MB | 9.0 MB |
 | **Miami area:** Miami (Miami-Dade) | Miami Beach, South Beach, Downtown, Brickell, Wynwood, Little Havana, Coral Gables, Coconut Grove, Key Biscayne, Hialeah, Doral, North Miami, Aventura, Kendall | 3.5 MB | 5.0 MB | 8.5 MB |
 | **Miami area:** Fort Lauderdale + Boca Raton | Hallandale Beach, Hollywood, Fort Lauderdale, Pompano Beach, Deerfield Beach, Coral Springs, Plantation, Davie, Pembroke Pines, Miramar, Boca Raton, Delray Beach, Boynton Beach | 2.4 MB | 5.3 MB | 7.6 MB |
 | **Tucson** | Tucson with South Tucson, Marana, Oro Valley, Catalina Foothills, Tanque Verde, Davis-Monthan and the airport | 1.6 MB | 3.4 MB | 5.1 MB |
@@ -36,9 +59,10 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 - The app finds out which city or area you are in from your GPS position and downloads **only that one's files**: the search file the first time you tap the search box, the directions file the first time you ask for a route. Other cities and areas are never downloaded.
 - To use another city (for example to plan a trip), open the menu ☰ → **City** and pick it. The list starts with the areas nearest to you ("You are here", "Next to you, 3 km away"). *Automatic* goes back to "the city I am in".
-- **Trips into the next area work too.** Areas next to each other overlap by a few kilometres. A trip inside one area uses only that area's file. A trip from one area into its neighbour (Kendall to Boca Raton, Downtown Miami to Fort Lauderdale, LAX to Van Nuys, Glendale AZ to Mesa) downloads the neighbour's directions file **at that moment, not before** (a small "Loading directions for …" note shows while it comes in) and joins the two road networks on your phone, so you get one continuous route with one turn list, as if it were one area. Two areas that are not neighbours (Chicago to Miami) get a clear message instead.
+- **Long trips in the Northeast.** All the areas from Connecticut to Annapolis (New Jersey, New York area, Philadelphia, Lehigh Valley, Wilkes-Barre, Delaware, Baltimore) belong together. A car trip between any of them (Deal to Baltimore, Lakewood to Monsey, Deal to Wilkes-Barre or Hartford) downloads the directions of the two ends plus one 4 MB file with the **main roads of the whole Northeast**, and gives one route. Stops can add areas, up to four. Bike and walking directions stay inside one area or two neighbouring ones.
+- **Trips into the next area work too.** Areas next to each other overlap by a few kilometres. A trip inside one area uses only that area's file. A trip from one area into its neighbour (Kendall to Boca Raton, Downtown Miami to Fort Lauderdale, LAX to Van Nuys, Glendale AZ to Mesa) downloads the neighbour's directions file **at that moment, not before** (a small "Loading directions for …" note shows while it comes in) and joins the two road networks on your phone, so you get one continuous route with one turn list, as if it were one area. Two far areas outside the Northeast (Chicago to Miami) get a clear message instead.
 - **Search in the next area:** when a place isn't in your area's data (or only weak matches are), the result list offers **"Search Fort Lauderdale + Boca Raton too"** (the neighbouring area's name). One tap downloads that area's search file once and adds its places to the list, marked with the area's name. Nothing is downloaded until you tap.
-- Outside all cities the map still works, and the app says: *"Search and directions are available in: Chicago, NJ Shore (Oakhurst–Deal), New York (Manhattan + Brooklyn), Miami area (2 areas), Tucson, Phoenix area (2 areas), Los Angeles area (3 areas), San Francisco + Oakland, Portland, Seattle + Bellevue."*
+- Outside all cities the map still works, and the app lists where search and directions are available.
 - Want your city? See [Add your own city](#add-your-own-city). It takes a few minutes and costs nothing.
 
 ---
@@ -63,7 +87,7 @@ The map itself works everywhere. **Search and directions** work in these cities,
 
 For people on Android who would rather install an app than give the browser access to their location: **[download the APK](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)** (menu ☰ → *Download Android app (APK)* shows it only on Android phones).
 
-- It is the same website inside a small app, with **every city built in** (works offline in the covered cities, about 120 MB), location straight from the phone's **GPS chip** (no Google Play Services), and a home-screen GPS widget.
+- It is the same website inside a small app, with most cities **built in** (they work offline, about 130 MB). The Northeast areas added later (everything there except the NJ Shore and Manhattan + Brooklyn) download from the website the first time you use them, about 10 MB each, and then stay on the phone, location straight from the phone's **GPS chip** (no Google Play Services), and a home-screen GPS widget.
 - Install: open the downloaded file and allow "Install unknown apps" for your browser once. **Updates:** download it again and open it; it installs over the old one and keeps your settings.
 - The link always gives the newest build: every change to the app on `main` rebuilds it, tests it on an Android emulator (including installing it over the previous version) and replaces the file in the release.
 - It is signed with a fixed key that is public on purpose ([`gps-maps/android/ci/gps-maps-ci.keystore`](gps-maps/android/ci/gps-maps-ci.keystore), like Android's own debug key), so every build can update the previous one. It proves nothing about who built it; the repository owner can switch to a private key with repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`). An app installed before December 2026 was signed with a different key: uninstall it once, then install the new one.
@@ -212,7 +236,10 @@ You need a free GitHub account. You don't need to install anything.
    | `counties` | Optional, US only: the 5-digit [FIPS codes](https://en.wikipedia.org/wiki/List_of_United_States_FIPS_codes_by_county) of the counties the box touches. Adds the Census house-number ranges for them. |
    | `placeWords` | City, state and town names people add at the end of an address ("…, Boston MA 02108"). Search ignores them there. |
    | `extracts` | One or more download links; the first that works and covers the box is used. Cities with the same first link share one download in the build. |
-| `group` | Optional. The metro name for split areas ("Los Angeles area"). |
+| `source` | Optional. For areas across state lines: the name of an entry in `sources`, a list of state files that the build merges first, so the roads join at the border. |
+   | `overview` | Optional. The `id` of an entry in `overviews`: a main-roads file for long car trips between areas that do not touch. |
+   | `apk` | Optional. `false` leaves the area out of the Android app; the app downloads it when first used. |
+   | `group` | Optional. The metro name for split areas ("Los Angeles area"). |
 
 5. **How big may the area be?** Aim for about 10 MB per city (search + directions; Chicago with suburbs is 11.9 MB): a city or a metro area is fine, a whole state is too big for phones. The build warns above 15 MB per city and stops above 30 MB. For a big metro, add several overlapping areas (a few km of overlap) with the same `"group"` name, like the Los Angeles area in `regions.json`: the app picks the area you are in, lists the neighbours first in the City menu, and names the group once in messages.
 6. **Optional: test searches.** Add `gps-maps/tests/regions/boston.json` (copy [`nyc.json`](gps-maps/tests/regions/nyc.json) and change the places). It holds a few routes and searches that must work, the browser test's positions, and ~20 benchmark searches compared with Photon. Without it the build still works and does a basic route check.
@@ -227,9 +254,10 @@ You need a free GitHub account. You don't need to install anything.
 
 ## Limits
 
-- **Search and directions only inside the listed cities.** The map works everywhere.
+- **Search and directions only inside the listed cities.** The map works everywhere. A long trip in the Northeast can pass through places outside the areas on its main roads, but has to start and end inside one.
+- **Far trips use main roads in the middle.** Between the start and destination areas only motorways and main roads are known, so "Quiet & straight" is quiet near the ends only.
 - **Directions inside one area, or across two neighbouring areas.** A trip into the next area downloads that area's directions file (a few MB) when you ask for the route. A trip through three areas (for example Long Beach to Burbank via LA Central, when start and end are in two areas that don't touch) gets a message; split it at a point in the middle area, or use the optional server.
-- **Long trips between cities** need the optional server (`gps-maps/router/`).
+- **Long trips between cities outside the Northeast** need the optional server (`gps-maps/router/`).
 - **Addresses come from OpenStreetMap, and from the US Census where OpenStreetMap has no number.** The Census publishes the first and last house number of every block; the app places the number between them and marks it "Address (approximate)": the right block and side of the street, but it can be some houses off. OpenStreetMap is very complete in Chicago, New York, Miami, Phoenix, Orange County, Portland, Seattle and San Francisco, but thinner elsewhere: parts of Los Angeles (the Valley, Hollywood), Tucson, Broward County and the NJ Shore have many houses without a number there, so more of their results are approximate. A number in neither source shows the street and says the number is missing.
 - **No tracking with the screen off.** No website can do this on Android or iPhone. It resumes the moment the screen comes back on, and the screen stays on while navigating.
 - **No live traffic** and no turn-restriction signs.
@@ -242,7 +270,7 @@ You need a free GitHub account. You don't need to install anything.
 | `gps-maps/web/` | The website (PWA): map, on-device search (`search-worker.js`), on-device router (`router-worker.js`), city list (`regions.json`), service worker, manifest. |
 | `gps-maps/graph/` | `build_graph.py` (road file) and `build_search.py` (search file), `tiger.py` (US Census house-number ranges), `region_tool.py` (downloads and cuts each city's OpenStreetMap data). They run in GitHub Actions. |
 | `gps-maps/tests/` | Browser tests (`e2e.js`, per city, with the network-request privacy checks), the search comparison with Photon run in CI (`search-benchmark.js`) and each city's test data (`regions/`). |
-| `gps-maps/android/` | Optional Android app ([download](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)): the same website with all cities built in (works offline), GPS chip only (no Google Play Services), and a home-screen GPS widget. |
+| `gps-maps/android/` | Optional Android app ([download](https://github.com/DoviFeldman/Blackbeard/releases/latest/download/gps-maps.apk)): the same website with most cities built in (works offline), GPS chip only (no Google Play Services), and a home-screen GPS widget. |
 | `gps-maps/router/` | Optional self-hosted server: GraphHopper with a quiet-roads profile, plus nginx for the site and offline maps. |
 | `gps-maps/README.md` | Technical details. |
 | `gps-maps/PROJECT-LOG.md` | The story: what we started with, what testing found, and what was changed. |

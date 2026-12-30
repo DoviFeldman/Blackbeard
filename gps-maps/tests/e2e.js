@@ -526,7 +526,7 @@ function pickDevice(names) {
     const walkTo = Math.min(total - 150, 900);
     const walk = sample(coords, 5, walkTo, 4.2); // 1.4 m/s, one fix every 3 s
     const remainings = [], stepsSeen = [];
-    let camOk = 0, camChecks = 0;
+    let camOk = 0, camChecks = 0, along0 = 0;
     for (let i = 0; i < walk.length; i += 25) {
       const chunk = walk.slice(i, i + 25).map((w) => ({ lat: w.p[1], lon: w.p[0], acc: 6, speed: 1.4, heading: w.heading, ts: (ts += 3000) }));
       await evalq((c) => window.__geo.pushSeq(c, 20), chunk);
@@ -537,15 +537,16 @@ function pickDevice(names) {
       const d = distM([c.c.lng, c.c.lat], [last.lon, last.lat]);
       camChecks++; if (d < 12) camOk++;
       remainings.push(Math.round(st.nav.remaining)); stepsSeen.push(st.nav.step);
-      if (i === 0) await shot("07-nav-walking-start.png", true);
+      if (i === 0) { along0 = st.nav.along; await shot("07-nav-walking-start.png", true); }
     }
     const c1 = await evalq(() => ({ z: window.__map.getZoom(), p: window.__map.getPitch() }));
     check("walking: camera follows the user", camChecks > 0 && camOk === camChecks, camOk + "/" + camChecks + " checks within 12 m, zoom " + c1.z.toFixed(1) + ", pitch " + c1.p.toFixed(0));
     check("walking: walking zoom level", Math.abs(c1.z - 17.5) < 0.3, c1.z.toFixed(2));
     check("walking: remaining distance drops", remainings.length >= 2 && remainings[remainings.length - 1] < remainings[0] - 200 &&
       remainings.every((r, i) => !i || r <= remainings[i - 1] + 5), remainings.join(" > ") + " m");
-    // a manoeuvre inside the walked stretch must advance the step (a long first street has none)
-    const walkedTurns = (st.nav.stepPos || []).filter((p) => p > 40 && p < st.nav.along - 40).length;
+    // a manoeuvre walked past after the first look must advance the step (a long first street has
+    // none; one in the first 100 m is already behind the user at the first look)
+    const walkedTurns = (st.nav.stepPos || []).filter((p) => p > along0 + 40 && p < st.nav.along - 40).length;
     check("walking: current step advances past manoeuvres", stepsSeen[stepsSeen.length - 1] > stepsSeen[0] || st.nav.stepCount <= 2 || !walkedTurns,
       "steps " + stepsSeen.join(",") + " of " + st.nav.stepCount + "; manoeuvres in the walked " + Math.round(st.nav.along) + " m: " + walkedTurns);
     const done = await evalq(() => { const d = window.__map.getSource("route-done").serialize().data; return d && d.geometry ? d.geometry.coordinates.length : 0; });

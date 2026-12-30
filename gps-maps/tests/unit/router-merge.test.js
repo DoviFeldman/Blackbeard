@@ -165,6 +165,38 @@ check("areas: polygon areas count only inside the polygon", ids(RL.areasForPoint
   RL.areasForPoints(AREAS, [[LON0 - 0.01, LAT0 + 0.09], [LON0 - 0.01, LAT0 + 0.08]]).areas.length === 0);
 check("neighbours: overlapping boxes", RL.neighbours(AREAS, AREAS[0]).map((x) => x.id).join() === "east");
 
+// ---------- a trip between two areas that do not touch, over the main roads between them ----------
+// Areas: columns 0..10 and 20..29. The overview has only Row 1 (a primary road), split at the last
+// node inside each area (columns 10 and 20), as build_graph.py makes it.
+const box = (c0, c1) => [LON0 + c0 * STEP - 0.0005, LAT0 - 0.0005, LON0 + c1 * STEP + 0.0005, LAT0 + (ROWS - 1) * STEP + 0.0005];
+const row1 = (c0, c1) => ({ a: nid(1, c0), b: nid(1, c1), name: "Row 1", cls: 2, flags: 15, speed: 80, mid: Array.from({ length: c1 - c0 - 1 }, (_, i) => nodes[nid(1, c0 + 1 + i)]) });
+const gW = gmg(nodes, edgesIn(0, 10), box(0, 10)), gE = gmg(nodes, edgesIn(20, 29), box(20, 29));
+const gO = gmg(nodes, [row1(0, 10), row1(10, 20), row1(20, 29)], box(0, 29));
+R.load(gW.slice(0));
+R.merge(gE.slice(0));
+let farErr = "";
+try { R.route(ll(4, 1), ll(4, 28), "quiet"); } catch (e) { farErr = e.message; }
+check("far areas without the main roads: no way across", farErr !== "", farErr);
+const so = R.merge(gO.slice(0), true);
+check("main roads joined where each area ends; their pieces inside the areas dropped", so.edges === edgesIn(0, 10).length + edgesIn(20, 29).length + 1, JSON.stringify(so));
+for (const mode of ["quiet", "fastest"]) {
+  const p = R.route(ll(4, 1), ll(4, 28), mode), c = p.points.coordinates;
+  const want = RL.distM(ll(4, 1)[0], ll(4, 1)[1], ll(4, 28)[0], ll(4, 28)[1]) + 6 * STEP * 111195;
+  check("far trip (" + mode + "): down to Row 1, across the gap, up again", Math.abs(p.distance - want) < 15 && c.some((x) => Math.abs(x[0] - ll(1, 15)[0]) < 1e-6 && Math.abs(x[1] - ll(1, 15)[1]) < 1e-6),
+    Math.round(p.distance) + " m, expected " + Math.round(want));
+}
+let after = "";
+try { R.merge(gB.slice(0)); } catch (e) { after = e.message; }
+check("no area can be joined after the main roads (the app reloads instead)", /after the main roads/.test(after), after);
+const FAR = [{ id: "w", bbox: box(0, 10), overview: "o" }, { id: "m", bbox: box(9, 21), overview: "o" }, { id: "e", bbox: box(20, 29), overview: "o" }, { id: "other", bbox: [LON0 + 1, LAT0, LON0 + 1.2, LAT0 + 0.2] }];
+const OV = [{ id: "o", name: "Main roads" }];
+const farPick = RL.areasForPoints(FAR, [ll(1, 28), ll(1, 1)], [], OV);
+check("areas: two far areas of one overview: both, the start's first, with the overview", ids(farPick) === "e+w" && farPick.overview === OV[0]);
+check("areas: neighbours still need no overview", ids(RL.areasForPoints(FAR, [ll(1, 1), ll(1, 15)], [], OV)) === "w+m" && !RL.areasForPoints(FAR, [ll(1, 1), ll(1, 15)], [], OV).overview);
+check("areas: an area without the overview cannot be reached", RL.areasForPoints(FAR, [ll(1, 1), [LON0 + 1.1, LAT0 + 0.1]], [], OV).areas.length === 0);
+const lineAreas = RL.areasForLine(FAR, Array.from({ length: 30 }, (_, c) => ll(1, c)), [], OV);
+check("areasForLine: a long shared line: the areas of its ends and the overview", ids(lineAreas) === "w+e" && lineAreas.overview === OV[0], ids(lineAreas));
+
 // ---------- joinLegs with stops ----------
 R.load(gA.slice(0));
 const legs = [R.route(ll(1, 1), ll(1, 5), "quiet"), R.route(ll(1, 5), ll(4, 5), "quiet"), R.route(ll(4, 5), ll(4, 9), "quiet")];

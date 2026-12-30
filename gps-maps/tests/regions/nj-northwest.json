@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the nj-northwest region (Northwest Jersey (Morristown, Dover, Newton)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Morristown -> Dover",
+      [-74.4815, 40.7968],
+      [-74.5621, 40.884]
+    ],
+    [
+      "Sparta -> Flemington",
+      [-74.6388, 41.0334],
+      [-74.8593, 40.5123]
+    ]
+  ],
+  "search": {
+    "from": [-74.4815, 40.7968],
+    "checks": [
+      [
+        "ShopRite",
+        "^ShopRite",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Morristown Medical Center",
+        "(?:Morristown Medical Center)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Madison Ave Morristown",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "1 W Blackwell St Dover",
+        "^1\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.7968, -74.4815],
+    "fresh": [40.7967, -74.4816],
+    "place": ["Morristown Medical Center", "morristown medical center"],
+    "chain": ["ShopRite", "shoprite"],
+    "addresses": [
+      ["100 Madison Ave Morristown", "^\\d+ .*(madison)"],
+      ["1 W Blackwell St Dover", "^\\d+ .*(blackwell)"]
+    ],
+    "landmarks": [
+      ["Rockaway Townsquare", 40.908, -74.553, 800],
+      ["Fairleigh Dickinson University", 40.773, -74.432, 1200],
+      ["Drew University", 40.761, -74.426, 800]
+    ],
+    "farRoute": "40.7968,-74.4815;40.884,-74.5621;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.7968, -74.4815, "Morristown"],
+      "second": [41.0334, -74.6388, "Sparta"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Madison Ave Morristown", "madison", 100],
+      ["1 W Blackwell St Dover", "blackwell", 1],
+      ["301 Mount Hope Ave Rockaway", "mount hope", 301],
+      ["39 Main St Sparta", "main", 39]
+    ],
+    "chains": [
+      ["ShopRite", "home", "shoprite"],
+      ["ShopRite", "second", "shoprite"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Rockaway Townsquare", 40.908, -74.553, 800],
+      ["Fairleigh Dickinson University", 40.773, -74.432, 1200],
+      ["Drew University", 40.761, -74.426, 800],
+      ["Morristown Municipal Airport", 40.799, -74.415, 1500],
+      ["Hopatcong State Park", 40.913, -74.664, 1000]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.7968, -74.4815],
+        [40.7967, -74.4816],
+        [40.7967, -74.4816]
+      ],
+      "mode": "quiet",
+      "far": [40.7808, -74.4935]
+    },
+    "offroad": [
+      [40.65111, -74.77736],
+      [40.66311, -74.76536]
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the nj-south region (South Jersey Shore (Atlantic City, Cape May)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Atlantic City -> Ocean City",
+      [-74.431, 39.3601],
+      [-74.5746, 39.2776]
+    ],
+    [
+      "Vineland -> Cape May",
+      [-75.026, 39.4864],
+      [-74.906, 38.9351]
+    ]
+  ],
+  "search": {
+    "from": [-74.431, 39.3601],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Lucy the Elephant",
+        "(?:Lucy the Elephant)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "1000 Boardwalk",
+        "^1000\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "1301 Atlantic Ave",
+        "^1301\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [39.3601, -74.431],
+    "fresh": [39.36019, -74.43076],
+    "place": ["Lucy the Elephant", "lucy the elephant"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["1000 Boardwalk", "^\\d+ .*(boardwalk)"],
+      ["1301 Atlantic Ave", "^\\d+ .*(atlantic)"]
+    ],
+    "landmarks": [
+      ["Lucy the Elephant", 39.3207, -74.5118, 400],
+      ["Atlantic City International Airport", 39.4576, -74.5772, 2500],
+      ["Cape May Lighthouse", 38.933, -74.9604, 400]
+    ],
+    "farRoute": "39.3601,-74.431;39.2776,-74.5746;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [39.3601, -74.431, "Atlantic City"],
+      "second": [39.4864, -75.026, "Vineland"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["1000 Boardwalk", "boardwalk", 1000],
+      ["1301 Atlantic Ave", "atlantic", 1301],
+      ["900 Asbury Ave Ocean City", "asbury", 900],
+      ["601 Lafayette St Cape May", "lafayette", 601]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Lucy the Elephant", 39.3207, -74.5118, 400],
+      ["Atlantic City International Airport", 39.4576, -74.5772, 2500],
+      ["Cape May Lighthouse", 38.933, -74.9604, 400],
+      ["Cape May County Park and Zoo", 39.104, -74.813, 1200],
+      ["Tuckerton Seaport", 39.602, -74.342, 600]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [39.3601, -74.431],
+        [39.36019, -74.43076],
+        [39.36019, -74.43076]
+      ],
+      "mode": "quiet",
+      "far": [39.3761, -74.443]
+    },
+    "offroad": [
+      [39.05814, -74.73771],
+      [39.07014, -74.72571]
+    ]
+  }
+}

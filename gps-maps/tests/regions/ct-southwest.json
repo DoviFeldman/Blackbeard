@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the ct-southwest region (Connecticut Southwest (Stamford, Bridgeport, Danbury)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Stamford -> Norwalk",
+      [-73.5387, 41.0534],
+      [-73.4082, 41.1177]
+    ],
+    [
+      "Bridgeport -> Danbury",
+      [-73.1894, 41.1792],
+      [-73.454, 41.3948]
+    ]
+  ],
+  "search": {
+    "from": [-73.5387, 41.0534],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Cove Island Park",
+        "(?:Cove Island Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Greyrock Pl Stamford",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "100 Greenwich Ave Greenwich",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.0534, -73.5387],
+    "fresh": [41.0534, -73.53934],
+    "place": ["Cove Island Park", "cove island park"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["100 Greyrock Pl Stamford", "^\\d+ .*(greyrock)"],
+      ["100 Greenwich Ave Greenwich", "^\\d+ .*(greenwich)"]
+    ],
+    "landmarks": [
+      ["Stamford Town Center", 41.054, -73.536, 500],
+      ["Fairfield University", 41.158, -73.257, 1000],
+      ["Danbury Fair", 41.38, -73.479, 900]
+    ],
+    "farRoute": "41.0534,-73.5387;41.1177,-73.4082;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.0534, -73.5387, "Stamford"],
+      "second": [41.1792, -73.1894, "Bridgeport"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Greyrock Pl Stamford", "greyrock", 100],
+      ["100 Greenwich Ave Greenwich", "greenwich", 100],
+      ["900 Main St Bridgeport", "main", 900],
+      ["7 Backus Ave Danbury", "backus", 7]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Stamford Town Center", 41.054, -73.536, 500],
+      ["Fairfield University", 41.158, -73.257, 1000],
+      ["Danbury Fair", 41.38, -73.479, 900],
+      ["Sikorsky Memorial Airport", 41.163, -73.126, 1500],
+      ["Beardsley Zoo", 41.209, -73.182, 700],
+      ["Sherwood Island State Park", 41.115, -73.333, 1500]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.0534, -73.5387],
+        [41.0534, -73.53934],
+        [41.0534, -73.53934]
+      ],
+      "mode": "quiet",
+      "far": [41.0374, -73.5507]
+    },
+    "offroad": [
+      [41.11915, -73.29153],
+      [41.13115, -73.27953]
+    ]
+  }
+}

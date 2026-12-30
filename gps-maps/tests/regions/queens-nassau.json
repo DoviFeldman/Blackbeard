@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the queens-nassau region (Queens + western Nassau): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Forest Hills -> Flushing",
+      [-73.8448, 40.721],
+      [-73.8301, 40.7596]
+    ],
+    [
+      "Forest Hills -> Hempstead",
+      [-73.8448, 40.721],
+      [-73.6187, 40.7062]
+    ]
+  ],
+  "search": {
+    "from": [-73.8448, 40.721],
+    "checks": [
+      [
+        "Starbucks",
+        "^Starbucks",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Citi Field",
+        "(?:Citi Field)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "120-55 Queens Blvd",
+        "^120\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "136-20 Roosevelt Ave",
+        "^136\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.721, -73.8448],
+    "fresh": [40.72084, -73.84436],
+    "place": ["Citi Field", "^citi field$"],
+    "chain": ["Starbucks", "starbucks"],
+    "addresses": [
+      ["120-55 Queens Blvd", "^\\d+ .*(queens)"],
+      ["136-20 Roosevelt Ave", "^\\d+ .*(roosevelt)"]
+    ],
+    "landmarks": [
+      ["Citi Field", 40.7571, -73.8458, 500],
+      ["John F. Kennedy International Airport", 40.644, -73.78, 3000],
+      ["LaGuardia Airport", 40.776, -73.873, 1800]
+    ],
+    "farRoute": "40.721,-73.8448;40.7596,-73.8301;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.721, -73.8448, "Forest Hills"],
+      "second": [40.721, -73.8448, "Forest Hills"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["120-55 Queens Blvd", "queens", 120],
+      ["136-20 Roosevelt Ave", "roosevelt", 136],
+      ["630 Old Country Rd Garden City", "old country", 630],
+      ["445 Central Ave Cedarhurst", "central", 445]
+    ],
+    "chains": [
+      ["Starbucks", "home", "starbucks"],
+      ["Starbucks", "second", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Citi Field", 40.7571, -73.8458, 500],
+      ["John F. Kennedy International Airport", 40.644, -73.78, 3000],
+      ["LaGuardia Airport", 40.776, -73.873, 1800],
+      ["Roosevelt Field", 40.738, -73.613, 800],
+      ["Hofstra University", 40.715, -73.6, 1200],
+      ["Queens College", 40.736, -73.819, 800]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.721, -73.8448],
+        [40.72084, -73.84436],
+        [40.72084, -73.84436]
+      ],
+      "mode": "quiet",
+      "far": [40.705, -73.8568]
+    },
+    "offroad": [
+      [40.574, -73.9125],
+      [40.586, -73.9005]
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the nj-bergen region (Bergen + Rockland (Paramus, Wayne, Monsey)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Ridgewood -> Wayne",
+      [-74.1165, 40.9793],
+      [-74.2765, 40.9254]
+    ],
+    [
+      "Paramus -> Monsey",
+      [-74.0755, 40.9445],
+      [-74.0685, 41.1112]
+    ]
+  ],
+  "search": {
+    "from": [-74.1165, 40.9793],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Garden State Plaza",
+        "(?:Garden State Plaza)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "1 Garden State Plz Paramus",
+        "^1\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "131 N Maple Ave Ridgewood",
+        "^131\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.9793, -74.1165],
+    "fresh": [40.97925, -74.11651],
+    "place": ["Garden State Plaza", "garden state plaza"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["1 Garden State Plz Paramus", "^\\d+ .*(garden state)"],
+      ["131 N Maple Ave Ridgewood", "^\\d+ .*(maple)"]
+    ],
+    "landmarks": [
+      ["Westfield Garden State Plaza", 40.918, -74.076, 700],
+      ["Bergen Community College", 40.952, -74.088, 800],
+      ["Ramapo College", 41.082, -74.175, 1000]
+    ],
+    "farRoute": "40.9793,-74.1165;40.9254,-74.2765;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.9793, -74.1165, "Ridgewood"],
+      "second": [40.9445, -74.0755, "Paramus"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["1 Garden State Plz Paramus", "garden state", 1],
+      ["131 N Maple Ave Ridgewood", "maple", 131],
+      ["1400 Willowbrook Mall Wayne", "willowbrook", 1400],
+      ["100 Route 59 Monsey", "59", 100]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Westfield Garden State Plaza", 40.918, -74.076, 700],
+      ["Bergen Community College", 40.952, -74.088, 800],
+      ["Ramapo College", 41.082, -74.175, 1000],
+      ["Willowbrook Mall", 40.888, -74.259, 800],
+      ["William Paterson University", 40.948, -74.197, 1000],
+      ["Rockland Lake State Park", 41.145, -73.925, 1800]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.9793, -74.1165],
+        [40.97925, -74.11651],
+        [40.97925, -74.11651]
+      ],
+      "mode": "quiet",
+      "far": [40.9953, -74.1285]
+    },
+    "offroad": [
+      [41.20759, -74.35144],
+      [41.21959, -74.33944]
+    ]
+  }
+}

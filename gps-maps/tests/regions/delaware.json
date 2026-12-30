@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the delaware region (Delaware (Wilmington, Newark, Dover)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Wilmington -> Newark",
+      [-75.5466, 39.7459],
+      [-75.7497, 39.6837]
+    ],
+    [
+      "New Castle -> Dover",
+      [-75.5663, 39.6621],
+      [-75.5244, 39.1582]
+    ]
+  ],
+  "search": {
+    "from": [-75.5466, 39.7459],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Brandywine Zoo",
+        "(?:Brandywine Zoo)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "1000 N Market St Wilmington",
+        "^1000\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "100 E Main St Newark",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [39.7459, -75.5466],
+    "fresh": [39.74586, -75.5465],
+    "place": ["Brandywine Zoo", "brandywine zoo"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["1000 N Market St Wilmington", "^\\d+ .*(market)"],
+      ["100 E Main St Newark", "^\\d+ .*(main)"]
+    ],
+    "landmarks": [
+      ["Christiana Mall", 39.679, -75.652, 800],
+      ["University of Delaware", 39.679, -75.752, 1500],
+      ["Hagley Museum", 39.781, -75.575, 1000]
+    ],
+    "farRoute": "39.7459,-75.5466;39.6837,-75.7497;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [39.7459, -75.5466, "Wilmington"],
+      "second": [39.6621, -75.5663, "New Castle"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["1000 N Market St Wilmington", "market", 1000],
+      ["100 E Main St Newark", "main", 100],
+      ["132 Christiana Mall Newark", "christiana", 132],
+      ["100 Delaware St New Castle", "delaware", 100]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Christiana Mall", 39.679, -75.652, 800],
+      ["University of Delaware", 39.679, -75.752, 1500],
+      ["Hagley Museum", 39.781, -75.575, 1000],
+      ["Winterthur Museum", 39.806, -75.601, 1200],
+      ["Fort Mott State Park", 39.604, -75.55, 900]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [39.7459, -75.5466],
+        [39.74586, -75.5465],
+        [39.74586, -75.5465]
+      ],
+      "mode": "quiet",
+      "far": [39.7619, -75.5586]
+    },
+    "offroad": [
+      [39.30621, -75.95609],
+      [39.31821, -75.94409]
+    ]
+  }
+}

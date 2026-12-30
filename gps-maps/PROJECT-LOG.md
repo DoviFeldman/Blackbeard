@@ -250,15 +250,26 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - **Tests:** `tests/themes-e2e.js` looks at the pixels on the screen in every theme with a route open, and checks switching, the saved choice and that only the site and the map tiles are contacted.
 - **Limit:** old Android WebViews keep the original look; the Themes item is hidden there.
 
-## 11. Known limits
+## 11. v0.9: the Northeast, Connecticut to Annapolis
 
-- **14 cities and areas** for search and directions (the map itself works everywhere). Directions inside one city or area, or across two neighbouring areas (the second area's file is downloaded when the trip needs it); longer trips need a routing server (optional, in `router/`).
+- **25 areas, about 5 to 12 MB each**, where there were two: all of New Jersey (Lakewood, Jackson, Toms River, Atlantic City, Newark, Morristown ...), Queens and western Nassau, Staten Island, the Bronx and Westchester, the Hudson Valley, Connecticut, Philadelphia, the Lehigh Valley, Wilkes-Barre + Scranton + the Poconos, Delaware, Baltimore and Annapolis. The phone still downloads only the one it is in. All have the Census street numbers.
+- **One map source:** the six state files are merged before the areas are cut, so roads join exactly at state lines. (OpenStreetMap's own ids need gigabytes of memory in a many-area cut; `osmium renumber` first makes it small.)
+- **Long car trips** (Deal to Baltimore, 176 miles): directions of both ends plus one 4 MB file, `northeast-roads`, with only the main roads of the whole region. The roads are split at the edge of every area so the files meet there. Joining takes 1 to 2 seconds, the route under half a second.
+- **Towns in search:** "100 E County Line Rd Lakewood" or "Wawa Jackson" looks in that town first, a town's own name finds the town, and results show the town with the ZIP code. "Fort McHenry Baltimore" from New Jersey offers to search the Baltimore area.
+- **Fixed on the way, in every city:** a route could fail with "No route found" when it started next to a one-way road that leads into a park or parking lot and not out. It now starts from the nearest road you can leave by.
+- **Android app:** the new areas are not inside the APK (it would be 200 MB bigger). The app downloads one from the website when first used and renews it every two weeks.
+- **Tests:** data for each new area, `far-area-test.js` and `far-e2e.js` for the long trips.
+- **Limits:** far trips are for cars only, with up to four areas; between the areas only main roads are known.
+
+## 12. Known limits
+
+- **37 cities and areas** for search and directions (the map itself works everywhere). Directions inside one city or area, or across two neighbouring areas (the second area's file is downloaded when the trip needs it), or by car between any two Northeast areas; other long trips need a routing server (optional, in `router/`).
 - **Approximate addresses:** where OpenStreetMap has no house number, the position is estimated from the Census block range (right block and side, possibly some houses off).
 - **No tracking with the screen off:** no website can do it, on Android or iPhone. It picks up again the moment the screen comes on.
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 12. Later options
+## 13. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

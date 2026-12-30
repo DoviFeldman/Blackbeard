@@ -51,6 +51,9 @@ jobs:
         run: |
           python3 gps-maps/graph/region_tool.py manifest gps-maps/web/data
           rm -f gps-maps/web/data/*-info.json
+          # areas with "apk": false are left out: the app downloads them from the website when first used
+          for r in $(python3 gps-maps/graph/region_tool.py not-in-apk); do rm -f gps-maps/web/data/$r-graph.gmg gps-maps/web/data/$r-search.gms; done
+          ls -la gps-maps/web/data
 
       - uses: actions/setup-java@v4
         with:
@@ -96,7 +99,8 @@ jobs:
           grep -q "certificate SHA-256 digest" apk-cert.txt
           unzip -l "$APK" > apk-files.txt
           files="index.html app.js boot.js router-worker.js vendor/fflate.min.js vendor/legacy/maplibre-gl.js search-worker.js regions.json data/manifest.json"
-          for r in $(python3 gps-maps/graph/region_tool.py ids | tr -d '[]",'); do files="$files data/$r-graph.gmg data/$r-search.gms"; done
+          skip=" $(python3 gps-maps/graph/region_tool.py not-in-apk) "
+          for r in $(python3 gps-maps/graph/region_tool.py ids | tr -d '[]",'); do case "$skip" in *" $r "*) continue;; esac; files="$files data/$r-graph.gmg data/$r-search.gms"; done
           for f in $files; do
             grep -q " assets/$f\$" apk-files.txt || { echo "missing assets/$f in APK"; exit 1; }
           done
@@ -190,7 +194,7 @@ jobs:
 
           **Install:** on the phone, download [\`gps-maps.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/gps-maps.apk) (${size} MB), open it and allow "Install unknown apps" for your browser once. New versions install over the old one (same signature). If an older GPS Maps app refuses to update, uninstall it once first.
 
-          The app is the same as the website, with every city's search and directions files built in (they work offline); map tiles need a connection. Location comes from the phone's GPS chip only.
+          The app is the same as the website, with most cities' search and directions files built in (they work offline; the newer Northeast areas download when first used); map tiles need a connection. Location comes from the phone's GPS chip only.
 
           Search and directions on the device in: ${cities}.
           EOF

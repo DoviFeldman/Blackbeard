@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the philly-north region (Philadelphia North (Bucks, Montgomery County)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Doylestown -> New Hope",
+      [-75.1299, 40.3101],
+      [-74.9513, 40.3643]
+    ],
+    [
+      "Lansdale -> Levittown",
+      [-75.2838, 40.2415],
+      [-74.8288, 40.1551]
+    ]
+  ],
+  "search": {
+    "from": [-75.1299, 40.3101],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Fonthill Museum",
+        "(?:Fonthill Museum)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Main St New Hope",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "2300 E Lincoln Hwy Langhorne",
+        "^2300\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.3101, -75.1299],
+    "fresh": [40.31022, -75.13],
+    "place": ["Fonthill Museum", "fonthill"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["100 Main St New Hope", "^\\d+ .*(main)"],
+      ["2300 E Lincoln Hwy Langhorne", "^\\d+ .*(lincoln)"]
+    ],
+    "landmarks": [
+      ["Delaware Valley University", 40.296, -75.158, 900],
+      ["Oxford Valley Mall", 40.184, -74.879, 800],
+      ["Sesame Place", 40.183, -74.87, 600]
+    ],
+    "farRoute": "40.3101,-75.1299;40.3643,-74.9513;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.3101, -75.1299, "Doylestown"],
+      "second": [40.2415, -75.2838, "Lansdale"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Main St New Hope", "main", 100],
+      ["2300 E Lincoln Hwy Langhorne", "lincoln", 2300],
+      ["100 E Main St Lansdale", "main", 100],
+      ["2500 W Moreland Rd Willow Grove", "moreland", 2500]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Delaware Valley University", 40.296, -75.158, 900],
+      ["Oxford Valley Mall", 40.184, -74.879, 800],
+      ["Sesame Place", 40.183, -74.87, 600],
+      ["Willow Grove Park Mall", 40.142, -75.122, 700],
+      ["Montgomery Mall", 40.233, -75.244, 800]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.3101, -75.1299],
+        [40.31022, -75.13],
+        [40.31022, -75.13]
+      ],
+      "mode": "quiet",
+      "far": [40.2941, -75.1419]
+    },
+    "offroad": [
+      [40.41958, -74.76372],
+      [40.43158, -74.75172]
+    ]
+  }
+}

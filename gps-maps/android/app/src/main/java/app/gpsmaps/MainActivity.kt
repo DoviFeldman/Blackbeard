@@ -19,7 +19,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
+import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 /**
@@ -32,6 +35,7 @@ class MainActivity : Activity(), GpsTracker.Listener {
     companion object {
         const val TAG = "GpsMaps"
         const val ORIGIN_HOST = "appassets.androidplatform.net"
+        const val SITE = "https://dovifeldman.github.io/Blackbeard/"
         const val START_URL = "https://$ORIGIN_HOST/index.html"
         private const val REQ_PERMS = 1
         private const val CLIENT = "activity"
@@ -196,6 +200,7 @@ class MainActivity : Activity(), GpsTracker.Listener {
                     responseHeaders = mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "*")
                 }
             } catch (e: IOException) {
+                areaFile(path)?.let { return it }
                 WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), "".byteInputStream())
             }
         }
@@ -206,6 +211,39 @@ class MainActivity : Activity(), GpsTracker.Listener {
             // External links (attribution etc.) open in the browser.
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.toString()))) } catch (_: Exception) {}
             return true
+        }
+    }
+
+    /**
+     * An area whose files are not bundled (regions.json "apk": false): downloaded from the website
+     * the first time it is used, kept in the app's own storage for offline use and renewed after
+     * two weeks when there is a connection. Runs on a WebView background thread.
+     */
+    private val areaLock = Any()
+    private fun areaFile(path: String): WebResourceResponse? {
+        if (!Regex("data/[a-z0-9-]+\\.gm[gs]").matches(path)) return null
+        val dir = File(filesDir, "areas").apply { mkdirs() }
+        val f = File(dir, path.substringAfterLast('/'))
+        synchronized(areaLock) {
+            if (!f.exists() || System.currentTimeMillis() - f.lastModified() > 14L * 86400000L) {
+                val tmp = File(dir, f.name + ".part")
+                try {
+                    val c = URL(SITE + path).openConnection() as HttpURLConnection
+                    c.connectTimeout = 15000
+                    c.readTimeout = 30000
+                    try {
+                        if (c.responseCode == 200) {
+                            c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                            if (c.contentLengthLong < 0 || c.contentLengthLong == tmp.length()) tmp.renameTo(f)
+                        }
+                    } finally { c.disconnect() }
+                } catch (_: IOException) {
+                } finally { tmp.delete() }
+            }
+        }
+        if (!f.exists()) return null
+        return WebResourceResponse("application/octet-stream", null, f.inputStream()).apply {
+            responseHeaders = mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "*")
         }
     }
 

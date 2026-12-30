@@ -173,7 +173,13 @@
     var pcs = {};
     Object.keys(pcRng).forEach(function (pc) { if (!pcSum[pc]) pcSum[pc] = pcRng[pc]; });
     Object.keys(pcSum).forEach(function (pc) { var a = pcSum[pc]; pcs[pc] = [a[0] / a[2] / 1e5, a[1] / a[2] / 1e5, a[2]]; });
-    IDX = { streets: streets, pois: pois, pcs: pcs, pc: d.pc, bbox: d.bbox, x: d.x || [], region: d.region || "" };
+    IDX = { streets: streets, pois: pois, pcs: pcs, pc: d.pc, bbox: d.bbox, x: d.x || [], region: d.region || "",
+      pcn: d.pcn || [], towns: {} };
+    // towns by name, for "100 Main St Freehold" (rank 0 = city, 1 = town, 2 = hamlet, 3 = township, 4 = neighbourhood)
+    (d.towns || []).forEach(function (t) {
+      var k = noThe(tokens(t[0]).join(" "));
+      if (k) (IDX.towns[k] || (IDX.towns[k] = [])).push({ name: t[0], lon: t[1] / 1e5, lat: t[2] / 1e5, rank: t[3] });
+    });
     DROP = {};
     Object.keys(DROP0).forEach(function (k) { DROP[k] = 1; });
     DROP2 = {};
@@ -194,7 +200,7 @@
   // big landmarks count as a bit nearer than a shop or motel with the same words ("Rose Bowl":
   // the stadium before the Rose Bowl Motel), a bare building as a bit farther than the place
   // of the same name ("Wynwood Walls": the attraction, not a building tagged with that name)
-  var MAJOR = /^(stadium|university|college|airport|park|museum|attraction|theme park|zoo|aquarium|national park|nature reserve|garden|beach|arena)$/i;
+  var MAJOR = /^(stadium|university|college|airport|park|museum|attraction|theme park|zoo|aquarium|national park|nature reserve|garden|beach|arena|shopping mall)$/i;
   function catW(p) { return MAJOR.test(p.cat) ? 0.7 : (p.cat === "Building" ? 1.3 : 1); }
   var MINOR = /bike share|bicycle rental|bus stop|stop position|platform|ticket|parking|charging|entrance|artwork|bench|vending|atm|post box|taxi|toilet|drinking water|information/i;
   function short(name) {
@@ -271,7 +277,68 @@
   // the street's own direction: "N Main St", "4th Ave S"
   function dirOf(t) { var l = t[t.length - 1]; return DIRS[t[0]] && t.length > 1 ? t[0] : DIRS[l] ? l : ""; }
   function core(qt) { for (var i = 0; i < qt.length; i++) if (!DIRS[qt[i]] && !TYPES[qt[i]]) return true; return false; }
+  function zipText(i) { return (IDX.pcn[i] ? IDX.pcn[i] + " " : "") + IDX.pc[i]; }   // "Lakewood 08701"
+
+  // The town at the end of the typed text ("100 Main St Freehold NJ", "Starbucks Red Bank"):
+  // {q: the text before it, at: its middle (the one nearest to o)}, or null.
+  var STATE = { nj: 1, ny: 1, pa: 1, md: 1, de: 1, ct: 1, usa: 1, us: 1 }, TOWN = ["City", "Town", "Town", "Town"];
+  function townWords(q) {
+    var w = norm(q).split(" ");
+    while (w.length > 1 && (STATE[w[w.length - 1]] || (w.length > 2 && /^\d{5}$/.test(w[w.length - 1])))) w.pop();
+    return w;
+  }
+  function townOf(q, o) {
+    var w = townWords(q), n = w.length;
+    for (var len = Math.min(3, n - 1); len > 0; len--) {
+      var l = IDX.towns[tokens(w.slice(n - len, n).join(" ")).join(" ")], best = null, bd = Infinity;
+      (l || []).forEach(function (t) { var d = dist(o.lon, o.lat, t.lon, t.lat) + (t.rank === 3 ? 10000 : 0); if (d < bd) { bd = d; best = t; } });   // the town before the township around it
+      // "100 Newark" is a house number on a street called Newark, not a place in Newark
+      if (best && !(n - len === 1 && /^\d/.test(w[0]))) return { q: w.slice(0, n - len).join(" "), at: best, away: bd };
+    }
+    return null;
+  }
+  // o = {lon, lat} of the user (or the map). Returns {items, addressLike}. When the text ends with
+  // the name of a town, what is in or near that town comes first, however far it is from the user.
   function search(q, o, limit) {
+    // an address with the state written out ("150 Norwood Ave Long Branch New Jersey")
+    if (/^\s*\d+\S*\s+\S+\s/.test(q)) q = q.replace(/[\s,]+(new jersey|connecticut|pennsylvania|maryland|delaware)[\s,]*(\d{5})?\s*$/i, " $2");
+    var r = searchTown(q, o, limit), w = q.trim().split(/[\s,]+/);
+    // an address with a neighbourhood or town the map does not know: without its last words
+    for (var n = w.length - 1; !r.items.length && r.addressLike && n >= 3 && n >= w.length - 4; n--) {
+      var s = searchTown(w.slice(0, n).join(" "), o, limit);
+      if (s.items.some(function (it) { return it.kind === "address" && it.tier < 1; })) return s;
+    }
+    return r;
+  }
+  function searchTown(q, o, limit) {
+    var r = search1(q, o, limit), own = IDX.towns[noThe(tokens(townWords(q).join(" ")).join(" "))];
+    // the text is a town: the town itself first
+    own = (own || []).filter(function (t) { return t.rank < 4; }).map(function (t) {
+      return { name: t.name, sub: TOWN[t.rank], lon: t.lon, lat: t.lat, kind: "town", rank: t.rank, dist: dist(o.lon, o.lat, t.lon, t.lat) };
+    }).sort(function (a, b) { return a.dist + (a.rank === 3 ? 10000 : 0) - b.dist - (b.rank === 3 ? 10000 : 0); });
+    own = own.filter(function (t, i) { return t.rank !== 3 || !own.some(function (x) { return x.rank < 3 && dist(t.lon, t.lat, x.lon, x.lat) < 10000; }); }).slice(0, 3);
+    if (own.length) {
+      own.forEach(function (t, i) { t.tier = -1 + i / 100; });
+      return { items: own.concat(r.items.filter(function (it) { return !own.some(function (x) { return x.name === it.name && dist(x.lon, x.lat, it.lon, it.lat) < 3000 && /^(city|town|village|hamlet)$/i.test(it.sub); }); })).slice(0, limit || 12), addressLike: r.addressLike };
+    }
+    var t = townOf(q, o);
+    // already in that town (or city): the nearest good match is right
+    if (!t || (t.away < (t.at.rank ? 1500 : 20000) && r.items.length && r.items[0].tier < 2)) return r;
+    // the whole text is a name ("Hotel Princeton", "Lake Hopatcong"): keep that
+    if (r.items.length && r.items[0].tier < 1 && norm(r.items[0].name).indexOf(norm(q)) >= 0) return r;
+    var reach = t.at.rank ? 8000 : 15000, r2 = search1(t.q, t.at, limit);
+    // (when the whole text found nothing: also the street without that number, or a rougher match)
+    var there = r2.items.filter(function (it) { return it.tier < (r.items.length ? 2 : 5) && it.dist < reach; });
+    if (!there.length && !r.items.length && /^\d+[a-z]? /.test(t.q)) {
+      there = search1(t.q.replace(/^\S+ /, ""), t.at, limit).items.filter(function (it) { return it.kind === "street" && it.tier < 2 && it.dist < reach; }).slice(0, 2);
+      there.forEach(function (it) { it.sub = "Street (number " + t.q.split(" ")[0] + " is not in the map data)"; });
+    }
+    if (!there.length) return r;
+    there.forEach(function (it, i) { it.dist = dist(o.lon, o.lat, it.lon, it.lat); it.tier = -1 + i / 100; });
+    var rest = r.items.filter(function (it) { return !there.some(function (x) { return x.name === it.name && dist(x.lon, x.lat, it.lon, it.lat) < 60; }); });
+    return { items: there.concat(rest).slice(0, limit || 12), addressLike: r.addressLike || r2.addressLike };
+  }
+  function search1(q, o, limit) {
     if (!IDX) throw new Error("search index not loaded");
     limit = limit || 12;
     var qt = dropTail(tokens(q)), qfull = norm(q).split(" ").map(function (t) { return ABBR[t] || t; }).join(" ");
@@ -282,7 +349,7 @@
     if (qt.length === 1 && /^\d{5}$/.test(qt[0])) {
       addressLike = true;
       var pc = IDX.pcs[qt[0]];
-      if (pc) res.push({ name: qt[0], sub: "ZIP code", lon: pc[0], lat: pc[1], kind: "postcode", tier: 0 });
+      if (pc) res.push({ name: qt[0], sub: "ZIP code" + (IDX.pcn[IDX.pc.indexOf(qt[0])] ? ", " + IDX.pcn[IDX.pc.indexOf(qt[0])] : ""), lon: pc[0], lat: pc[1], kind: "postcode", tier: 0 });
     }
     // house number + street
     var hn = /^\d+(-\d+)?[a-z]?$/.test(qt[0]) && qt.length > 1 ? qt[0] : null;
@@ -295,12 +362,14 @@
       for (var i = 0; i < IDX.streets.length; i++) {
         var st = IDX.streets[i], am;
         if (!(st.hns.length || st.rng) || !(am = allMatch(stq, st.toks, fuzzy))) continue;
-        var exact = -1, near = -1, nd = Infinity, n0 = parseInt(hn, 10);
+        var all = [], near = -1, nd = Infinity, nkm = Infinity, n0 = parseInt(hn, 10);
         for (var k = 0; k < st.hns.length; k++) {
           var h = st.hns[k].toLowerCase();
-          if (h === hn) { exact = k; break; }
-          var n = parseInt(h, 10);
-          if (!isNaN(n) && n % 2 === n0 % 2 && Math.abs(n - n0) < nd) { nd = Math.abs(n - n0); near = k; }
+          if (h === hn) { all.push(k); continue; }      // one per town with this address
+          var n = parseInt(h, 10), off = Math.abs(n - n0);
+          if (isNaN(n) || n % 2 !== n0 % 2 || off > nd) continue;
+          var km = dist(o.lon, o.lat, st.alon[k] / 1e5, st.alat[k] / 1e5);
+          if (off < nd || km < nkm) { nd = off; near = k; nkm = km; }
         }
         // words of the street name the query didn't mention ("Lower", "Service") rank it lower
         var extra = extraWords(stq, st.toks, fuzzy);
@@ -308,16 +377,17 @@
         var est = st.rng && /^\d+[a-z]?$/.test(hn) ? inRanges(st.rng, n0) : [];
         for (k = 0; k < est.length; k++) {
           var e = est[k], ez = IDX.pc[e[2]];
-          if (exact >= 0 && dist(e[0], e[1], st.alon[exact] / 1e5, st.alat[exact] / 1e5) < 600) continue;
-          res.push({ est: 1, zip: ez, dir: dirOf(st.toks), name: hn + " " + short(st.name), sub: "Address (approximate)" + (ez ? ", " + ez : ""), lon: e[0], lat: e[1],
+          if (all.some(function (x) { return dist(e[0], e[1], st.alon[x] / 1e5, st.alat[x] / 1e5) < 600; })) continue;
+          res.push({ est: 1, zip: ez, dir: dirOf(st.toks), name: hn + " " + short(st.name), sub: "Address (approximate)" + (ez ? ", " + zipText(e[2]) : ""), lon: e[0], lat: e[1],
             kind: "address", w: 1.5,
             tier: (fuzzy ? 1 : 0) /* misspelled street: a mapped address first */ + (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && ez && ez !== qz ? 0.5 : 0) });
         }
-        var idx = exact >= 0 ? exact : (nd <= 60 ? near : -1);
-        if (idx < 0) continue;
-        var zip = IDX.pc[st.apc[idx]];
-        res.push({ exact: exact >= 0, zip: zip, dir: dirOf(st.toks), name: st.hns[idx] + " " + short(st.name), sub: (exact >= 0 ? "Address" : "Nearest number on this street") + (zip ? ", " + zip : ""),
-          lon: st.alon[idx] / 1e5, lat: st.alat[idx] / 1e5, kind: "address", tier: (exact >= 0 ? 0 : 2) + (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && zip && zip !== qz ? 0.5 : 0) });
+        var exact = all.length > 0, hits = exact ? all : (near >= 0 && nd <= 60 ? [near] : []);
+        for (k = 0; k < hits.length; k++) {
+          var idx = hits[k], zip = IDX.pc[st.apc[idx]];
+          res.push({ exact: exact, zip: zip, dir: dirOf(st.toks), name: st.hns[idx] + " " + short(st.name), sub: (exact ? "Address" : "Nearest number on this street") + (zip ? ", " + zipText(st.apc[idx]) : ""),
+            lon: st.alon[idx] / 1e5, lat: st.alat[idx] / 1e5, kind: "address", tier: (exact ? 0 : 2) + (extra ? 1 : 0) + (am === 2 ? 1 : 0) + (qz && zip && zip !== qz ? 0.5 : 0) });
+        }
       }
     }
     // the same address under another spelling of the street ("S Lake Shore Dr" in the Census, "S DuSable
@@ -351,7 +421,7 @@
         var t = tierOf(qn, qt, p.nn, p.nb, p.toks, p.extra, fuzzy, qfull);
         if (t < 0) continue;
         res.push({ name: p.name, sub: [p.cat, p.addr].filter(Boolean).join(", "), lon: p.lon, lat: p.lat, kind: "place",
-          tier: (t === WP || t === EXF ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 2.5 : t === EXF ? 0.1 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) * catW(p) });
+          tier: (t === WP || t === EXF ? 0 : t) + (fuzzy ? 4 : 0), w: (t === WP ? 4 : t === EXF ? 0.1 : 1) * (MINOR.test(p.cat) ? 3 : 1) * stopW(p) * catW(p) });
       }
       if (!hn) for (i = 0; i < IDX.streets.length; i++) {
         st = IDX.streets[i];

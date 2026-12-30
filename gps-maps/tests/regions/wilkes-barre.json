@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the wilkes-barre region (Wilkes-Barre, Scranton + Poconos): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Wilkes-Barre -> Kingston",
+      [-75.8813, 41.2459],
+      [-75.8969, 41.2617]
+    ],
+    [
+      "Scranton -> Stroudsburg",
+      [-75.6624, 41.409],
+      [-75.1946, 40.9868]
+    ]
+  ],
+  "search": {
+    "from": [-75.8813, 41.2459],
+    "checks": [
+      [
+        "Sheetz",
+        "^Sheetz",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Kirby Park",
+        "(?:Kirby Park)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 N Main St Wilkes-Barre",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "300 Lackawanna Ave Scranton",
+        "^300\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.2459, -75.8813],
+    "fresh": [41.24589, -75.88116],
+    "place": ["Kirby Park", "^kirby park$"],
+    "chain": ["Sheetz", "sheetz"],
+    "addresses": [
+      ["100 N Main St Wilkes-Barre", "^\\d+ .*(main)"],
+      ["300 Lackawanna Ave Scranton", "^\\d+ .*(lackawanna)"]
+    ],
+    "landmarks": [
+      ["Wilkes-Barre/Scranton International Airport", 41.338, -75.723, 2000],
+      ["Wyoming Valley Mall", 41.247, -75.845, 800],
+      ["University of Scranton", 41.406, -75.657, 800]
+    ],
+    "farRoute": "41.2459,-75.8813;41.2617,-75.8969;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.2459, -75.8813, "Wilkes-Barre"],
+      "second": [41.409, -75.6624, "Scranton"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 N Main St Wilkes-Barre", "main", 100],
+      ["300 Lackawanna Ave Scranton", "lackawanna", 300],
+      ["100 Wyoming Ave Kingston", "wyoming", 100],
+      ["29 Wyoming Valley Mall Wilkes-Barre", "wyoming valley", 29]
+    ],
+    "chains": [
+      ["Sheetz", "home", "sheetz"],
+      ["Sheetz", "second", "sheetz"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Wilkes-Barre/Scranton International Airport", 41.338, -75.723, 2000],
+      ["Wyoming Valley Mall", 41.247, -75.845, 800],
+      ["University of Scranton", 41.406, -75.657, 800],
+      ["Wilkes University", 41.244, -75.89, 700],
+      ["Camelback Mountain", 41.052, -75.356, 2500],
+      ["Misericordia University", 41.345, -75.971, 900]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.2459, -75.8813],
+        [41.24589, -75.88116],
+        [41.24589, -75.88116]
+      ],
+      "mode": "quiet",
+      "far": [41.2299, -75.8933]
+    },
+    "offroad": [
+      [41.49463, -75.88215],
+      [41.50663, -75.87015]
+    ]
+  }
+}

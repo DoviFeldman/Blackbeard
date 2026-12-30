@@ -1,0 +1,109 @@
+{
+  "about": "Test data for the philly-west region (Philadelphia West (King of Prussia, West Chester)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "King of Prussia -> Norristown",
+      [-75.3963, 40.0893],
+      [-75.3399, 40.1215]
+    ],
+    [
+      "West Chester -> Conshohocken",
+      [-75.6055, 39.9607],
+      [-75.3016, 40.0793]
+    ]
+  ],
+  "search": {
+    "from": [-75.3963, 40.0893],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Valley Forge National Historical Park",
+        "(?:Valley Forge National Historical Park Visitor Center)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "160 N Gulph Rd King of Prussia",
+        "^160\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "100 N High St West Chester",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.0893, -75.3963],
+    "fresh": [40.08912, -75.39631],
+    "place": ["Valley Forge National Historical Park", "valley forge"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["160 N Gulph Rd King of Prussia", "^\\d+ .*(gulph)"],
+      ["100 N High St West Chester", "^\\d+ .*(high)"]
+    ],
+    "landmarks": [
+      ["King of Prussia", 40.088, -75.392, 1500],
+      ["West Chester University", 39.952, -75.6, 900],
+      ["Longwood Gardens", 39.871, -75.675, 1200]
+    ],
+    "farRoute": "40.0893,-75.3963;40.1215,-75.3399;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.0893, -75.3963, "King of Prussia"],
+      "second": [39.9607, -75.6055, "West Chester"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["160 N Gulph Rd King of Prussia", "gulph", 160],
+      ["100 N High St West Chester", "high", 100],
+      ["800 Lancaster Ave Bryn Mawr", "lancaster", 800],
+      ["100 W State St Media", "state", 100]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["King of Prussia", 40.088, -75.392, 1500],
+      ["West Chester University", 39.952, -75.6, 900],
+      ["Longwood Gardens", 39.871, -75.675, 1200],
+      ["Bryn Mawr College", 40.028, -75.313, 700]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.0893, -75.3963],
+        [40.08912, -75.39631],
+        [40.08912, -75.39631]
+      ],
+      "mode": "quiet",
+      "far": [40.0733, -75.4083]
+    },
+    "offroad": [
+      [39.85343, -75.58989],
+      [39.86543, -75.57789]
+    ]
+  }
+}

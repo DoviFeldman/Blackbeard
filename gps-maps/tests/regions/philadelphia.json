@@ -1,0 +1,111 @@
+{
+  "about": "Test data for the philadelphia region (Philadelphia): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Center City -> University City",
+      [-75.17, 39.95],
+      [-75.198, 39.953]
+    ],
+    [
+      "South Philly -> Northeast",
+      [-75.165, 39.918],
+      [-75.05, 40.043]
+    ]
+  ],
+  "search": {
+    "from": [-75.17, 39.95],
+    "checks": [
+      [
+        "Wawa",
+        "^Wawa",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Philadelphia Museum of Art",
+        "(?:Philadelphia Museum of Art)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "1500 Market St",
+        "^1500\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "1200 Arch St",
+        "^1200\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [39.95, -75.17],
+    "fresh": [39.95008, -75.16998],
+    "place": ["Philadelphia Museum of Art", "^philadelphia museum of art$"],
+    "chain": ["Wawa", "wawa"],
+    "addresses": [
+      ["1500 Market St", "^\\d+ .*(market)"],
+      ["1200 Arch St", "^\\d+ .*(arch)"]
+    ],
+    "landmarks": [
+      ["Independence Hall", 39.9489, -75.15, 400],
+      ["Philadelphia Museum of Art", 39.9656, -75.181, 400],
+      ["Lincoln Financial Field", 39.9008, -75.1675, 500]
+    ],
+    "farRoute": "39.95,-75.17;39.953,-75.198;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [39.95, -75.17, "Center City"],
+      "second": [39.918, -75.165, "South Philly"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["1500 Market St", "market", 1500],
+      ["1200 Arch St", "arch", 1200],
+      ["520 S 3rd St", "3rd", 520],
+      ["4400 Germantown Ave", "germantown", 4400]
+    ],
+    "chains": [
+      ["Wawa", "home", "wawa"],
+      ["Wawa", "second", "wawa"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Independence Hall", 39.9489, -75.15, 400],
+      ["Philadelphia Museum of Art", 39.9656, -75.181, 400],
+      ["Lincoln Financial Field", 39.9008, -75.1675, 500],
+      ["Philadelphia International Airport", 39.874, -75.243, 2500],
+      ["Temple University", 39.981, -75.155, 1000],
+      ["Philadelphia Zoo", 39.971, -75.195, 700]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [39.95, -75.17],
+        [39.95008, -75.16998],
+        [39.95008, -75.16998]
+      ],
+      "mode": "quiet",
+      "far": [39.934, -75.182]
+    },
+    "offroad": [
+      [39.85138, -75.2807],
+      [39.86338, -75.2687]
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "about": "Test data for the baltimore region (Baltimore): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Inner Harbor -> Johns Hopkins",
+      [-76.6122, 39.2904],
+      [-76.617, 39.329]
+    ],
+    [
+      "Pikesville -> Dundalk",
+      [-76.7225, 39.3743],
+      [-76.5205, 39.2507]
+    ]
+  ],
+  "search": {
+    "from": [-76.6122, 39.2904],
+    "checks": [
+      [
+        "Royal Farms",
+        "^Royal Farms",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Fort McHenry National Monument and Historic Shrine",
+        "(?:Fort McHenry National Monument and Historic Shrine)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "100 Light St",
+        "^100\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "3400 N Charles St",
+        "^3400\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [39.2904, -76.6122],
+    "fresh": [39.29041, -76.6122],
+    "place": ["Fort McHenry National Monument and Historic Shrine", "fort mchenry"],
+    "chain": ["Royal Farms", "royal farms"],
+    "addresses": [
+      ["100 Light St", "^\\d+ .*(light)"],
+      ["3400 N Charles St", "^\\d+ .*(charles)"]
+    ],
+    "landmarks": [
+      ["National Aquarium", 39.2851, -76.6083, 400],
+      ["Fort McHenry", 39.264, -76.58, 900],
+      ["Baltimore/Washington International Thurgood Marshall Airport", 39.176, -76.669, 2500]
+    ],
+    "farRoute": "39.2904,-76.6122;39.329,-76.617;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [39.2904, -76.6122, "Inner Harbor"],
+      "second": [39.3743, -76.7225, "Pikesville"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["100 Light St", "light", 100],
+      ["3400 N Charles St", "charles", 3400],
+      ["700 Reisterstown Rd Pikesville", "reisterstown", 700],
+      ["825 Dulaney Valley Rd Towson", "dulaney valley", 825]
+    ],
+    "chains": [
+      ["Royal Farms", "home", "royal farms"],
+      ["Royal Farms", "second", "royal farms"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["National Aquarium", 39.2851, -76.6083, 400],
+      ["Fort McHenry", 39.264, -76.58, 900],
+      ["Baltimore/Washington International Thurgood Marshall Airport", 39.176, -76.669, 2500],
+      ["Towson Town Center", 39.402, -76.601, 600],
+      ["Maryland Zoo", 39.322, -76.65, 900]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [39.2904, -76.6122],
+        [39.29041, -76.6122],
+        [39.29041, -76.6122]
+      ],
+      "mode": "quiet",
+      "far": [39.2744, -76.6242]
+    },
+    "offroad": [
+      [39.21628, -76.50246],
+      [39.22828, -76.49046]
+    ]
+  }
+}

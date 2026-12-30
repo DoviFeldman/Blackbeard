@@ -1,0 +1,109 @@
+{
+  "about": "Test data for the staten-island region (Staten Island + Perth Amboy): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "St. George -> New Dorp",
+      [-74.075, 40.643],
+      [-74.116, 40.573]
+    ],
+    [
+      "Perth Amboy -> Staten Island Mall",
+      [-74.27, 40.508],
+      [-74.165, 40.582]
+    ]
+  ],
+  "search": {
+    "from": [-74.075, 40.643],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Snug Harbor",
+        "(?:Snug Harbor Cultural Center and Botanical Garden)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "2655 Richmond Ave",
+        "^2655\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "10 Richmond Ter",
+        "^10\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [40.643, -74.075],
+    "fresh": [40.64295, -74.07504],
+    "place": ["Snug Harbor", "snug harbor"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["2655 Richmond Ave", "^\\d+ .*(richmond)"],
+      ["10 Richmond Ter", "^\\d+ .*(richmond)"]
+    ],
+    "landmarks": [
+      ["Staten Island Mall", 40.582, -74.165, 700],
+      ["Wagner College", 40.615, -74.093, 700],
+      ["Staten Island Zoo", 40.625, -74.115, 500]
+    ],
+    "farRoute": "40.643,-74.075;40.573,-74.116;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [40.643, -74.075, "St. George"],
+      "second": [40.508, -74.27, "Perth Amboy"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["2655 Richmond Ave", "richmond", 2655],
+      ["10 Richmond Ter", "richmond", 10],
+      ["2071 Clove Rd", "clove", 2071]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Staten Island Mall", 40.582, -74.165, 700],
+      ["Wagner College", 40.615, -74.093, 700],
+      ["Staten Island Zoo", 40.625, -74.115, 500],
+      ["College of Staten Island", 40.602, -74.15, 900],
+      ["Fort Wadsworth", 40.603, -74.059, 1200]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [40.643, -74.075],
+        [40.64295, -74.07504],
+        [40.64295, -74.07504]
+      ],
+      "mode": "quiet",
+      "far": [40.659, -74.087]
+    },
+    "offroad": [
+      [40.48925, -74.277],
+      [40.50125, -74.265]
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "about": "Test data for the hudson-valley region (Hudson Valley (Peekskill, Monroe, Brewster)): graph/test (CI build checks), tests/e2e.js, tests/search-benchmark.js, tests/links-e2e.js, tests/route-cli-test.js.",
+  "routes": [
+    [
+      "Peekskill -> Mount Kisco",
+      [-73.9204, 41.2901],
+      [-73.7271, 41.2043]
+    ],
+    [
+      "Monroe -> Brewster",
+      [-74.1868, 41.3307],
+      [-73.6171, 41.3973]
+    ]
+  ],
+  "search": {
+    "from": [-73.9204, 41.2901],
+    "checks": [
+      [
+        "Dunkin",
+        "^Dunkin",
+        {
+          "minN": 2
+        }
+      ],
+      [
+        "Blue Mountain Reservation",
+        "(?:Blue Mountain Reservation)",
+        {
+          "addr": false
+        }
+      ],
+      [
+        "400 E Main St Mount Kisco",
+        "^400\\b",
+        {
+          "addr": true
+        }
+      ],
+      [
+        "498 Red Apple Ct Central Valley",
+        "^498\\b",
+        {
+          "addr": true
+        }
+      ]
+    ]
+  },
+  "e2e": {
+    "here": [41.2901, -73.9204],
+    "fresh": [41.2901, -73.92037],
+    "place": ["Blue Mountain Reservation", "blue mountain reservation"],
+    "chain": ["Dunkin", "dunkin"],
+    "addresses": [
+      ["400 E Main St Mount Kisco", "^\\d+ .*(main)"],
+      ["498 Red Apple Ct Central Valley", "^\\d+ .*(red apple)"]
+    ],
+    "landmarks": [
+      ["Woodbury Common Premium Outlets", 41.316, -74.126, 900],
+      ["Stewart International Airport", 41.504, -74.105, 2500],
+      ["Bear Mountain State Park", 41.3, -74.01, 6000]
+    ],
+    "farRoute": "41.2901,-73.9204;41.2043,-73.7271;quiet",
+    "switchTo": "chicago"
+  },
+  "benchmark": {
+    "positions": {
+      "home": [41.2901, -73.9204, "Peekskill"],
+      "second": [41.3307, -74.1868, "Monroe"]
+    },
+    "addressFrom": "home",
+    "placeFrom": "home",
+    "addresses": [
+      ["400 E Main St Mount Kisco", "main", 400],
+      ["498 Red Apple Ct Central Valley", "red apple", 498]
+    ],
+    "chains": [
+      ["Dunkin", "home", "dunkin"],
+      ["Dunkin", "second", "dunkin"],
+      ["Starbucks", "home", "starbucks"],
+      ["McDonald's", "home", "mcdonald"],
+      ["CVS", "second", "cvs"],
+      ["Walgreens", "second", "walgreens"]
+    ],
+    "places": [
+      ["Woodbury Common Premium Outlets", 41.316, -74.126, 900],
+      ["Stewart International Airport", 41.504, -74.105, 2500],
+      ["Bear Mountain State Park", 41.3, -74.01, 6000],
+      ["Jefferson Valley Mall", 41.333, -73.806, 800]
+    ]
+  },
+  "links": {
+    "about": "links-e2e.js (shared route test), route-cli-test.js (check). Points are [lat, lon].",
+    "e2e": {
+      "via": [
+        [41.2901, -73.9204],
+        [41.2901, -73.92037],
+        [41.2901, -73.92037]
+      ],
+      "mode": "quiet",
+      "far": [41.3061, -73.9324]
+    },
+    "offroad": [
+      [41.46508, -73.79728],
+      [41.47708, -73.78528]
+    ]
+  }
+}

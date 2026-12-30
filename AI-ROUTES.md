@@ -12,7 +12,7 @@ a server, and the app routes, snaps and describes on the device.
 * Code: [`gps-maps/web/route-link.js`](gps-maps/web/route-link.js) (encode/decode, shared by the app and the CLI)
 * Schema of the route payload: [`gps-maps/web/route-link.schema.json`](gps-maps/web/route-link.schema.json)
 * Command line tool: [`gps-maps/tools/route-cli.js`](gps-maps/tools/route-cli.js) (Node 18+, no packages to install)
-* Covered cities and areas: `chicago`, `nyc`, `nj-shore`, `miami`, `fort-lauderdale`, `tucson`, `phoenix`, `phoenix-east`, `la-central`, `la-north`, `orange-county`, `san-francisco`, `portland`, `seattle` (boxes in [`gps-maps/web/regions.json`](gps-maps/web/regions.json)). Neighbouring areas of a metro overlap by a few km. A route may use one area, or **two neighbouring areas** (the tool, like the app, picks the area that holds all points, the one they are deepest inside; when no single area holds them, the two overlapping areas that do, and joins their road graphs: Kendall to Boca Raton is `miami+fort-lauderdale`). Give `--region` to choose (`--region miami+fort-lauderdale` for two). Three areas or two that don't overlap are refused with a message.
+* Covered cities and areas: `chicago`, `nj-shore`, `nyc`, `staten-island`, `nj-south`, `nj-camden`, `nj-central`, `nj-north`, `nj-bergen`, `nj-northwest`, `queens-nassau`, `westchester`, `hudson-valley`, `ct-southwest`, `ct-newhaven`, `ct-hartford`, `ct-east`, `philadelphia`, `philly-west`, `philly-north`, `delaware`, `md-northeast`, `baltimore`, `annapolis`, `lehigh`, `wilkes-barre`, `miami`, `fort-lauderdale`, `tucson`, `phoenix`, `phoenix-east`, `la-central`, `la-north`, `orange-county`, `san-francisco`, `portland`, `seattle` (boxes in [`gps-maps/web/regions.json`](gps-maps/web/regions.json)). Neighbouring areas of a metro overlap by a few km. A route may use one area, or **two neighbouring areas** (the tool, like the app, picks the area that holds all points, the one they are deepest inside; when no single area holds them, the two overlapping areas that do, and joins their road graphs: Kendall to Boca Raton is `miami+fort-lauderdale`). Give `--region` to choose (`--region miami+fort-lauderdale` for two). Two areas that don't overlap work for **cars** when both have the same `"overview"` in `regions.json` (all Northeast areas, Connecticut to Annapolis): the tool and the app add `northeast-roads`, the main roads between them (`--region nj-shore+baltimore+northeast-roads`, or let it choose). Other far pairs, and bike or walk that far, are refused with a message.
   The app only routes inside a covered city; a route link outside one is still drawn, without turns.
 
 ---
@@ -80,6 +80,11 @@ Links may run from one area into its neighbour (for example Miami → Fort Laude
 LA Valley, Phoenix → Phoenix East). The app downloads the second area's road graph when the trip
 needs it and joins it to the first, so the turn list and navigation cover the whole line.
 `check` does the same (`info.areas` lists the two areas).
+
+In the Northeast a car link may also run between areas that do not touch (Deal → Baltimore). The data needed
+is the graph of each end (and stop, up to four areas) and `northeast-roads-graph.gmg`; put them all in `--data`.
+Between the areas only motorways and main roads (primary and up) exist, so keep any `via` point there on such a road
+or choose a point inside an area.
 
 ### 1c. Place link — `#place=lat,lon&name=...` and search link — `#q=...`
 

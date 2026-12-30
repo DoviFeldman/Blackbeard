@@ -364,7 +364,10 @@
   // The area(s) for a trip through pts: {areas: [r]} or {areas: [a, b]} (two neighbouring areas),
   // or {areas: [], ends: [area of the first point, area of the last point]} when no one area or
   // pair holds every point. prefer: ids to use when they work (what is loaded / the active area).
-  function areasForPoints(list, pts, prefer) {
+  // overviews ("overviews" in regions.json): when the points lie in up to MAX_FAR areas that belong
+  // to one overview (a main-roads graph of the whole region), {areas: [a, b, ...], overview: o}.
+  var MAX_FAR = 4;
+  function areasForPoints(list, pts, prefer, overviews) {
     prefer = prefer || [];
     var pref = function (r) { return prefer.indexOf(r.id) >= 0 ? 1 : 0; };
     var single = list.filter(function (r) { return pts.every(function (p) { return inArea(r, p[0], p[1]); }); });
@@ -398,7 +401,28 @@
       list.forEach(function (x) { if (inArea(x, p[0], p[1])) { var dd = depthKm(x, p[0], p[1]); if (dd > d) { d = dd; r = x; } } });
       return r;
     };
-    return { areas: [], ends: [at(pts[0]), at(pts[pts.length - 1])] };
+    var ends = [at(pts[0]), at(pts[pts.length - 1])];
+    for (var o = 0; o < (overviews || []).length; o++) {
+      var far = [], here = true;
+      for (var q = 0; q < pts.length && here; q++) {
+        if (far.some(function (x) { return inArea(x, pts[q][0], pts[q][1]); })) continue;
+        var own = at(pts[q]);
+        if (!own || own.overview !== overviews[o].id) here = false; else far.push(own);
+      }
+      if (here && far.length <= MAX_FAR) return { areas: far, overview: overviews[o] };
+    }
+    return { areas: [], ends: ends };
+  }
+  // The area(s) for a given line (a shared route): as for its points; a line through many areas
+  // needs only those of its ends and stops, with the main roads between them.
+  function areasForLine(list, coords, prefer, overviews, stops) {
+    var r = areasForPoints(list, samplePoints(coords, 200), prefer);
+    if (r.areas.length) return r;
+    var ends = [coords[0]].concat(stops || [], [coords[coords.length - 1]]);
+    var f = areasForPoints(list, ends, prefer, overviews);
+    if (f.areas.length < 2) return r;
+    // two neighbours hold the ends but the line leaves them: the main roads too
+    return f.overview ? f : { areas: f.areas, overview: (overviews || []).filter(function (o) { return f.areas.every(function (a) { return a.overview === o.id; }); })[0] };
   }
   // a few points along a line (every ~n-th), with both ends: enough to find the areas it crosses
   function samplePoints(coords, n) {
@@ -663,9 +687,12 @@
 
   // Instructions to paste into any AI chat (menu > Copy AI prompt), so that it can answer with
   // links that open here. regions = the list in regions.json.
-  function buildAiPrompt(base, regions) {
+  function buildAiPrompt(base, regions, overviews) {
     var b = cleanBase(base);
     var areas = (regions || []).map(function (r) { return r.id + " (" + r.name + ")"; }).join(", ");
+    var far = (overviews || []).map(function (o) {
+      return " Car routes also work between any of these: " + (regions || []).filter(function (r) { return r.overview === o.id; }).map(function (r) { return r.id; }).join(", ") + ".";
+    }).join("");
     return [
       "You can give me places and routes as links that open in my map website, GPS Maps. Nothing to install and no API: you only write the link. Always answer with the full link.",
       "",
@@ -685,7 +712,7 @@
       'DATA is this JSON as base64url (UTF-8, no = padding): {"m":"walk","p":"LINE","t":"Title","d":"Short description","w":[[lat,lon,"Start"],[lat,lon,"Stop"],[lat,lon,"End"]]}',
       "m is the mode, p the whole line as a Google encoded polyline (precision 5), w the start, stops and end. Build it with code, never by hand; if you can't run code, use 3.",
       "",
-      "Search and directions work in these areas: " + areas + ". A route has to stay inside one area or two neighbouring ones. Places (2) work anywhere.",
+      "Search and directions work in these areas: " + areas + ". A route has to stay inside one area or two neighbouring ones." + far + " Places (2) work anywhere.",
       "",
       "Before you answer, check that the points are in the right order, on land and near a street. If you can run code and want to plan and check routes with the website's own router, read https://github.com/DoviFeldman/Blackbeard/blob/main/AI-ROUTES.md",
       "",
@@ -704,7 +731,7 @@
     pointAtAlong: pointAtAlong, nearestOnLine: nearestOnLine, simplify: simplify, bboxOf: bboxOf,
     geomTurns: geomTurns, turnText: turnText, compass: compass, nameIn: nameIn, finishInstructions: finishInstructions,
     fallbackPath: fallbackPath, slicePath: slicePath, concatPaths: concatPaths, joinLegs: joinLegs, SPEED: SPEED,
-    inArea: inArea, depthKm: depthKm, areasOverlap: areasOverlap, neighbours: neighbours, areasForPoints: areasForPoints,
+    inArea: inArea, depthKm: depthKm, areasOverlap: areasOverlap, neighbours: neighbours, areasForPoints: areasForPoints, areasForLine: areasForLine,
     samplePoints: samplePoints
   };
   root.RouteLink = api;

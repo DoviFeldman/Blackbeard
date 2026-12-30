@@ -98,6 +98,7 @@ jobs:
         include: ${{ fromJSON(needs.regions.outputs.matrix) }}
     env:
       R: ${{ matrix.region }}
+      OVERVIEW: ${{ matrix.overview || false }}
     steps:
       - uses: actions/checkout@v4
 
@@ -124,7 +125,9 @@ jobs:
 
       - name: Test router on the real graph
         run: |
-          if [ -f "gps-maps/tests/regions/$R.json" ]; then
+          if [ "$OVERVIEW" = "true" ]; then
+            echo "main roads between areas: tested with the areas (far-area test, gps-maps-pages.yml)"
+          elif [ -f "gps-maps/tests/regions/$R.json" ]; then
             node gps-maps/graph/test/test_router.js "out/$R-graph.gmg" --region "$R"
           else
             echo "::notice::no gps-maps/tests/regions/$R.json: routing between two points near the centre"
@@ -139,14 +142,16 @@ jobs:
           key: gps-maps-tiger-${{ matrix.region }}-${{ hashFiles('gps-maps/graph/tiger.py') }}
 
       - name: Download house-number ranges (US Census)
+        if: ${{ !matrix.overview }}
         run: python3 gps-maps/graph/tiger.py fetch "$R" tiger
 
       - name: Build local search index (addresses, streets, places)
         run: |
-          python3 gps-maps/graph/build_search.py "osm/$R.osm.pbf" "out/$R-search.gms" --region "$R" --tiger tiger
+          # an overview (main roads only) has no search file
+          [ "$OVERVIEW" = "true" ] || python3 gps-maps/graph/build_search.py "osm/$R.osm.pbf" "out/$R-search.gms" --region "$R" --tiger tiger
           printf '{"source": "%s"}\n' "$(cat "osm/$R.osm.pbf.source")" > "out/$R-info.json"
           ls -la out
-          g=$(stat -c %s "out/$R-graph.gmg"); s=$(stat -c %s "out/$R-search.gms")
+          g=$(stat -c %s "out/$R-graph.gmg"); s=$(stat -c %s "out/$R-search.gms" 2>/dev/null || echo 0)
           echo "### $R: road graph $((g / 1024)) KB, search $((s / 1024)) KB" >> "$GITHUB_STEP_SUMMARY"
           echo "SIZE $R graph=$g search=$s total=$((g + s))"
           # goal: about 10 MB per city or area (a big metro is split into areas, see README)
@@ -154,6 +159,7 @@ jobs:
           [ $((g + s)) -lt 15000000 ] || echo "::warning::$R: graph + search = $((g + s)) bytes, more than 15 MB for phones to download"
 
       - name: Test local search on the real index
+        if: ${{ !matrix.overview }}
         run: |
           if [ -f "gps-maps/tests/regions/$R.json" ]; then
             node gps-maps/graph/test/test_search.js "out/$R-search.gms" "$R"

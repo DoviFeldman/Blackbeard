@@ -1,8 +1,8 @@
 # GPS Maps: Google-free maps and GPS
 
 A Google-Maps-style map app for the browser and your phone, with no Google services involved.
-It covers the cities listed in [`web/regions.json`](web/regions.json) (Chicago, the NJ Shore
-around Oakhurst and Deal, and New York: Manhattan + Brooklyn) and needs **no server at all**: it
+It covers the cities listed in [`web/regions.json`](web/regions.json) (the Northeast from
+Connecticut to Annapolis, Chicago, South Florida, Arizona, Los Angeles and the West Coast) and needs **no server at all**: it
 is a static site on GitHub Pages, and search and routing run in the browser on per-city files
 built by GitHub Actions. The app downloads only the city you are in.
 

@@ -21,6 +21,34 @@
       "to": [33.4152, -111.8315, "Mesa"],
       "cli": [[33.5806, -112.2380, "Peoria"], [33.3528, -111.7890, "Gilbert"]],
       "search": ["Mesa Arts Center", "mesa arts center"]
+    },
+    "nj-shore": {
+      "other": "nj-central",
+      "from": [40.2626, -74.0185, "Oakhurst"],
+      "to": [40.5187, -74.4121, "Edison"],
+      "cli": [[40.0960, -74.2170, "Lakewood"], [40.5700, -74.6100, "Somerville"]],
+      "search": ["Bridgewater Commons", "bridgewater commons"]
+    },
+    "baltimore": {
+      "other": "annapolis",
+      "from": [39.2904, -76.6122, "Inner Harbor"],
+      "to": [38.9784, -76.4952, "Annapolis"],
+      "cli": [[39.4015, -76.6019, "Towson"], [38.9427, -76.7302, "Bowie"]],
+      "search": ["Quiet Waters Park", "quiet waters park"]
     }
+  },
+  "far": {
+    "about": "Trips between areas that do not touch, over the main roads: far-area-test.js (route-cli, router; every trip) and far-e2e.js (browser; the first trip, homes = its two areas).",
+    "overview": "northeast-roads",
+    "homes": ["nj-shore", "baltimore"],
+    "trips": [
+      [[40.2500, -74.0000, "Deal"], [39.2904, -76.6122, "Baltimore"]],
+      [[40.2500, -74.0000, "Deal"], [41.2459, -75.8813, "Wilkes-Barre"]],
+      [[40.0960, -74.2170, "Lakewood"], [41.1112, -74.0685, "Monsey"]],
+      [[40.0960, -74.2170, "Lakewood"], [41.7658, -72.6734, "Hartford"]],
+      [[40.2500, -74.0000, "Deal"], [41.3083, -72.9279, "New Haven"]],
+      [[39.2904, -76.6122, "Baltimore"], [41.3557, -72.0995, "New London"]]
+    ],
+    "search": ["Fort McHenry Baltimore", "fort mchenry"]
   }
 }

@@ -199,12 +199,12 @@
   // box/polygon), or by hand in the menu (City). Only that city's files are downloaded: its
   // search file on the first search, its road graph on the first route.
   const REGION_KEY = "gpsmaps.region"; // "" = automatic (from your location), else a region id
-  const Regions = { list: [], sizes: {}, active: null, pinned: localStorage.getItem(REGION_KEY) || "", ready: null, outsideShown: false };
+  const Regions = { list: [], overviews: [], sizes: {}, active: null, pinned: localStorage.getItem(REGION_KEY) || "", ready: null, outsideShown: false };
   function regionsReady() {
     if (Regions.ready) return Regions.ready;
     Regions.ready = fetch(CFG.regionsUrl || "regions.json")
       .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then((j) => { Regions.list = (j && j.regions) || []; })
+      .then((j) => { Regions.list = (j && j.regions) || []; Regions.overviews = (j && j.overviews) || []; })
       .catch((e) => { console.warn("GPSMAPS regions.json: " + e.message); Regions.list = []; })
       .then(() => {
         // file sizes for the City menu (written by CI next to the data files; optional)
@@ -218,7 +218,7 @@
   }
   function dataDir() { return String(CFG.dataDir || "data/").replace(/\/?$/, "/"); }
   function regionFile(r, kind) { return dataDir() + r.id + (kind === "graph" ? "-graph.gmg" : "-search.gms"); }
-  function regionById(id) { return Regions.list.filter((r) => r.id === id)[0] || null; }
+  function regionById(id) { return Regions.list.concat(Regions.overviews).filter((r) => r.id === id)[0] || null; }
   function pointInPolygon(lon, lat, poly) {
     let inside = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -962,6 +962,14 @@
   const Neighbours = {
     on: {},       // region id -> makeSearch instance
     list() { return Regions.active ? RouteLink.neighbours(Regions.list, Regions.active) : []; },
+    // areas further away that the typed text names ("Inner Harbor Baltimore", "Scranton"): offered too
+    named(q) {
+      const norm = (s) => " " + s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ", words = norm(q);
+      const hit = (r) => (r.name + "," + r.description).split(/[,;:()+]/).map(norm).filter((w) => w.length > 5 && words.indexOf(w) >= 0)
+        .reduce((m, w) => Math.max(m, w.length), 0);
+      return Regions.list.filter((r) => r !== Regions.active && r.overview && Regions.active && r.overview === Regions.active.overview && hit(r))
+        .sort((x, y) => hit(y) - hit(x)).slice(0, 3);
+    },
     enabled(id) { return !!this.on[id]; },
     enable(r) {
       if (!this.on[r.id]) { this.on[r.id] = makeSearch(() => r); console.log("GPSMAPS search: also searching " + r.id + " (neighbouring area)"); }
@@ -1126,7 +1134,7 @@
         li.className = "r-more";
         li.setAttribute("data-region", r.id);
         const sz = (Regions.sizes[r.id] || {}).searchBytes;
-        li.innerHTML = '<span class="r-text"><span class="r-name">Search ' + esc(r.name) + ' too</span><span class="r-sub">Next area' +
+        li.innerHTML = '<span class="r-text"><span class="r-name">Search ' + esc(r.name) + ' too</span><span class="r-sub">' + (Regions.active && RouteLink.areasOverlap(Regions.active, r) ? "Next area" : "Another area") +
           (sz ? " \u00b7 downloads its search data once (" + mb(sz) + ")" : "") + "</span></span>";
         li.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1201,7 +1209,7 @@
       // has no good match
       const nbs = Neighbours.list();
       let items = local ? local.items : [];
-      const on = nbs.filter((r) => Neighbours.enabled(r.id));
+      const on = Regions.list.filter((r) => r !== Regions.active && Neighbours.enabled(r.id));
       if (on.length) {
         if (on.some((r) => /^(not loaded|loading)$/.test(Neighbours.on[r.id].status()))) render(items, "Loading " + on.map((r) => r.name).join(", ") + " search data\u2026");
         const more = await Promise.all(on.map((r) => Neighbours.on[r.id].search(q, o).then((res) => ({ r, res }), (e) => { console.warn("GPSMAPS search " + r.id + ": " + e.message); return null; })));
@@ -1210,7 +1218,8 @@
         console.log("GPSMAPS search neighbours \"" + q + "\" (" + on.map((r) => r.id).join(", ") + "): " + items.length + " results: " +
           items.slice(0, 4).map((it) => it.name + (it.area ? " [" + it.area + "]" : "") + " " + Math.round(it.dist) + "m").join(", "));
       }
-      const offer = nbs.filter((r) => !Neighbours.enabled(r.id) && (!items.length || items[0].tier >= 2 || items.length < 3));
+      const named = Neighbours.named(q);
+      const offer = named.concat(nbs.filter((r) => named.indexOf(r) < 0)).filter((r) => !Neighbours.enabled(r.id) && (named.indexOf(r) >= 0 || !items.length || items[0].tier >= 2 || items.length < 3));
       if (items.length) {
         render(items, null, onlineAllowed() && wordQuery(q) && !addressLike ? q : null, offer);
         return;
@@ -1382,15 +1391,15 @@
       updateDrawerStatus();
       return stats;
     }
-    async function join(reg) {
+    async function join(reg, overview) {
       const t0 = Date.now(), sz = (Regions.sizes[reg.id] || {}).graphBytes;
       status = "loading " + reg.name + " road graph…";
       showAreaLoading("Loading directions for " + reg.name + (sz ? " (" + mb(sz) + ")" : "") + "\u2026");
       try {
         const buf = await fetchGraph(reg);
         let stats;
-        if (worker) { const id = ++seq; stats = (await call(id, { type: "merge", id, buffer: buf }, [buf], 120000)).stats; }
-        else stats = window.GPSRouter.merge(buf);
+        if (worker) { const id = ++seq; stats = (await call(id, { type: "merge", id, buffer: buf, overview: !!overview }, [buf], 120000)).stats; }
+        else stats = window.GPSRouter.merge(buf, !!overview);
         ids = ids.concat([reg.id]);
         rid = ids.join("+");
         status = "built-in, " + ids.map((x) => (regionById(x) || { name: x }).name).join(" + ") + " (" + stats.vertices + " junctions, " + stats.edges + " road segments)";
@@ -1400,13 +1409,15 @@
         return stats;
       } finally { hideAreaLoading(); }
     }
-    // the road data of these areas in memory (one area, or two neighbouring ones)
-    function ensure(areas) {
-      const want = areas.map((r) => r.id);
+    // the road data of these areas in memory: one area, two neighbouring ones, or for a trip
+    // between areas that do not touch: those of its points and, last, the main roads between them
+    function ensure(areas, overview) {
+      const want = areas.concat(overview ? [overview] : []).map((r) => r.id);
       const p = chain.then(async () => {
         if (want.every((x) => ids.indexOf(x) >= 0)) return;
         if (!(ids.length === 1 && want.indexOf(ids[0]) >= 0)) await loadFirst(areas[0]);
         for (const r of areas) if (ids.indexOf(r.id) < 0) await join(r);
+        if (overview) await join(overview, true);
       });
       chain = p.catch((e) => { status = "failed: " + e.message; ids = []; reset(); updateDrawerStatus(); });
       return p;
@@ -1417,12 +1428,13 @@
       if (!reg) return Promise.reject(new Error(availableText()));
       return ensure([reg]);
     }
+    function prefer() { return ids.length ? ids : (Regions.active ? [Regions.active.id] : []); }
     function areasFor(points) {
-      return RouteLink.areasForPoints(Regions.list, points, ids.length ? ids : (Regions.active ? [Regions.active.id] : []));
+      return RouteLink.areasForPoints(Regions.list, points, prefer(), Regions.overviews);
     }
     function noAreaText(r) {
       const e = r.ends || [];
-      if (e[0] && e[1] && e[0] !== e[1]) return "This trip goes from " + e[0].name + " to " + e[1].name + ". Directions work inside one area or across two neighbouring areas, and these two are not next to each other.";
+      if (e[0] && e[1] && e[0] !== e[1]) return "This trip goes from " + e[0].name + " to " + e[1].name + ". Directions work inside one area, across two neighbouring areas, or between the areas of the US Northeast.";
       if (e[0] || e[1]) return "Part of this trip is outside the covered cities. " + availableText();
       return "Not in a covered city. " + availableText();
     }
@@ -1435,11 +1447,21 @@
       await regionsReady();
       const r = areasFor(points);
       if (!r.areas.length) throw new Error(noAreaText(r));
-      await ensure(r.areas);
+      if (r.overview && (mode === "bike" || mode === "walk")) throw new Error("This trip is too long to " + (mode === "bike" ? "bike" : "walk") + ". Bike and walking directions work inside one area or across two neighbouring areas.");
+      await ensure(r.areas, r.overview);
       const out = [];
       try {
         for (let i = 0; i < points.length - 1; i++) out.push(await callRoute(points[i], points[i + 1], mode));
       } catch (e) {
+        // two neighbours whose roads do not meet inside them: over the main roads
+        const ov = !r.overview && r.areas.length === 2 && /No route found|outside the routing area/.test(e.message) && mode !== "bike" && mode !== "walk" &&
+          Regions.overviews.filter((o) => r.areas.every((a) => a.overview === o.id))[0];
+        if (ov) {
+          await ensure(r.areas, ov);
+          out.length = 0;
+          for (let i = 0; i < points.length - 1; i++) out.push(await callRoute(points[i], points[i + 1], mode));
+          return out;
+        }
         if (/outside the routing area/.test(e.message)) e.message += " (" + r.areas.map((x) => x.name).join(" + ") + "). " + availableText();
         throw e;
       }
@@ -1449,10 +1471,11 @@
     // turn list, times and analysis for a given line (the route of a route link)
     async function describe(coords, mode, reg, opts) {
       await regionsReady();
-      const r = areasFor(RouteLink.samplePoints(coords));
+      const r = RouteLink.areasForLine(Regions.list, coords, prefer(), Regions.overviews,
+        ((opts && opts.waypoints) || []).filter((w) => w && w.lat != null).map((w) => [w.lon, w.lat]));
       const areas = r.areas.length ? r.areas : (reg ? [reg] : []);
       if (!areas.length) throw new Error("Not in a covered city. " + availableText());
-      await ensure(areas);
+      await ensure(areas, r.areas.length ? r.overview : null);
       if (worker) {
         const id = ++seq;
         return (await call(id, { type: "describe", id, coords, mode, opts }, null, 60000)).path;
@@ -2559,7 +2582,7 @@
     // instructions to paste into any AI, so that it can answer with links that open here
     $("miAiPrompt").onclick = () => {
       closeDrawer();
-      copyText(RouteLink.buildAiPrompt(shareBase(), Regions.list), "AI prompt copied. Paste it into any AI and add your request at the end.");
+      copyText(RouteLink.buildAiPrompt(shareBase(), Regions.list, Regions.overviews), "AI prompt copied. Paste it into any AI and add your request at the end.");
     };
     $("miInstall").onclick = installApp;
     $("miApk").addEventListener("click", () => {
