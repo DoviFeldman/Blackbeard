@@ -128,15 +128,15 @@ const json = (r) => { try { return JSON.parse(r.out); } catch (e) { return null;
   const urls = Array.from(new Set((doc.match(/https:\/\/[^\s)`'"<>]+#(r|via)=[^\s)`'"<>]+/g) || [])));
   let mine = 0;
   for (const u of urls) {
-    let reg = null;
+    let line = null;   // [lon, lat]
     try {
       const p = RL.parseLink(u);
-      if (p.kind === "via") reg = p.points[0];
-      else { const d = await RL.decodeRoute(p.value); reg = [d.coords[0][1], d.coords[0][0]]; if (d.region && d.region !== REGION) continue; }
+      if (p.kind === "via") line = p.points.map((q) => [q[1], q[0]]);
+      else { const d = await RL.decodeRoute(p.value); line = d.coords; if (d.region && d.region !== REGION) continue; }
     } catch (e) { if (/<|\.\.\./.test(u)) continue; check("AI-ROUTES.md link decodes: " + u.slice(0, 60), false, e.message); continue; }
-    const rb = regs.find((x) => x.id === REGION);
-    const bb = rb && rb.bbox.split(",").map(Number);
-    if (!bb || !(reg[1] >= bb[0] && reg[1] <= bb[2] && reg[0] >= bb[1] && reg[0] <= bb[3])) continue;
+    // areas overlap: the link belongs to the area the app and the tool use for it
+    const own = RL.areasForPoints(JSON.parse(fs.readFileSync(path.join(WEB, "regions.json"), "utf8")).regions, line).areas;
+    if (own.length !== 1 || own[0].id !== REGION) continue;
     mine++;
     r = cli(["check", u]);
     check("AI-ROUTES.md link checks: " + u.slice(u.indexOf("#"), u.indexOf("#") + 40) + "…", r.code === 0, r.out.split("\n").slice(0, 4).join(" | "));
