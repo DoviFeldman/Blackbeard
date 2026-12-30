@@ -284,7 +284,7 @@ def fetch_merged(key, regs, out_dir):
             conf = os.path.join(td, "extracts.json")
             with open(conf, "w") as f:
                 json.dump({"directory": out_dir, "extracts": [{"output": r["id"] + ".osm.pbf", "bbox": r["bbox"]} for r in areas[i:i + 12]]}, f)
-            run("osmium", "extract", "-s", "smart", "-S", "types=multipolygon,boundary", "--overwrite", "-c", conf)
+            run("osmium", "extract", "-s", "smart", "-S", "types=multipolygon,boundary", "--overwrite", "-c", conf, whole)
         for r in regs:
             out = os.path.join(out_dir, r["id"] + ".osm.pbf")
             if r["id"] in over:
