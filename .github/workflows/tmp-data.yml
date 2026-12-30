@@ -1,0 +1,51 @@
+name: tmp northeast data
+on:
+  push:
+    branches: [tmp-northeast-data]
+permissions:
+  contents: write
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends osmium-tool
+          pip install -q "pyshp>=2.3,<4"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          df -h .
+      - name: States
+        run: |
+          mkdir s && cd s
+          for st in new-jersey new-york pennsylvania delaware maryland connecticut; do
+            ( curl -fL -sS --retry 5 --retry-delay 10 --retry-all-errors -C - -A "gps-maps-ci (github actions)" -o $st.osm.pbf https://download.geofabrik.de/north-america/us/$st-latest.osm.pbf \
+              && osmium extract -s smart -b -77.3,38.6,-71.75,42.1 -o $st.cut.osm.pbf $st.osm.pbf ; ls -la $st*; osmium fileinfo $st.osm.pbf | grep -i timestamp )
+          done
+          rm -f *t.osm.pbf.tmp
+          osmium merge *.cut.osm.pbf -o ../merged.osm.pbf
+          ls -la ..
+      - name: Keep what the builders read
+        run: |
+          osmium tags-filter merged.osm.pbf nwr/highway nwr/addr:housenumber nwr/name nwr/amenity nwr/shop nwr/tourism nwr/leisure nwr/office nwr/healthcare nwr/brand -o ne.osm.pbf
+          ls -la ne.osm.pbf
+          osmium fileinfo -e ne.osm.pbf
+      - name: Census
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, re
+          from concurrent.futures import ThreadPoolExecutor
+          os.makedirs("tiger", exist_ok=True)
+          html = subprocess.run(["curl","-fsSL","--retry","5","https://www2.census.gov/geo/tiger/TIGER2025/ADDRFEAT/"],capture_output=True,text=True).stdout
+          names = sorted(set(re.findall(r'tl_2025_(?:09|10|24|34|36|42)\d{3}_addrfeat\.zip', html)))
+          print(len(names), names[:30])
+          def g(n): return subprocess.call(["curl","-fsSL","--retry","5","-o","tiger/"+n,"https://www2.census.gov/geo/tiger/TIGER2025/ADDRFEAT/"+n])
+          with ThreadPoolExecutor(6) as p: print(set(p.map(g,names)))
+          PY
+          curl -fsSL -o tiger/cb_county.zip https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip || true
+          tar cf tiger.tar tiger; ls -la tiger.tar
+      - name: Hand over
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete tmp-northeast-data -y --cleanup-tag || true
+          gh release create tmp-northeast-data --prerelease --latest=false --target "$GITHUB_SHA" -t "temporary build data" -n "Temporary; removed after the Northeast areas are built." ne.osm.pbf tiger.tar
