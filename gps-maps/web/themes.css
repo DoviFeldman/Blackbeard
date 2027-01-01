@@ -149,6 +149,9 @@ body.themed { --text: var(--ink); --muted: var(--mut); --blue: var(--acc); --sha
 .themed .dialog-card { border-radius: min(var(--pr, var(--r)), 22px); }
 .themed .dialog-card input, .themed .dialog-card select { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); border-radius: min(var(--ir, 10px), 12px); }
 .themed .region-opt { background: var(--card); border: 1.5px solid var(--line); border-radius: min(var(--ir, 10px), 14px); }
+.themed .place-row { border-color: var(--line); }
+.themed #sheetSave.on { color: var(--acc2, var(--acc)); }
+.themed #sheetSave.on svg.gi { fill: currentColor; }
 .themed .region-opt.active { background: var(--fld); border-color: var(--acc); }
 .themed .toast { background: var(--ink); color: var(--card); border-radius: min(var(--br, 12px), 14px); font-weight: 500; }
 .themed .loadpill .spin { border-color: var(--line); border-top-color: var(--acc); }

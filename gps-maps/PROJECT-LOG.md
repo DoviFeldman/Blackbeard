@@ -262,7 +262,15 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - **Tests:** data for each new area, `far-area-test.js` and `far-e2e.js` for the long trips.
 - **Limits:** far trips are for cars only, with up to four areas; between the areas only main roads are known.
 
-## 12. Known limits
+## 12. v0.10: saved places, parking, history
+
+- **Saved places:** a star next to the place's name. They show as soon as the search bar or a directions field is tapped, parking first, then the newest; typing a saved name ("home") finds it first. Rename and remove in the menu.
+- **Save my parking:** one tap, under the search bar or in the menu. It waits up to 12 seconds for a good GPS position and refuses one that is off by more than 200 m. A new spot replaces the old one; old ones stay in the history.
+- **History:** every place looked up, opened from a link or driven to, newest first, with the time (the last 500).
+- **Privacy:** only in the browser's own storage (`gpsmaps.saved`, `gpsmaps.history`), never sent. Clearing the site's data erases them, and they do not move between the website and the Android app.
+- **Tests:** `tests/places-e2e.js`.
+
+## 13. Known limits
 
 - **37 cities and areas** for search and directions (the map itself works everywhere). Directions inside one city or area, or across two neighbouring areas (the second area's file is downloaded when the trip needs it), or by car between any two Northeast areas; other long trips need a routing server (optional, in `router/`).
 - **Approximate addresses:** where OpenStreetMap has no house number, the position is estimated from the Census block range (right block and side, possibly some houses off).
@@ -270,7 +278,7 @@ Over all 14 places our search got 493 of 503 (98%) right and Photon 480 (95%), w
 - **No live traffic data.**
 - **First GPS fix outdoors** can take 30 seconds to 2 minutes without Google's help. After that it's fast.
 
-## 13. Later options
+## 14. Later options
 
 - **Run your own Photon on your VPS,** so online search never leaves your server.
 - **Run your own map server on your VPS** (the setup already exists in `router/`), so OpenFreeMap doesn't see your area either.

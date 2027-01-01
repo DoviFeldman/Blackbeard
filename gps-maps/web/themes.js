@@ -259,6 +259,7 @@
     dir: "M6 20v-6a4 4 0 0 1 4-4h9M15 5.500l4.500 4.500L15 14.500", back: "M20 12H5M11 5.500 4.500 12l6.500 6.500",
     swap: "M8 4v15M4.500 15.500 8 19.500l3.500-4M16 20V5M12.500 8.500 16 4.500l3.500 4", plus: "M12 5v14M5 12h14",
     share: "M12 15V3.500M7.500 7.500 12 3.200l4.500 4.300M5 12v8.500h14V12", list: "M9 6.500h11M9 12h11M9 17.500h11M4 6.500h1.500M4 12h1.500M4 17.500h1.500",
+    star: "M12 3l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.700z", edit: "M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3",
     x: "M6 6l12 12M18 6 6 18", nav: "M12 3 5 20l7-3.500L19 20z",
     quiet: "M12 21v-7M12 14c-4.500 0-7-2.500-7-5.500S8 3 12 3s7 2.500 7 5.500-2.500 5.500-7 5.500z", fastest: "M13.500 2.500 5 14h6l-1 7.500L19 10h-6.500z",
     bike: "M6 12.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM18 12.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM6 16.500 9.500 9h6L18 16.500M9.500 9l3.500 7.500 2.500-7.500M8 6.500h3M15.500 9l-1-3.500H17",
@@ -284,7 +285,7 @@
     return '<svg class="gi" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="22" fill="none" stroke="#2f3026" stroke-width=".8"/><circle cx="33" cy="33" r="25" fill="none" stroke="#2f3026" stroke-width="2.5" stroke-dasharray="1 5.54"/>' + r + "</svg>";
   }
   const ICONS = { "#menuBtn": "menu", "#clearSearch": "x", "#dirClose": "back", "#dirSwap": "swap", "#dirAdd": "plus", "#navEnd": "x", "#navShare": "share",
-    "#navStepsBtn": "list", "#layersBtn": "layers", "#locateBtn": "locate", "#dirBtn": "dir", "#recenterBtn": "nav", "#routeShare": "share", "#startNav": "nav", ".mode[data-mode]": "mode" };
+    "#navStepsBtn": "list", "#layersBtn": "layers", "#locateBtn": "locate", "#dirBtn": "dir", "#recenterBtn": "nav", "#routeShare": "share", "#sheetSave": "star", ".pr-edit": "edit", "#startNav": "nav", ".mode[data-mode]": "mode" };
   // puts the theme's drawn icon next to each original one (themes.css shows one or the other)
   function icons(id) {
     Object.keys(ICONS).forEach((sel) => Array.prototype.forEach.call(document.querySelectorAll(sel), (el) => {

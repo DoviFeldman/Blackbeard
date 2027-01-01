@@ -113,6 +113,9 @@
   <nav id="drawer" class="drawer">
     <div class="drawer-title">GPS Maps</div>
     <button class="drawer-item" id="miRegion">City</button>
+    <button class="drawer-item" id="miParking">Save my parking</button>
+    <button class="drawer-item" id="miSaved">Saved places</button>
+    <button class="drawer-item" id="miHistory">History</button>
     <button class="drawer-item" id="miShareLoc">Share my location</button>
     <button class="drawer-item" id="miAiPrompt">Copy AI prompt</button>
     <button class="drawer-item" id="miOffline">Download area for offline</button>
@@ -177,6 +180,15 @@
     </div>
   </div>
 
+  <!-- Saved places / History (kept in this browser only) -->
+  <div id="placesDlg" class="dialog hidden">
+    <div class="card dialog-card">
+      <h3 id="placesTitle">Saved places</h3>
+      <div id="placesList"></div>
+      <div class="dialog-actions"><button id="placesClear" class="btn hidden">Clear history</button><button id="placesClose" class="btn primary">Done</button></div>
+    </div>
+  </div>
+
   <!-- Install instructions (iPhone/iPad Safari has no install prompt API) -->
   <div id="installDlg" class="dialog hidden">
     <div class="card dialog-card install-card">
@@ -222,6 +234,8 @@
         and which map squares are loaded.</p>
       <p><b>Your location</b> never leaves the device. The last position is kept in this browser only, to show it
         at once next time.</p>
+      <p><b>Saved places, parking and history</b> are kept in this browser only and sent nowhere. You can remove
+        single places, or clear the whole history, in the menu.</p>
       <div class="dialog-actions"><button id="privClose" class="btn primary">Done</button></div>
     </div>
   </div>

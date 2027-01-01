@@ -204,6 +204,13 @@ jobs:
           DEVICE: ${{ matrix.device }}
           PW_CHANNEL: chromium
         run: BASE_URL="http://localhost:8765/" OUT="out/features-$REGION-$DEVICE" node themes-e2e.js
+      - name: Saved places, parking and history
+        working-directory: gps-maps/tests
+        env:
+          REGION: ${{ matrix.home }}
+          DEVICE: ${{ matrix.device }}
+          PW_CHANNEL: chromium
+        run: BASE_URL="http://localhost:8765/" OUT="out/features-$REGION-$DEVICE" node places-e2e.js
       - name: Screenshots to log
         if: always()
         env:
@@ -535,6 +542,14 @@ jobs:
           PW_CHANNEL: chromium
           URL: ${{ needs.deploy.outputs.page_url }}
         run: BASE_URL="$URL" OUT="out-live/features-$REGION-$DEVICE" node features-e2e.js
+      - name: Saved places on the live site
+        working-directory: gps-maps/tests
+        env:
+          REGION: ${{ matrix.home }}
+          DEVICE: ${{ matrix.device }}
+          PW_CHANNEL: chromium
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: BASE_URL="$URL" OUT="out-live/features-$REGION-$DEVICE" node places-e2e.js
       - name: Screenshots to log
         if: always()
         run: bash gps-maps/tests/log-images.sh gps-maps/tests/out-live/features-${{ matrix.home }}-${{ matrix.device }}

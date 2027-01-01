@@ -1107,11 +1107,46 @@
 
   function attachSearch(input, list, onPick, extraItems) {
     let timer = null, seq = 0, ctrl = null;
+    const main = list.id === "searchResults";
+    let picked = null, home = false;   // the name last picked; the list shows the saved places
+    function choose(it) {
+      list.classList.add("hidden");
+      input.blur();
+      picked = it.name;
+      if (!it.mine) Places.visit(it);
+      onPick(it);
+    }
+    // nothing typed yet: the saved places (in the search bar also "Save my parking" and "History")
+    function renderHome() {
+      clearTimeout(timer);
+      seq++;
+      if (ctrl) ctrl.abort();
+      render([]);
+      const row = (cls, name, sub, right, fn) => {
+        const li = document.createElement("li");
+        li.className = cls;
+        li.innerHTML = '<span class="r-text"><span class="r-name">' + esc(name) + "</span>" + (sub ? '<span class="r-sub">' + esc(sub) + "</span>" : "") + "</span>" +
+          (right ? '<span class="r-dist">' + esc(right) + "</span>" : "");
+        li.addEventListener("click", fn);
+        list.appendChild(li);
+      };
+      const close = (fn) => () => { list.classList.add("hidden"); input.blur(); fn(); };
+      if (main) row("r-more r-park", "Save my parking", "", "", close(saveParking));
+      Places.saved().forEach((p) => {
+        const it = Places.item(p);
+        row("r-saved", it.name, it.sub, myLoc ? fmtDist(distM(myLoc.lon, myLoc.lat, it.lon, it.lat)) : "", () => choose(it));
+      });
+      if (main && Places.history().length) row("r-more r-history", "History", "", "", close(() => openPlaces("history")));
+      home = true;
+    }
     const onlineCache = {};
     function render(items, note, onlineQ, more) {
       list.innerHTML = "";
+      home = false;
       if (list.id === "dirResults") placeDirResults();
-      const all = (extraItems ? extraItems() : []).concat(items);
+      // saved places whose name fits what is typed come first ("home", "parking")
+      const mine = Places.match(input.value);
+      const all = (extraItems ? extraItems() : []).concat(mine, items.filter((it) => !mine.some((m) => Places.same(m, it))));
       all.forEach((it) => {
         const li = document.createElement("li");
         if (it.dist != null) {
@@ -1124,7 +1159,8 @@
         li.innerHTML = '<span class="r-text"><span class="r-name">' + esc(it.name) + "</span>" +
           (it.sub ? '<span class="r-sub">' + esc(it.sub) + "</span>" : "") + "</span>" +
           (it.dist != null ? '<span class="r-dist">' + fmtDist(it.dist) + "</span>" : "");
-        li.addEventListener("click", () => { list.classList.add("hidden"); input.blur(); onPick(it); });
+        if (it.saved) li.className = "r-saved";
+        li.addEventListener("click", () => choose(it));
         list.appendChild(li);
       });
       if (note) list.insertAdjacentHTML("beforeend", '<li class="r-empty">' + esc(note) + "</li>");
@@ -1239,7 +1275,7 @@
     input.addEventListener("input", () => {
       clearTimeout(timer);
       const q = input.value.trim();
-      if (q.length < 2) { seq++; if (ctrl) ctrl.abort(); list.classList.add("hidden"); return; }
+      if (q.length < 2) { renderHome(); return; }
       const coords = parseCoords(q);
       if (coords) { seq++; render(coords); return; }
       timer = setTimeout(() => run(q, false), 150); // debounced search-as-you-type (local)
@@ -1252,7 +1288,154 @@
         if (q.length >= 2 && !parseCoords(q)) run(q, true);
       }
     });
-    input.addEventListener("focus", () => { regionsReady().then(() => LocalSearch.load()).catch(() => {}); if (extraItems) render([]); });
+    const open = () => { if (!main || input.value.trim().length < 2 || input.value === picked) renderHome(); };
+    input.addEventListener("focus", () => { regionsReady().then(() => LocalSearch.load()).catch(() => {}); open(); });
+    input.addEventListener("click", () => { if (list.classList.contains("hidden")) open(); });
+    // leaving the search bar closes the saved places (pressing a row must not count as leaving)
+    list.addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest("li")) e.preventDefault(); });
+    if (main) input.addEventListener("blur", () => setTimeout(() => { if (home && document.activeElement !== input) list.classList.add("hidden"); }, 150));
+  }
+
+  // ---------- saved places, parking and history: kept in this browser only ----------
+  const Places = (function () {
+    const KEYS = { saved: "gpsmaps.saved", history: "gpsmaps.history" }, MAX_HISTORY = 500;
+    function read(k) {
+      try {
+        const l = JSON.parse(localStorage.getItem(KEYS[k]) || "[]");
+        return Array.isArray(l) ? l.filter((p) => p && p.name && isFinite(p.lat) && isFinite(p.lon)) : [];
+      } catch (e) { return []; }
+    }
+    function write(k, l) {
+      try { localStorage.setItem(KEYS[k], JSON.stringify(l)); return true; } catch (e) { toast("Could not save: this browser's storage is full or switched off"); return false; }
+    }
+    const slim = (p) => {
+      const o = { name: p.name, sub: p.sub || "", lat: +p.lat, lon: +p.lon, ts: Date.now() };
+      if (p.parking) { o.parking = true; o.at = p.at; o.sub = ""; }
+      if (p.orig) o.orig = p.orig;
+      return o;
+    };
+    function same(a, b) {
+      return !a.parking === !b.parking && distM(a.lon, a.lat, b.lon, b.lat) < 5 && (a.name === b.name || a.orig === b.name || a.name === b.orig);
+    }
+    // parking first, then the newest
+    const saved = () => read("saved").sort((a, b) => (b.parking ? 1 : 0) - (a.parking ? 1 : 0) || b.ts - a.ts);
+    const history = () => read("history").sort((a, b) => b.ts - a.ts);
+    const find = (p) => saved().find((s) => same(s, p));
+    function add(p) { return write("saved", [slim(p)].concat(saved().filter((s) => !(p.parking ? s.parking : same(s, p))))); }
+    const remove = (k, p) => write(k, read(k).filter((s) => !(s.ts === p.ts && same(s, p))));
+    function rename(p, name) {
+      return write("saved", read("saved").map((s) => (s.ts === p.ts && same(s, p) ? Object.assign(s, { orig: s.orig || s.name, name }) : s)));
+    }
+    // every place looked up or driven to, newest first; the same place again right away counts once
+    function visit(p) {
+      const h = history();
+      if (h[0] && same(h[0], p)) h.shift();
+      write("history", [slim(p)].concat(h).slice(0, MAX_HISTORY));
+    }
+    const item = (p) => ({ name: p.name, sub: p.parking ? "Saved " + when(p.at) : p.sub, lat: p.lat, lon: p.lon, parking: p.parking, at: p.at, orig: p.orig, saved: true });
+    function match(q) {
+      const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.join("").length < 2) return [];
+      return saved().filter((p) => {
+        const has = p.name.toLowerCase().split(/[^a-z0-9\u0080-\uffff]+/);
+        return words.every((w) => has.some((h) => h.indexOf(w) === 0));
+      }).map(item);
+    }
+    return { saved, history, find, add, remove, rename, visit, item, match, same, clearHistory: () => write("history", []) };
+  })();
+  // "today 3:12 PM", "yesterday 9:05 AM", "Dec 30, 9:05 AM"
+  function when(ts) {
+    const d = new Date(ts), now = new Date(), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const ago = Math.round((day(now) - day(d)) / 86400000), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (ago === 0) return "today " + t;
+    if (ago === 1) return "yesterday " + t;
+    return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" }) + ", " + t;
+  }
+
+  // "Save my parking": one tap. Waits a few seconds for a good GPS fix when there is none yet.
+  let parkingWait = null;
+  function parkingFix(maxAcc) { return myLoc && myLoc.source !== "cache" && Date.now() - myLoc.recv < 15000 && (myLoc.acc || 0) <= maxAcc; }
+  function saveParking() {
+    if (parkingWait) return;
+    if (parkingFix(30)) { storeParking(); return; }
+    toast("Finding your exact location\u2026", 0);
+    if (hasGeo() && !deniedShown) {
+      navigator.geolocation.getCurrentPosition((p) => onBrowserPos(p, "parking"), () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+      boost(15000);
+      refreshWatch("parking");
+    }
+    const t0 = Date.now();
+    parkingWait = setInterval(() => {
+      const late = Date.now() - t0 > 12000;
+      if (!parkingFix(30) && !late) return;
+      clearInterval(parkingWait);
+      parkingWait = null;
+      if (parkingFix(late ? 200 : 30)) storeParking();
+      else toast("Parking not saved: your location isn't exact enough yet. Try again outdoors.", 6000);
+    }, 200);
+  }
+  function storeParking() {
+    const p = { name: "My parking", parking: true, lat: myLoc.lat, lon: myLoc.lon, at: Date.now() };
+    if (!Places.add(p)) return;
+    Places.visit(p);   // earlier parking spots stay in the history
+    console.log("GPSMAPS parking saved " + p.lat.toFixed(5) + "," + p.lon.toFixed(5) + " \u00b1" + Math.round(myLoc.acc || 0) + "m");
+    showPlace(Places.item(p));
+    toast("Parking saved" + (myLoc.acc > 30 ? " (your location is only exact to about " + fmtDist(myLoc.acc) + ")" : ""));
+  }
+
+  // menu > Saved places / History
+  const ICON_EDIT = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>';
+  let placesKind = "saved";
+  function openPlaces(kind) {
+    placesKind = kind;
+    closeDrawer();
+    $("placesTitle").textContent = kind === "saved" ? "Saved places" : "History";
+    $("placesClear").textContent = "Clear history";
+    renderPlaces();
+    $("placesDlg").classList.remove("hidden");
+    $("placesList").scrollTop = 0;
+  }
+  function renderPlaces() {
+    const isSaved = placesKind === "saved", list = isSaved ? Places.saved() : Places.history(), box = $("placesList");
+    $("placesClear").classList.toggle("hidden", isSaved || !list.length);
+    box.innerHTML = list.length ? "" : '<p class="dlg-note">' + (isSaved ? "No saved places yet. Tap the star next to a place's name to save it." : "No history yet.") + "</p>";
+    list.forEach((p) => {
+      const it = Places.item(p), row = document.createElement("div");
+      if (!isSaved) { const t = when(p.ts); it.sub = t.charAt(0).toUpperCase() + t.slice(1) + (p.sub ? " \u00b7 " + p.sub : ""); }
+      row.className = "place-row";
+      row.innerHTML = '<button class="pr-main"><span class="ro-name">' + esc(it.name) + '</span><span class="ro-sub">' + esc(it.sub) + "</span></button>" +
+        (isSaved && !p.parking ? '<button class="icon-btn pr-edit" title="Rename" aria-label="Rename ' + esc(it.name) + '">' + ICON_EDIT + "</button>" : "") +
+        '<button class="icon-btn pr-x" title="Remove" aria-label="Remove ' + esc(it.name) + '">\u00d7</button>';
+      row.querySelector(".pr-main").onclick = () => {
+        $("placesDlg").classList.add("hidden");
+        Places.visit(p);
+        showPlace(Places.item(p));
+      };
+      row.querySelector(".pr-x").onclick = () => { Places.remove(placesKind, p); renderPlaces(); updateSaveStar(); };
+      const edit = row.querySelector(".pr-edit");
+      if (edit) edit.onclick = () => {
+        const inp = document.createElement("input");
+        inp.value = p.name;
+        inp.maxLength = 60;
+        inp.setAttribute("aria-label", "Name");
+        row.replaceChild(inp, row.firstChild);
+        edit.remove();
+        let done = false;
+        const finish = (keep) => {
+          if (done) return;
+          done = true;
+          const name = inp.value.trim();
+          if (keep && name && name !== p.name) Places.rename(p, name);
+          renderPlaces();
+        };
+        inp.onkeydown = (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+        inp.onblur = () => setTimeout(() => finish(true), 100);
+        inp.focus();
+        inp.select();
+      };
+      box.appendChild(row);
+    });
+    if (theme()) Themes.icons(theme());
   }
 
   // ---------- place / pin ----------
@@ -1268,13 +1451,22 @@
 
   const ICON_SHARE = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></svg>';
 
+  const ICON_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+  function updateSaveStar() {
+    const b = $("sheetSave");
+    if (!b || !selected) return;
+    const on = !!Places.find(selected);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = on ? "Saved. Tap to remove" : "Save this place";
+  }
   function showPlace(p) {
     selected = p;
     setPlaceMarker(p.lon, p.lat);
     map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15) });
     setFollow(false);
     openSheet(
-      "<h2>" + esc(p.name) + "</h2>" +
+      '<div class="place-head"><h2>' + esc(p.name) + '</h2><button id="sheetSave" class="icon-btn" aria-label="Save this place">' + ICON_STAR + "</button></div>" +
       '<div class="sub">' + esc(p.sub || (p.lat.toFixed(5) + ", " + p.lon.toFixed(5))) +
       (myLoc && myLoc.source !== "cache" ? " · " + fmtDist(distM(myLoc.lon, myLoc.lat, p.lon, p.lat)) + " away" : "") + "</div>" +
       // the coordinates button copies a link to this place (#place=lat,lon&name=...)
@@ -1283,7 +1475,13 @@
       p.lat.toFixed(5) + ", " + p.lon.toFixed(5) + "</button></div>"
     );
     const nm = p.name === "Dropped pin" ? "" : p.name;
-    $("sheetDir").onclick = () => openDirections(p);
+    updateSaveStar();
+    $("sheetSave").onclick = () => {
+      const s = Places.find(p);
+      if (s ? Places.remove("saved", s) : Places.add(p)) toast(s ? "Removed from your saved places" : "Saved");
+      updateSaveStar();
+    };
+    $("sheetDir").onclick = () => { Places.visit(p); openDirections(p); };
     $("sheetCopy").onclick = () => {
       const url = RouteLink.buildPlaceUrl(shareBase(), { lat: p.lat, lon: p.lon, name: nm });
       console.log("GPSMAPS copy place link " + url);
@@ -2287,6 +2485,7 @@
     }
     if (link.kind === "place") {
       showPlace({ name: link.name || "Shared place", sub: link.lat.toFixed(5) + ", " + link.lon.toFixed(5), lat: link.lat, lon: link.lon });
+      Places.visit(selected);
       console.log("GPSMAPS place link " + link.lat + "," + link.lon);
     } else if (link.kind === "q") openQueryLink(link).catch(linkError);
   }
@@ -2384,7 +2583,7 @@
     const res = await LocalSearch.search(l.q, searchOrigin());
     const top = res && res.items && res.items[0];
     console.log("GPSMAPS place link q \"" + l.q + "\": " + (top ? top.name : "not found"));
-    if (top) showPlace(top);
+    if (top) { Places.visit(top); showPlace(top); }
     else toast("Not found in the " + regionName() + " data: " + l.q, 6000);
   }
 
@@ -2615,6 +2814,16 @@
     $("searchInput").addEventListener("focus", lift);
     $("searchInput").addEventListener("blur", () => setTimeout(lift, 150));
     if (window.MutationObserver) new MutationObserver(lift).observe($("searchResults"), { attributes: true, attributeFilter: ["class"] });
+    $("miParking").onclick = () => { closeDrawer(); saveParking(); };
+    $("miSaved").onclick = () => openPlaces("saved");
+    $("miHistory").onclick = () => openPlaces("history");
+    $("placesClose").onclick = () => $("placesDlg").classList.add("hidden");
+    $("placesClear").onclick = () => {
+      // a second tap confirms
+      if ($("placesClear").textContent === "Clear history") { $("placesClear").textContent = "Tap again to clear"; return; }
+      Places.clearHistory();
+      renderPlaces();
+    };
     $("miRegion").onclick = openRegions;
     $("regionClose").onclick = () => $("regionDlg").classList.add("hidden");
     $("miAbout").onclick = () => {

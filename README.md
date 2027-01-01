@@ -78,6 +78,7 @@ The map itself works everywhere. **Search and directions** work in these cities,
   - **Bike:** prefers bike paths and never uses highways.
   - **Walk:** both directions on every street, footpaths and foot bridges, no highways.
 - **Stops (more destinations):** in directions, the **+** under the swap arrows adds a stop, like Google Maps: your destination becomes stop 1 and you choose the next one (up to 8 stops). Drag a row by its handle (≡) to reorder (works with a finger), or use the arrow keys on the handle; × removes a stop. The route goes through all stops in order, in every mode, with numbered stop markers and "Arrive at … (stop 1)" in the turn list.
+- **Saved places, parking and history:** the star next to a place's name saves it; rename it ("Home") or remove it in menu ☰ → *Saved places*. Tap the search bar, or a field in directions, and your saved places are there before you type. **Save my parking** (first row under the search bar, or in the menu) saves where you stand with one tap. *History* lists the places you looked up or went to, newest first. All of it stays in your browser.
 - **Navigation:** the map follows you with your direction of travel up, a banner shows the next turn, time and distance left update, the road already travelled turns grey. About 35 m off the route for a few seconds gives a new route (through the stops you haven't reached yet). At a stop it says "Arrived at … Continuing to …" and goes on to the next one. Works walking or driving.
 - **Fast resume:** when you turn the screen back on, your last spot shows at once and a fresh GPS fix replaces it within a second or two.
 - **Battery-friendly:** GPS stops while the page is hidden, and nothing redraws while you stand still.
@@ -183,11 +184,12 @@ The short version: **your location, your routes and your addresses never leave y
 | Search a word the city file doesn't have | **Nobody** | Nothing. The app says it isn't in the city's data. There is no online search. |
 | Get directions or navigate | **Nobody** | Nothing. Start, destination and route stay on your device. |
 | Open or share a route/place link | **Nobody** | Nothing. The link is in the `#` part of the address, which the browser never sends. Sharing only happens when you tap Share, through your phone's share menu. |
+| Save a place or your parking, look at the history | **Nobody** | Nothing. Kept only in your own browser. Remove single entries or clear the history in the menu. |
 | Your GPS position | **Nobody** | Never sent. The last position is kept only in your own browser, for the fast resume. Choosing the city from your position also happens on your device. |
 
 **Also true:**
 - No accounts, no cookies used for tracking, no analytics, no ads, no Google anything (no Google Maps, Fonts, location service or Play Services).
-- Settings, the chosen city and your last position live only in your browser's storage. Clearing the site's data erases them.
+- Settings, the chosen city, your last position, saved places, parking and history live only in your browser's storage. Clearing the site's data erases them.
 - The site has a **Privacy** screen (menu → Privacy) that lists exactly the above.
 - **Automated tests check these rules** on every change, for every city: every network request is recorded, and the tests fail if anything at all goes to Photon or Nominatim (opening the site, moving the map, any search, routing, navigating), if a search sends any location, or if the app downloads another city's files.
 
